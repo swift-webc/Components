@@ -1,0 +1,308 @@
+import Constructors
+import HTML
+import Primitives
+
+public extension DocsSite {
+    /// A page the docs model declares by itself: the site's home, a
+    /// project's hub, or one of its categories.
+    enum Route:
+        Sendable
+    {
+        case home
+        case project(DocsProject)
+        case category(DocsProject, DocsCategory)
+    }
+
+    /// Every route the model declares, home first, then each project
+    /// followed by its categories.
+    var routes: [Route] {
+        [.home] + projects.flatMap { project in
+            [.project(project)] + project.knowledgeBase.categories.map { category in
+                .category(project, category)
+            }
+        }
+    }
+
+    /// The route whose href is `href` (trailing slash and case of the
+    /// slash ignored), or nil when the model doesn't declare it.
+    func route(
+        href: String
+    ) -> Route? {
+        let key = Self.normalized(href)
+        return routes.first { Self.normalized($0.href(in: self)) == key }
+    }
+
+    private static func normalized(
+        _ href: String
+    ) -> String {
+        var value = href
+        if !value.hasPrefix("/") { value = "/" + value }
+        if !value.hasSuffix("/") { value += "/" }
+        return value
+    }
+}
+
+public extension DocsSite.Route {
+    func href(
+        in site: DocsSite
+    ) -> String {
+        switch self {
+        case .home:
+            return site.homeHref
+        case .project(let project):
+            return project.href
+        case .category(_, let category):
+            return category.href
+        }
+    }
+
+    var project: DocsProject? {
+        switch self {
+        case .home:
+            return nil
+        case .project(let project), .category(let project, _):
+            return project
+        }
+    }
+}
+
+public extension DocsSite {
+    /// The docs app: one shell (header, context navigation, an optional
+    /// drawer and footer) around the home hub, the project hubs and the
+    /// category pages, routed from the model. A site supplies its look and
+    /// copy through `Hub` and `Chrome`, and renders its own extra pages
+    /// inside the same shell with `shell(_:context:content:)`.
+    struct App:
+        ReusableComponent
+    {
+        public struct Hub:
+            Sendable
+        {
+            public var title: String
+            public var lead: String
+            public var eyebrow: String?
+            public var searchPlaceholder: String?
+            /// Projects listed on the home hub; nil lists every project.
+            public var projects: [DocsProject]?
+            public var afterGrid: @Sendable () -> HTMLFragment
+            /// A project hub's search placeholder; nil uses the lexicon's.
+            public var projectSearchPlaceholder: @Sendable (DocsProject) -> String?
+
+            public init(
+                title: String,
+                lead: String,
+                eyebrow: String? = nil,
+                searchPlaceholder: String? = nil,
+                projects: [DocsProject]? = nil,
+                afterGrid: @escaping @Sendable () -> HTMLFragment = { [] },
+                projectSearchPlaceholder: @escaping @Sendable (DocsProject) -> String? = { _ in nil }
+            ) {
+                self.title = title
+                self.lead = lead
+                self.eyebrow = eyebrow
+                self.searchPlaceholder = searchPlaceholder
+                self.projects = projects
+                self.afterGrid = afterGrid
+                self.projectSearchPlaceholder = projectSearchPlaceholder
+            }
+        }
+
+        public struct Chrome:
+            Sendable
+        {
+            /// The app's block class (`<prefix>-docs-app`); shells add
+            /// `--project-hub`, `--hub` or a page's own modifier.
+            public var block: String
+            public var header: @Sendable (DocsNavigationContext) -> HTMLFragment
+            /// Breadcrumbs above a project (a grouping plane, say).
+            public var parentBreadcrumbs: @Sendable (DocsProject) -> [DocsNavigationCrumb]
+            /// The context navigation's switcher; nil shows the projects.
+            public var switcherLinks: @Sendable (DocsNavigationContext) -> [DocsNavigationCrumb]?
+            /// The mobile drawer's global navigation; no drawer when nil.
+            public var drawer: (@Sendable (DocsNavigationContext) -> NavigationStructure?)?
+            /// Rendered at the end of every shell; the shell gets
+            /// `--with-footer` when set.
+            public var footer: (@Sendable () -> ReusableComponentNodes)?
+            public var categoryMode: @Sendable (DocsProject, DocsCategory) -> DocsCategoryContentMode
+            public var definitionRelatedLinks: DocsDefinitionRelatedLinkProvider
+
+            public init(
+                block: String,
+                header: @escaping @Sendable (DocsNavigationContext) -> HTMLFragment,
+                parentBreadcrumbs: @escaping @Sendable (DocsProject) -> [DocsNavigationCrumb] = { _ in [] },
+                switcherLinks: @escaping @Sendable (DocsNavigationContext) -> [DocsNavigationCrumb]? = { _ in nil },
+                drawer: (@Sendable (DocsNavigationContext) -> NavigationStructure?)? = nil,
+                footer: (@Sendable () -> ReusableComponentNodes)? = nil,
+                categoryMode: @escaping @Sendable (DocsProject, DocsCategory) -> DocsCategoryContentMode = { _, _ in .scrollDocument },
+                definitionRelatedLinks: @escaping DocsDefinitionRelatedLinkProvider = { _, _ in [] }
+            ) {
+                self.block = block
+                self.header = header
+                self.parentBreadcrumbs = parentBreadcrumbs
+                self.switcherLinks = switcherLinks
+                self.drawer = drawer
+                self.footer = footer
+                self.categoryMode = categoryMode
+                self.definitionRelatedLinks = definitionRelatedLinks
+            }
+        }
+
+        public let site: DocsSite
+        public let route: Route
+        public let hub: Hub
+        public let chrome: Chrome
+        public let lexicon: DocsLexicon
+
+        public init(
+            site: DocsSite,
+            route: Route,
+            hub: Hub,
+            chrome: Chrome,
+            lexicon: DocsLexicon = .english
+        ) {
+            self.site = site
+            self.route = route
+            self.hub = hub
+            self.chrome = chrome
+            self.lexicon = lexicon
+        }
+
+        public var nodes: ReusableComponentNodes {
+            switch route {
+            case .home:
+                return home()
+            case .project(let project):
+                return projectHub(project)
+            case .category(let project, let category):
+                return categoryPage(project: project, category: category)
+            }
+        }
+
+        // MARK: - Pages
+
+        public func home() -> ReusableComponentNodes {
+            let content = DocsProjectHubPage(
+                title: hub.title,
+                lead: hub.lead,
+                projects: hub.projects ?? site.projects,
+                eyebrow: hub.eyebrow,
+                searchPlaceholder: hub.searchPlaceholder,
+                afterGrid: hub.afterGrid(),
+                lexicon: lexicon
+            ).nodes
+
+            return shell(
+                "project-hub",
+                context: .siteHub(),
+                content: content
+            )
+        }
+
+        public func projectHub(
+            _ project: DocsProject
+        ) -> ReusableComponentNodes {
+            let content = DocsHubPage(
+                knowledgeBase: project.knowledgeBase,
+                title: project.label,
+                lead: project.description,
+                searchPlaceholder: hub.projectSearchPlaceholder(project),
+                lexicon: lexicon
+            ).nodes
+
+            return shell(
+                "hub",
+                context: .projectHub(
+                    project,
+                    parentBreadcrumbs: chrome.parentBreadcrumbs(project)
+                ),
+                content: content
+            )
+        }
+
+        /// A category page. `navigationCategory` marks a different category
+        /// active in the navigation (an article under its category), and
+        /// `categories` narrows the category navigation.
+        public func categoryPage(
+            project: DocsProject,
+            category: DocsCategory,
+            navigationCategory: DocsCategory? = nil,
+            categories: [DocsCategory]? = nil,
+            extraBreadcrumbs: [DocsNavigationCrumb] = []
+        ) -> ReusableComponentNodes {
+            let context = DocsNavigationContext(
+                surface: .categoryPage,
+                activeProjectID: project.id,
+                activeCategoryID: (navigationCategory ?? category).id,
+                parentBreadcrumbs: chrome.parentBreadcrumbs(project),
+                extraBreadcrumbs: extraBreadcrumbs
+            )
+
+            let chrome = chrome
+            let navigation = contextNavigation(context)
+
+            return DocsCategoryPage(
+                knowledgeBase: project.knowledgeBase,
+                category: category,
+                categoryNavCategories: categories,
+                mode: chrome.categoryMode(project, category),
+                currentHref: category.href,
+                lexicon: lexicon,
+                definitionRelatedLinks: chrome.definitionRelatedLinks,
+                header: {
+                    chrome.header(context) + navigation
+                }
+            ).nodes
+        }
+
+        // MARK: - Shell
+
+        /// `content` inside the app's shell, with `modifier` on the block
+        /// (`<block> <block>--<modifier>`).
+        public func shell(
+            _ modifier: String,
+            context: DocsNavigationContext,
+            content: ReusableComponentNodes
+        ) -> ReusableComponentNodes {
+            let drawer = chrome.drawer.map { globalNavigation in
+                DocsMobileNavigationDrawer(
+                    site: site,
+                    context: context,
+                    lexicon: lexicon,
+                    globalNavigation: globalNavigation(context),
+                    includeStyles: false
+                ).nodes
+            } ?? .body([])
+
+            let footer = chrome.footer?() ?? .body([])
+
+            var classes = "\(chrome.block) \(chrome.block)--\(modifier)"
+            if chrome.footer != nil {
+                classes += " \(chrome.block)--with-footer"
+            }
+
+            let body: HTMLFragment = chrome.header(context)
+                + contextNavigation(context)
+                + drawer.body
+                + content.body
+                + footer.body
+
+            return .body(
+                [HTML.div(["class": classes]) { body }],
+                stylesheets: drawer.stylesheets + content.stylesheets + footer.stylesheets,
+                scripts: drawer.scripts + content.scripts + footer.scripts
+            )
+        }
+
+        public func contextNavigation(
+            _ context: DocsNavigationContext
+        ) -> HTMLFragment {
+            DocsProjectContextNav(
+                site: site,
+                context: context,
+                lexicon: lexicon,
+                switcherLinks: chrome.switcherLinks(context),
+                includeStyles: false
+            ).nodes.body
+        }
+    }
+}
