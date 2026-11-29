@@ -128,7 +128,8 @@ public extension FormFlow {
 
             async load() {
                 const link = this.config.link;
-                if (!link) return {};
+                // without a link the data is the mock's (a specimen page), or empty
+                if (!link) return this.mock ? this.mock.data || {} : {};
 
                 this.token = new URLSearchParams(window.location.search).get(link.parameter || "data");
 
