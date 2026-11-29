@@ -444,7 +444,7 @@ public struct SiteNotifier: SelectableComponent, Sendable {
                                 HTML.div(.class(s.historyPanelActions)) {
                                     HTML.a([
                                         "class": s.historyPanelReport.rawValue,
-                                        "href": "mailto:\\(model.report.to)",
+                                        "href": "mailto:\(model.report.to)",
                                         "data-notifier-history-report": ""
                                     ]) {
                                         HTML.text(model.copy.historyReportText)
