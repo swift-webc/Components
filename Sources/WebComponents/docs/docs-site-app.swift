@@ -192,7 +192,7 @@ public extension DocsSite {
             ).nodes
 
             return shell(
-                "project-hub",
+                ["project-hub"],
                 context: .siteHub(),
                 content: content
             )
@@ -210,7 +210,7 @@ public extension DocsSite {
             ).nodes
 
             return shell(
-                "hub",
+                ["hub"],
                 context: .projectHub(
                     project,
                     parentBreadcrumbs: chrome.parentBreadcrumbs(project)
@@ -256,10 +256,10 @@ public extension DocsSite {
 
         // MARK: - Shell
 
-        /// `content` inside the app's shell, with `modifier` on the block
-        /// (`<block> <block>--<modifier>`).
+        /// `content` inside the app's shell, with `modifiers` on the block
+        /// (`<block> <block>--<modifier>…`).
         public func shell(
-            _ modifier: String,
+            _ modifiers: [String],
             context: DocsNavigationContext,
             content: ReusableComponentNodes
         ) -> ReusableComponentNodes {
@@ -275,7 +275,8 @@ public extension DocsSite {
 
             let footer = chrome.footer?() ?? .body([])
 
-            var classes = "\(chrome.block) \(chrome.block)--\(modifier)"
+            var classes = ([chrome.block] + modifiers.map { "\(chrome.block)--\($0)" })
+                .joined(separator: " ")
             if chrome.footer != nil {
                 classes += " \(chrome.block)--with-footer"
             }
