@@ -219,10 +219,7 @@ public struct CaptchaRuntimeScript: ReusableComponent, Sendable {
             function notify(record) {
                 const names = [
                     config.notifierGlobalName,
-                    'HondenmeestersNotify',
-                    'Notifier',
-                    'hondenmeestersNotifier',
-                    'notifier'
+                    'Notifier'
                 ].filter(Boolean);
 
                 for (const name of names) {

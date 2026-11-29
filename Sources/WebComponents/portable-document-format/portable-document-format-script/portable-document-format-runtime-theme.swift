@@ -20,7 +20,7 @@ enum PortableDocumentFormatRuntimeTheme {
                 lineHeight: 13.5,
                 gap: 6
             },
-            hondenmeesters: {
+            branded: {
                 page: A4,
                 margin: 52,
                 headerHeight: 46,
@@ -47,7 +47,7 @@ enum PortableDocumentFormatRuntimeTheme {
                 mutedGray: 0.42,
                 footerGray: 0.55
             },
-            hondenmeesters: {
+            branded: {
                 cornerRadius: 8,
                 borderGray: 0.82,
                 ruleGray: 0.84,

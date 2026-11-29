@@ -125,7 +125,7 @@ public struct DocsCopyrightBanner: ReusableComponent, Sendable {
                 ),
 
                 CSS.rule(
-                    ".hm-docs-app--with-footer",
+                    "[data-docs-with-footer]",
                     CSS.decl("display", "flex"),
                     CSS.decl("flex-direction", "column"),
                     CSS.decl("min-height", "100vh"),
@@ -133,7 +133,7 @@ public struct DocsCopyrightBanner: ReusableComponent, Sendable {
                 ),
 
                 CSS.rule(
-                    ".hm-docs-app--with-footer > .\(block)",
+                    "[data-docs-with-footer] > .\(block)",
                     CSS.decl("margin-top", "auto")
                 ),
 

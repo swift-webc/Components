@@ -24,8 +24,8 @@ enum WebComponentsPDFImageFlowSuite: TestFlowRegistry {
 
     static let flows: [TestFlow] = [
         TestFlow(
-            "hondenmeesters-logomark-rgb8",
-            title: "Hondenmeesters logomark converts to PDF RGB8",
+            "fixture-mark-rgb8",
+            title: "A PNG mark converts to PDF RGB8",
             tags: [
                 "pdf",
                 "image",
@@ -33,7 +33,7 @@ enum WebComponentsPDFImageFlowSuite: TestFlowRegistry {
                 "assets"
             ]
         ) {
-            let asset = HondenmeestersAssets.h_logomark
+            let asset = FixtureAssets.mark
 
             let image = PortableDocumentFormatImage.rgb8(
                 asset,
@@ -50,7 +50,7 @@ enum WebComponentsPDFImageFlowSuite: TestFlowRegistry {
 
             try Expect.snapshot(
                 snapshot,
-                named: "hondenmeesters-logomark-rgb8"
+                named: "fixture-mark-rgb8"
             )
 
             guard let image else {
@@ -61,7 +61,7 @@ enum WebComponentsPDFImageFlowSuite: TestFlowRegistry {
                         .field(
                             "snapshot",
                             TestFlowSnapshot.url(
-                                named: "hondenmeesters-logomark-rgb8"
+                                named: "fixture-mark-rgb8"
                             ).path
                         )
                     ]
@@ -291,4 +291,20 @@ private enum RGB8AssetSnapshot {
         let type: String
         let length: Int
     }
+}
+
+/// A generated 64×64 RGBA mark (a gradient disc on transparency).
+enum FixtureAssets {
+    static let mark = ImageAsset(
+        identifier: .init(
+            namespace: "fixture",
+            name: "mark"
+        ),
+        filetype: .png,
+        base64: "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",
+        alt: "Fixture mark",
+        size: .init(
+            width: 50
+        )
+    )
 }

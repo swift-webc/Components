@@ -287,8 +287,12 @@ public extension DocsSite {
                 + content.body
                 + footer.body
 
+            let attributes: HTMLAttribute = chrome.footer != nil
+                ? ["class": classes, "data-docs-with-footer": ""]
+                : ["class": classes]
+
             return .body(
-                [HTML.div(["class": classes]) { body }],
+                [HTML.div(attributes) { body }],
                 stylesheets: drawer.stylesheets + content.stylesheets + footer.stylesheets,
                 scripts: drawer.scripts + content.scripts + footer.scripts
             )

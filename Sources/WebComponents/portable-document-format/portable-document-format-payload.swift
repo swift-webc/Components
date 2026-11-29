@@ -8,7 +8,8 @@ public enum PortableDocumentFormatTemplate: String, Sendable, Codable {
 
 public enum PortableDocumentFormatTheme: String, Sendable, Codable {
     case standard
-    case hondenmeesters
+    /// A header band for a logo and title.
+    case branded
 }
 
 public enum PortableDocumentFormatBlockKind: String, Sendable, Codable {

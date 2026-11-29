@@ -3,19 +3,19 @@
 /// A site: its pages are the `@Index`, `@Page` and `@Section` members of
 /// the type, nested as the types nest.
 ///
-///     @Site("hondenmeesters.nl")
-///     public enum hondenmeesters {
-///         @Index(title: "Hondenmeesters") static var home: Site.Page
+///     @Site("example.com")
+///     public enum example {
+///         @Index(title: "Example") static var home: Site.Page
 ///
-///         @Section(title: "Aanbod")                 // /aanbod/ (its `index`)
-///         public enum aanbod {
-///             @Page(title: "Consult") static var consult: Site.Page   // /aanbod/consult/
-///             @Page("prive-les", title: "Privéles") static var priveLes: Site.Page
+///         @Section(title: "Offer")                  // /offer/ (its `index`)
+///         public enum offer {
+///             @Page(title: "Consult") static var consult: Site.Page   // /offer/consult/
+///             @Page("private-lesson", title: "Private lesson") static var privateLesson: Site.Page
 ///         }
 ///     }
 ///
 /// Sites and sections are nested enums named like the domain
-/// (`Sites.docs_hondenmeesters`). A member's name is its route segment
+/// (`Sites.docs_example`). A member's name is its route segment
 /// (camelCase and snake_case become kebab-case);
 /// a string argument overrides it. Generates the `Site.Declaring` conformance, `host`
 /// and `declaredPages` (and `pages`, unless the type declares its own to
