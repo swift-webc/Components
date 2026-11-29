@@ -111,6 +111,7 @@ public struct AvailabilityCalendar:
         public var maximumLabel: String
         /// `{days}`.
         public var days: String
+        public var oneDay: String
         public var adviceLabel: String
         public var adviceNote: String
 
@@ -139,6 +140,7 @@ public struct AvailabilityCalendar:
             minimumLabel: String,
             maximumLabel: String,
             days: String,
+            oneDay: String,
             adviceLabel: String,
             adviceNote: String
         ) {
@@ -166,6 +168,7 @@ public struct AvailabilityCalendar:
             self.minimumLabel = minimumLabel
             self.maximumLabel = maximumLabel
             self.days = days
+            self.oneDay = oneDay
             self.adviceLabel = adviceLabel
             self.adviceNote = adviceNote
         }
@@ -195,6 +198,7 @@ public struct AvailabilityCalendar:
             minimumLabel: "Minimum",
             maximumLabel: "Maximum",
             days: "{days} days",
+            oneDay: "1 day",
             adviceLabel: "Advice",
             adviceNote: "This is advice; you can still send your availability."
         )
@@ -224,6 +228,7 @@ public struct AvailabilityCalendar:
             minimumLabel: "Minimaal",
             maximumLabel: "Maximaal",
             days: "{days} dagen",
+            oneDay: "1 dag",
             adviceLabel: "Aanbeveling",
             adviceNote: "Dit is een advies. Je kunt je beschikbaarheid nog steeds versturen."
         )
@@ -390,6 +395,7 @@ public struct AvailabilityCalendar:
                 "minimumLabel": .string(copy.minimumLabel),
                 "maximumLabel": .string(copy.maximumLabel),
                 "days": .string(copy.days),
+                "oneDay": .string(copy.oneDay),
                 "adviceLabel": .string(copy.adviceLabel),
                 "adviceNote": .string(copy.adviceNote),
             ]),
