@@ -65,5 +65,38 @@ enum LinkFlowFlowSuite: TestFlowRegistry {
                 .field("html", "\(html.count) bytes"),
             ]
         },
+        TestFlow(
+            "form-fields-markup",
+            title: "FormFields renders inputs, choices, revealed groups and the gate",
+            tags: [
+                "flow",
+                "forms",
+            ]
+        ) {
+            let form = FormFields(
+                id: "intake",
+                items: [
+                    .input(name: "date", label: "Date", kind: .date(today: true, locked: true), required: true),
+                    .section("About you"),
+                    .choice(name: "previous_dogs", label: "Dogs before?", options: [.init("yes", "Yes"), .init("no", "No")]),
+                    .revealed(when: "previous_dogs", equals: "yes", items: [
+                        .input(name: "count", label: "How many?", kind: .number(minimum: 0)),
+                    ]),
+                    .longText(name: "notes", label: "Notes", rows: 3),
+                ]
+            )
+
+            let html = form.nodes.body.snippet()
+
+            try Expect.true(html.contains("data-wc-gate"), "form.gate")
+            try Expect.true(html.contains("data-wc-today=\"locked\""), "form.today")
+            try Expect.true(html.contains("type=\"radio\" name=\"previous_dogs\" value=\"yes\""), "form.choice")
+            try Expect.true(html.contains("data-wc-show-when=\"previous_dogs=yes\""), "form.revealed")
+            try Expect.true(html.contains("min=\"0\""), "form.number-minimum")
+            try Expect.true(html.contains("rows=\"3\""), "form.rows")
+            try Expect.true(html.contains("for=\"intake-notes\""), "form.label-for")
+
+            return []
+        },
     ]
 }

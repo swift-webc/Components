@@ -232,7 +232,19 @@ public extension LinkFlow {
                 }
             }
 
+            fillToday() {
+                const now = new Date();
+                const pad = (number) => String(number).padStart(2, "0");
+                const today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+
+                this.root.querySelectorAll("[data-wc-today]").forEach((field) => {
+                    if (!field.value) field.value = today;
+                    if (field.getAttribute("data-wc-today") === "locked") field.readOnly = true;
+                });
+            }
+
             async start() {
+                this.fillToday();
                 this.bind();
                 this.setState("loading");
 
