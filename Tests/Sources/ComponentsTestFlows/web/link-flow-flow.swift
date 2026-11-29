@@ -1,0 +1,69 @@
+import HTML
+import Primitives
+import TestFlows
+import WebComponents
+
+enum LinkFlowFlowSuite: TestFlowRegistry {
+    static let title = "Link flow"
+
+    static let flows: [TestFlow] = [
+        TestFlow(
+            "link-flow-markup",
+            title: "LinkFlow renders its configuration and the bindings its runtime reads",
+            tags: [
+                "flow",
+                "forms",
+            ]
+        ) {
+            let flow = LinkFlow(
+                .init(
+                    id: "agreement",
+                    decrypt: .init(url: "https://api.example/decrypt", dataPath: "decrypted"),
+                    submit: .init(
+                        url: "https://api.example/submit",
+                        body: [("encrypted", .token), ("agreement", .data("deliverable")), ("termsInfo", .statics("terms"))]
+                    ),
+                    statics: ["note": .string("</script><b>")],
+                    mock: .init(data: .object(["name": .string("Ada")]))
+                )
+            ) {
+                FieldCard(
+                    title: "Client",
+                    rows: [
+                        .field("Name", "data.name"),
+                        .field("Price", "data.price", format: .fixed(2), template: "€ {}"),
+                    ]
+                ).element
+                ConsentChecklist([
+                    .init(id: "cb-offer") { HTML.text("I agree") },
+                ]).element
+                LinkFlow.show(.ready, .sending) {
+                    LinkFlow.submitButton("Confirm")
+                }
+                LinkFlow.error()
+            }
+
+            let html = flow.nodes.body.snippet()
+
+            try Expect.true(html.contains("data-wc-flow=\"\""), "flow.root")
+            try Expect.true(html.contains("data-state=\"loading\""), "flow.state")
+            try Expect.true(html.contains("data-wc-flow-config"), "flow.config")
+            try Expect.true(html.contains("\"$data.deliverable\""), "flow.body-source")
+            try Expect.true(html.contains("\"$static.terms\""), "flow.static-source")
+            try Expect.true(!html.contains("</script><b>"), "flow.config-escaped")
+            try Expect.true(html.contains("data-wc-format=\"fixed:2\""), "flow.format")
+            try Expect.true(html.contains("data-wc-template=\"€ {}\""), "flow.template")
+            try Expect.true(html.contains("data-wc-gate"), "flow.gate")
+            try Expect.true(html.contains("data-wc-show=\"ready sending\""), "flow.show")
+            try Expect.true(html.contains("data-wc-submit"), "flow.submit")
+            try Expect.true(flow.nodes.scripts.count == 1, "flow.runtime-inline")
+
+            let css = LinkFlow.stylesheet().render()
+            try Expect.true(css.contains("var(--wc-color-brand, #1f2328)"), "flow.tokens")
+
+            return [
+                .field("html", "\(html.count) bytes"),
+            ]
+        },
+    ]
+}
