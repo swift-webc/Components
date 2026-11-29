@@ -1,6 +1,6 @@
 import JS
 
-public extension LinkFlow {
+public extension FormFlow {
     /// The runtime every flow on a page shares. It boots each
     /// `[data-wc-flow]` root from its JSON configuration. Ship it inline
     /// (`includeScript`) or once as a site file.
@@ -10,7 +10,7 @@ public extension LinkFlow {
 
     static let runtimeSource = #"""
     (() => {
-        if (window.wcLinkFlow) return;
+        if (window.wcFormFlow) return;
 
         const get = (value, path) =>
             String(path || "")
@@ -84,7 +84,7 @@ public extension LinkFlow {
 
             notify(type, title, message, subject, error) {
                 const notifier = window[this.config.notifier || "Notifier"] || window.Notifier;
-                const options = { id: `${this.root.id || "wc-link-flow"}-status`, type, title, message };
+                const options = { id: `${this.root.id || "wc-form-flow"}-status`, type, title, message };
 
                 if (type === "error" && subject) {
                     options.persistent = true;
@@ -109,28 +109,36 @@ public extension LinkFlow {
                 }
             }
 
-            async post(url, body) {
+            async post(url, body, headers) {
                 const response = await fetch(url, {
                     method: "POST",
-                    headers: { "Content-Type": "application/json" },
+                    headers: Object.assign({ "Content-Type": "application/json" }, headers || {}),
                     body: JSON.stringify(body),
                 });
-                const json = await response.json();
-                if (!get(json, this.config.successPath || "success")) {
-                    throw new Error(get(json, this.config.messagePath || "message") || response.statusText || "");
+                const text = typeof response.text === "function" ? await response.text() : JSON.stringify(await response.json());
+                let json = {};
+                try { json = JSON.parse(text); } catch (_) { json = {}; }
+
+                if (response.ok === false || !get(json, this.config.successPath || "success")) {
+                    throw new Error(get(json, this.config.messagePath || "message") || text || response.statusText || "");
                 }
                 return json;
             }
 
             async load() {
+                const link = this.config.link;
+                if (!link) return {};
+
+                this.token = new URLSearchParams(window.location.search).get(link.parameter || "data");
+
                 if (this.mock) {
                     await sleep(this.mock.delayMS || 0);
                     return this.mock.data;
                 }
+                if (!this.token) throw new Error(this.copy.missingToken || "");
 
-                const decrypt = this.config.decrypt || {};
-                const json = await this.post(decrypt.url, { [decrypt.tokenField || "encrypted"]: this.token });
-                return get(json, decrypt.dataPath || "data");
+                const json = await this.post(link.url, { [link.tokenField || "encrypted"]: this.token });
+                return get(json, link.dataPath || "data");
             }
 
             render() {
@@ -155,22 +163,42 @@ public extension LinkFlow {
             updateConditions() {
                 this.root.querySelectorAll("[data-wc-show-when]").forEach((element) => {
                     const [name, expected] = element.getAttribute("data-wc-show-when").split("=");
-                    const fields = Array.from(this.root.querySelectorAll(`[name="${name}"]`));
-                    const values = fields
+                    const values = this.fields(name)
                         .filter((field) => (field.type === "radio" || field.type === "checkbox" ? field.checked : true))
                         .map((field) => field.value);
                     element.hidden = !values.includes(expected);
                 });
             }
 
+            updateOutputs() {
+                this.root.querySelectorAll("[data-wc-output]").forEach((field) => {
+                    const output = this.root.querySelector(`#${field.getAttribute("data-wc-output")}`);
+                    if (!output) return;
+                    const template = field.getAttribute("data-wc-output-template") || "{}";
+                    output.textContent = template.replace("{}", field.value);
+                });
+            }
+
+            fillToday() {
+                const now = new Date();
+                const pad = (number) => String(number).padStart(2, "0");
+                const today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+
+                this.root.querySelectorAll("[data-wc-today]").forEach((field) => {
+                    if (!field.value) field.value = today;
+                    if (field.getAttribute("data-wc-today") === "locked") field.readOnly = true;
+                });
+            }
+
             bind() {
                 const changed = (event) => {
                     const target = event.target;
-                    if (target && target.matches && target.matches("input[type=checkbox][data-wc-gate]")) {
+                    if (target && target.matches && target.matches("input[type=checkbox]")) {
                         const label = target.closest("label");
                         if (label) label.classList.toggle("is-checked", target.checked);
                     }
                     this.updateConditions();
+                    this.updateOutputs();
                     this.updateGate();
                 };
 
@@ -187,42 +215,141 @@ public extension LinkFlow {
                     });
                 });
                 this.updateConditions();
+                this.updateOutputs();
             }
 
-            body() {
-                const form = this.root.querySelector("form");
-                const fields = {};
-                if (form) new FormData(form).forEach((value, key) => { fields[key] = value; });
+            fields(name) {
+                return Array.from(this.root.querySelectorAll(`[name="${name}"]`));
+            }
 
-                const body = {};
-                for (const [key, source] of (this.config.submit || {}).body || []) {
-                    if (source === "$token") body[key] = this.token;
-                    else if (source === "$data") body[key] = this.data;
-                    else if (source.startsWith("$data.")) body[key] = get(this.data, source.slice(6));
-                    else if (source.startsWith("$static.")) body[key] = get(this.statics, source.slice(8));
-                    else if (source === "$form") body[key] = fields;
+            field(name) {
+                const fields = this.fields(name);
+                const chosen = fields.find((field) => field.type === "radio" && field.checked);
+                const field = chosen || fields.find((field) => field.type !== "radio");
+                return field ? String(field.value || "").trim() : "";
+            }
+
+            async captcha() {
+                const name = this.config.captcha;
+                if (!name) return null;
+
+                const captcha = window[name];
+                if (!captcha || typeof captcha.getMetrics !== "function") {
+                    throw new Error(this.copy.captchaMissing || "");
                 }
-                return body;
+                if (typeof captcha.getToken === "function") {
+                    await captcha.getToken();
+                } else if (typeof captcha.initCaptcha === "function") {
+                    await captcha.initCaptcha();
+                }
+
+                const metrics = captcha.getMetrics();
+                if (!metrics || !metrics.securityToken) throw new Error(this.copy.captchaMissing || "");
+                return metrics;
+            }
+
+            session() {
+                return {
+                    page_url: window.location.href,
+                    page_path: window.location.pathname || "/",
+                    page_title: (window.document && window.document.title) || null,
+                    referrer: (window.document && window.document.referrer) || null,
+                    user_agent: (window.navigator && window.navigator.userAgent) || null,
+                    language: (window.navigator && window.navigator.language) || null,
+                };
+            }
+
+            async value(source) {
+                if (source === "$token") return this.token;
+                if (source === "$data") return this.data;
+                if (source.startsWith("$data.")) return get(this.data, source.slice(6));
+                if (source.startsWith("$static.")) return get(this.statics, source.slice(8));
+                if (source === "$session") return this.session();
+                if (source === "$captcha") return this.captcha();
+                if (source === "$form") {
+                    const form = this.root.querySelector("form");
+                    const fields = {};
+                    if (form) new FormData(form).forEach((value, key) => { fields[key] = value; });
+                    return fields;
+                }
+                if (source.startsWith("$field.")) {
+                    const optional = source.endsWith("?");
+                    const value = this.field(source.slice(7, optional ? -1 : undefined));
+                    return optional && !value ? null : value;
+                }
+                if (source.startsWith("$number.")) return Number(this.field(source.slice(8)) || 0);
+                if (source.startsWith("$checked.")) return this.fields(source.slice(9)).some((field) => field.checked);
+                if (source.startsWith("$list.")) {
+                    return this.fields(source.slice(6)).filter((field) => field.checked).map((field) => field.value);
+                }
+                return source;
+            }
+
+            async fill(template) {
+                if (typeof template === "string") return template.startsWith("$") ? this.value(template) : template;
+                if (Array.isArray(template)) return Promise.all(template.map((item) => this.fill(item)));
+                if (template && typeof template === "object") {
+                    if ("$when" in template) {
+                        const condition = await this.fill(template.$when);
+                        if (condition == null || condition === "" || condition === false) return null;
+                    }
+                    const filled = {};
+                    for (const [key, value] of Object.entries(template)) {
+                        if (key !== "$when") filled[key] = await this.fill(value);
+                    }
+                    return filled;
+                }
+                return template;
+            }
+
+            reset(names) {
+                for (const name of names) {
+                    this.fields(name).forEach((field) => {
+                        if (field.type === "checkbox" || field.type === "radio") {
+                            field.checked = false;
+                            const label = field.closest("label");
+                            if (label) label.classList.toggle("is-checked", false);
+                        } else {
+                            field.value = "";
+                        }
+                    });
+                }
+                this.updateConditions();
             }
 
             async submit() {
                 if (this.root.dataset.state !== "ready" || !this.gatesHold()) return;
 
                 const error = this.root.querySelector("[data-wc-error]");
+                const success = this.root.querySelector("[data-wc-success]");
                 if (error) error.hidden = true;
+                if (success) success.hidden = true;
 
                 this.setState("sending");
                 this.submitButtons.forEach((button) => { button.textContent = this.copy.sending || button.textContent; });
+                const restore = () => this.submitButtons.forEach((button) => { button.textContent = this.labels.get(button); });
+                const submit = this.config.submit || {};
 
                 try {
+                    const body = await this.fill(submit.body || {});
                     if (this.mock) {
                         await sleep(this.mock.delayMS || 0);
                     } else {
-                        await this.post((this.config.submit || {}).url, this.body());
+                        await this.post(submit.url, body, submit.headers);
                     }
-                    this.setState("sent");
+
+                    this.lastBody = body;
+                    restore();
+
+                    if (Array.isArray(submit.resetAfterSuccess)) {
+                        this.reset(submit.resetAfterSuccess);
+                        this.setState("ready");
+                        if (success) success.hidden = false;
+                    } else {
+                        this.setState("sent");
+                    }
                 } catch (failure) {
-                    this.submitButtons.forEach((button) => { button.textContent = this.labels.get(button); });
+                    restore();
                     this.setState("ready");
                     if (error) {
                         error.textContent = (this.copy.submitFailedPrefix || "") + (failure && failure.message ? failure.message : "");
@@ -232,26 +359,17 @@ public extension LinkFlow {
                 }
             }
 
-            fillToday() {
-                const now = new Date();
-                const pad = (number) => String(number).padStart(2, "0");
-                const today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-
-                this.root.querySelectorAll("[data-wc-today]").forEach((field) => {
-                    if (!field.value) field.value = today;
-                    if (field.getAttribute("data-wc-today") === "locked") field.readOnly = true;
-                });
-            }
-
             async start() {
                 this.fillToday();
                 this.bind();
                 this.setState("loading");
 
-                try {
-                    this.token = new URLSearchParams(window.location.search).get(this.config.tokenParameter || "data");
-                    if (!this.token && !this.mock) throw new Error(this.copy.missingToken || "");
+                const captcha = this.config.captcha && window[this.config.captcha];
+                if (captcha && typeof captcha.initCaptcha === "function") {
+                    captcha.initCaptcha().catch(() => {});
+                }
 
+                try {
                     this.data = await this.load();
                     this.render();
                     this.setState("ready");
@@ -279,7 +397,7 @@ public extension LinkFlow {
             });
         }
 
-        window.wcLinkFlow = { flows, boot, format };
+        window.wcFormFlow = { flows, boot, format };
 
         if (document.readyState === "loading") {
             document.addEventListener("DOMContentLoaded", boot, { once: true });

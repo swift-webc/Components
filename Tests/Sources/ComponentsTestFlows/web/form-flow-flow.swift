@@ -3,25 +3,30 @@ import Primitives
 import TestFlows
 import WebComponents
 
-enum LinkFlowFlowSuite: TestFlowRegistry {
+enum FormFlowFlowSuite: TestFlowRegistry {
     static let title = "Link flow"
 
     static let flows: [TestFlow] = [
         TestFlow(
-            "link-flow-markup",
-            title: "LinkFlow renders its configuration and the bindings its runtime reads",
+            "form-flow-markup",
+            title: "FormFlow renders its configuration and the bindings its runtime reads",
             tags: [
                 "flow",
                 "forms",
             ]
         ) {
-            let flow = LinkFlow(
+            let flow = FormFlow(
                 .init(
                     id: "agreement",
-                    decrypt: .init(url: "https://api.example/decrypt", dataPath: "decrypted"),
+                    link: .init(url: "https://api.example/decrypt", dataPath: "decrypted"),
                     submit: .init(
                         url: "https://api.example/submit",
-                        body: [("encrypted", .token), ("agreement", .data("deliverable")), ("termsInfo", .statics("terms"))]
+                        body: .object([
+                            "encrypted": FormFlow.Source.token.value,
+                            "agreement": FormFlow.Source.data("deliverable").value,
+                            "termsInfo": FormFlow.Source.statics("terms").value,
+                            "dog": FormFlow.Source.when(.field("dog"), ["name": FormFlow.Source.field("dog").value]),
+                        ])
                     ),
                     statics: ["note": .string("</script><b>")],
                     mock: .init(data: .object(["name": .string("Ada")]))
@@ -37,10 +42,10 @@ enum LinkFlowFlowSuite: TestFlowRegistry {
                 ConsentChecklist([
                     .init(id: "cb-offer") { HTML.text("I agree") },
                 ]).element
-                LinkFlow.show(.ready, .sending) {
-                    LinkFlow.submitButton("Confirm")
+                FormFlow.show(.ready, .sending) {
+                    FormFlow.submitButton("Confirm")
                 }
-                LinkFlow.error()
+                FormFlow.error()
             }
 
             let html = flow.nodes.body.snippet()
@@ -56,9 +61,11 @@ enum LinkFlowFlowSuite: TestFlowRegistry {
             try Expect.true(html.contains("data-wc-gate"), "flow.gate")
             try Expect.true(html.contains("data-wc-show=\"ready sending\""), "flow.show")
             try Expect.true(html.contains("data-wc-submit"), "flow.submit")
+            try Expect.true(html.contains("\"$when\":\"$field.dog\""), "flow.when")
+            try Expect.true(html.contains("\"link\":{"), "flow.link")
             try Expect.true(flow.nodes.scripts.count == 1, "flow.runtime-inline")
 
-            let css = LinkFlow.stylesheet().render()
+            let css = FormFlow.stylesheet().render()
             try Expect.true(css.contains("var(--wc-color-brand, #1f2328)"), "flow.tokens")
 
             return [

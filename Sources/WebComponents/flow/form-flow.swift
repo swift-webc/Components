@@ -4,20 +4,19 @@ import HTML
 import JS
 import Primitives
 
-/// A page opened from a link that carries a sealed token (`?data=…`):
-/// decrypt the token at an endpoint, fill the page from the decrypted
-/// data, gate the submit on the page's checks, submit with the token, and
-/// show the outcome. The page's own markup goes inside; it binds to the
-/// flow by data attributes (`field`, `show`, `submitButton`, `error`,
-/// gates, conditions), so the flow needs no page script.
+/// A form that submits to an endpoint and shows the outcome, optionally
+/// opened from a link carrying a sealed token (`?data=…`) that is
+/// decrypted first to fill the page. The page's markup goes inside and
+/// binds by data attributes (`field`, `show`, `submitButton`, `error`,
+/// `success`, gates, conditions, range outputs), so no page script.
 ///
 /// States, on the root's `data-state`: `loading`, `ready`, `sending`,
-/// `sent`, `failed` (the token could not be read).
-public struct LinkFlow:
+/// `sent`, `failed` (the link could not be read).
+public struct FormFlow:
     ReusableComponent,
     Sendable
 {
-    public static let block = "wc-link-flow"
+    public static let block = "wc-form-flow"
 
     public enum State:
         String,
@@ -31,32 +30,67 @@ public struct LinkFlow:
         case failed
     }
 
-    /// A value the submit body takes: the token, the decrypted data (or a
-    /// path in it), a static value, or the fields of the flow's form.
+    /// A value the submit body takes, written into the body template.
     public enum Source:
         Sendable,
         Hashable
     {
+        /// The link's token.
         case token
+        /// The decrypted data, or a path in it.
         case data(String? = nil)
+        /// A value from `statics`.
         case statics(String)
+        /// Every field of the flow's form, as an object.
         case form
+        /// One field's value.
+        case field(String)
+        /// One field's value, null when empty.
+        case optionalField(String)
+        /// A field's value as a number.
+        case number(String)
+        /// Whether a checkbox is checked.
+        case checked(String)
+        /// The values of every checked box named so (chips).
+        case list(String)
+        /// The page: url, path, title, referrer, user agent, language.
+        case session
+        /// The captcha metrics, with a fresh token.
+        case captcha
 
-        var encoded: String {
+        public var value: JSONValue {
             switch self {
-            case .token: return "$token"
-            case .data(nil): return "$data"
-            case .data(let path?): return "$data." + path
-            case .statics(let key): return "$static." + key
-            case .form: return "$form"
+            case .token: return .string("$token")
+            case .data(nil): return .string("$data")
+            case .data(let path?): return .string("$data." + path)
+            case .statics(let key): return .string("$static." + key)
+            case .form: return .string("$form")
+            case .field(let name): return .string("$field." + name)
+            case .optionalField(let name): return .string("$field." + name + "?")
+            case .number(let name): return .string("$number." + name)
+            case .checked(let name): return .string("$checked." + name)
+            case .list(let name): return .string("$list." + name)
+            case .session: return .string("$session")
+            case .captcha: return .string("$captcha")
             }
+        }
+
+        /// An object kept only while `source` has a value, else null:
+        /// `dog: Source.when(.field("dog"), ["name": ...])`.
+        public static func when(
+            _ source: Source,
+            _ object: [String: JSONValue]
+        ) -> JSONValue {
+            .object(object.merging(["$when": source.value]) { $1 })
         }
     }
 
-    public struct Decrypt:
+    /// The sealed link: decrypt its token before the form is ready.
+    public struct Link:
         Sendable
     {
         public var url: String
+        public var parameter: String
         /// The request field carrying the token.
         public var tokenField: String
         /// Where the decrypted data sits in the response.
@@ -64,10 +98,12 @@ public struct LinkFlow:
 
         public init(
             url: String,
+            parameter: String = "data",
             tokenField: String = "encrypted",
             dataPath: String = "data"
         ) {
             self.url = url
+            self.parameter = parameter
             self.tokenField = tokenField
             self.dataPath = dataPath
         }
@@ -77,15 +113,36 @@ public struct LinkFlow:
         Sendable
     {
         public var url: String
-        /// Request field → value, in order.
-        public var body: [(String, Source)]
+        /// The JSON body: constants, with `Source` values filled at submit.
+        public var body: JSONValue
+        public var headers: [String: String]
+        /// Fields cleared after a successful submit, which then returns to
+        /// `ready` (the form can be sent again); nil stays `sent`.
+        public var resetAfterSuccess: [String]?
 
         public init(
             url: String,
-            body: [(String, Source)]
+            body: JSONValue,
+            headers: [String: String] = [:],
+            resetAfterSuccess: [String]? = nil
         ) {
             self.url = url
             self.body = body
+            self.headers = headers
+            self.resetAfterSuccess = resetAfterSuccess
+        }
+
+        /// A flat body of named sources.
+        public init(
+            url: String,
+            fields: [(String, Source)],
+            headers: [String: String] = [:]
+        ) {
+            self.init(
+                url: url,
+                body: .object(Dictionary(fields.map { ($0.0, $0.1.value) }) { $1 }),
+                headers: headers
+            )
         }
     }
 
@@ -101,6 +158,7 @@ public struct LinkFlow:
         /// Put before the server's message in the error element.
         public var submitFailedPrefix: String
         public var submitReportSubject: String
+        public var captchaMissing: String
         public var reportIntro: String
         public var reportDetails: String
         public var reportPage: String
@@ -114,6 +172,7 @@ public struct LinkFlow:
             submitFailedTitle: String,
             submitFailedPrefix: String,
             submitReportSubject: String,
+            captchaMissing: String,
             reportIntro: String,
             reportDetails: String,
             reportPage: String
@@ -126,6 +185,7 @@ public struct LinkFlow:
             self.submitFailedTitle = submitFailedTitle
             self.submitFailedPrefix = submitFailedPrefix
             self.submitReportSubject = submitReportSubject
+            self.captchaMissing = captchaMissing
             self.reportIntro = reportIntro
             self.reportDetails = reportDetails
             self.reportPage = reportPage
@@ -140,6 +200,7 @@ public struct LinkFlow:
             submitFailedTitle: "Sending failed",
             submitFailedPrefix: "Something went wrong: ",
             submitReportSubject: "Problem sending a page",
+            captchaMissing: "The page's protection could not be loaded; try again in a moment.",
             reportIntro: "Hi, I ran into the following problem.",
             reportDetails: "(Technical details):",
             reportPage: "Page:"
@@ -154,6 +215,7 @@ public struct LinkFlow:
             submitFailedTitle: "Versturen mislukt",
             submitFailedPrefix: "Er is een fout opgetreden: ",
             submitReportSubject: "Probleem met versturen",
+            captchaMissing: "De beveiliging van de pagina kon niet worden geladen; probeer het zo opnieuw.",
             reportIntro: "Hi, ik ervaarde het volgende probleem.",
             reportDetails: "(Technische details):",
             reportPage: "Pagina:"
@@ -169,7 +231,7 @@ public struct LinkFlow:
         public var delayMS: Int
 
         public init(
-            data: JSONValue,
+            data: JSONValue = .object([:]),
             delayMS: Int = 150
         ) {
             self.data = data
@@ -181,8 +243,8 @@ public struct LinkFlow:
         Sendable
     {
         public var id: String
-        public var tokenParameter: String
-        public var decrypt: Decrypt
+        /// Nil for a form that needs no link.
+        public var link: Link?
         public var submit: Submit
         /// Response field that is true on success.
         public var successPath: String
@@ -190,31 +252,33 @@ public struct LinkFlow:
         public var messagePath: String
         /// The notifier global to report through (`Notifier` when nil).
         public var notifier: String?
+        /// The captcha global (`CaptchaRuntime`) whose token `.captcha`
+        /// sends; warmed when the page loads.
+        public var captcha: String?
         public var copy: Copy
-        /// Values known at build time, for `field("static.…")` and the
-        /// submit body.
+        /// Values known at build time, for `field("static.…")` and the body.
         public var statics: [String: JSONValue]
         public var mock: Mock?
 
         public init(
             id: String,
-            tokenParameter: String = "data",
-            decrypt: Decrypt,
+            link: Link? = nil,
             submit: Submit,
             successPath: String = "success",
             messagePath: String = "message",
             notifier: String? = nil,
+            captcha: String? = nil,
             copy: Copy = .english,
             statics: [String: JSONValue] = [:],
             mock: Mock? = nil
         ) {
             self.id = id
-            self.tokenParameter = tokenParameter
-            self.decrypt = decrypt
+            self.link = link
             self.submit = submit
             self.successPath = successPath
             self.messagePath = messagePath
             self.notifier = notifier
+            self.captcha = captcha
             self.copy = copy
             self.statics = statics
             self.mock = mock
@@ -224,7 +288,7 @@ public struct LinkFlow:
     public let model: Model
     public let content: HTMLFragment
     /// The runtime as an inline script; off when the site ships it as a
-    /// file (`LinkFlow.runtime` in a script target).
+    /// file (`FormFlow.runtime` in a script target).
     public let includeScript: Bool
 
     public init(
@@ -254,7 +318,7 @@ public struct LinkFlow:
                     content
                 },
             ],
-            stylesheets: [Self.stylesheet()],
+            stylesheets: [Self.stylesheet(), FormFields.stylesheet()],
             scripts: includeScript ? [Self.runtime] : []
         )
     }
@@ -336,24 +400,38 @@ public struct LinkFlow:
         return HTML.div(attributes) {}
     }
 
+    /// Shown after a successful submit of a form that can be sent again,
+    /// until the next submit.
+    public static func success(
+        id: String? = nil,
+        @HTMLBuilder content: () -> HTMLFragment
+    ) -> any HTMLNode {
+        var attributes: HTMLAttribute = [
+            "class": "\(block)__sent",
+            "role": "status",
+            "data-wc-success": "",
+        ]
+        if let id { attributes.merge(["id": id]) }
+        attributes.merge(.bool("hidden", true))
+        return HTML.div(attributes) { content() }
+    }
+
     // MARK: - Configuration
 
     static func configJSON(
         _ model: Model
     ) -> String {
+        var submit: [String: JSONValue] = [
+            "url": .string(model.submit.url),
+            "body": model.submit.body,
+            "headers": .object(model.submit.headers.mapValues(JSONValue.string)),
+        ]
+        if let reset = model.submit.resetAfterSuccess {
+            submit["resetAfterSuccess"] = .array(reset.map(JSONValue.string))
+        }
+
         var config: [String: JSONValue] = [
-            "tokenParameter": .string(model.tokenParameter),
-            "decrypt": .object([
-                "url": .string(model.decrypt.url),
-                "tokenField": .string(model.decrypt.tokenField),
-                "dataPath": .string(model.decrypt.dataPath),
-            ]),
-            "submit": .object([
-                "url": .string(model.submit.url),
-                "body": .array(model.submit.body.map { key, source in
-                    .array([.string(key), .string(source.encoded)])
-                }),
-            ]),
+            "submit": .object(submit),
             "successPath": .string(model.successPath),
             "messagePath": .string(model.messagePath),
             "copy": .object([
@@ -365,6 +443,7 @@ public struct LinkFlow:
                 "submitFailedTitle": .string(model.copy.submitFailedTitle),
                 "submitFailedPrefix": .string(model.copy.submitFailedPrefix),
                 "submitReportSubject": .string(model.copy.submitReportSubject),
+                "captchaMissing": .string(model.copy.captchaMissing),
                 "reportIntro": .string(model.copy.reportIntro),
                 "reportDetails": .string(model.copy.reportDetails),
                 "reportPage": .string(model.copy.reportPage),
@@ -372,10 +451,16 @@ public struct LinkFlow:
             "statics": .object(model.statics),
         ]
 
-        if let notifier = model.notifier {
-            config["notifier"] = .string(notifier)
+        if let link = model.link {
+            config["link"] = .object([
+                "url": .string(link.url),
+                "parameter": .string(link.parameter),
+                "tokenField": .string(link.tokenField),
+                "dataPath": .string(link.dataPath),
+            ])
         }
-
+        if let notifier = model.notifier { config["notifier"] = .string(notifier) }
+        if let captcha = model.captcha { config["captcha"] = .string(captcha) }
         if let mock = model.mock {
             config["mock"] = .object([
                 "data": mock.data,

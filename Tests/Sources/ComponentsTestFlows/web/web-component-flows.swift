@@ -17,7 +17,7 @@ enum WebComponentsFlowSuite: TestFlowRegistry {
         + DocumentEnumerationParityFlowSuite.flows
         + SiteMacroFlowSuite.flows
         + DocsSiteAppFlowSuite.flows
-        + LinkFlowFlowSuite.flows
+        + FormFlowFlowSuite.flows
 }
 
 enum WebComponentsPDFImageFlowSuite: TestFlowRegistry {

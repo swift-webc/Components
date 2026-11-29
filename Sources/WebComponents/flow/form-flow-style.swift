@@ -1,6 +1,6 @@
 import CSS
 
-public extension LinkFlow {
+public extension FormFlow {
     /// The flow's parts on the theme tokens: field cards, the consent
     /// checklist, the submit button, the error, and the sent state. Each
     /// part also reads its own `--wc-<part>-*` tokens first.
@@ -148,7 +148,7 @@ public extension LinkFlow {
                         CSS.decl("justify-content", "center"),
                         CSS.decl("padding", .raw("\(token(.space(.s))) \(token(.space(.l)))")),
                         CSS.decl("border", "0"),
-                        CSS.decl("border-radius", .raw("var(--wc-link-flow-submit-radius, \(token(.radius(.pill))))")),
+                        CSS.decl("border-radius", .raw("var(--wc-form-flow-submit-radius, \(token(.radius(.pill))))")),
                         CSS.decl("background", .raw(token(.color(.brand)))),
                         CSS.decl("color", .raw(token(.color(.brand_contrast)))),
                         CSS.decl("font", "inherit"),

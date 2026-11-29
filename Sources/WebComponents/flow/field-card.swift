@@ -15,7 +15,7 @@ public struct FieldCard:
         public enum Value:
             Sendable
         {
-            case field(String, format: LinkFlow.Format? = nil, template: String? = nil)
+            case field(String, format: FormFlow.Format? = nil, template: String? = nil)
             case content(HTMLFragment)
         }
 
@@ -34,7 +34,7 @@ public struct FieldCard:
         public static func field(
             _ label: String,
             _ path: String,
-            format: LinkFlow.Format? = nil,
+            format: FormFlow.Format? = nil,
             template: String? = nil
         ) -> Row {
             Row(label, .field(path, format: format, template: template))
@@ -56,7 +56,7 @@ public struct FieldCard:
     }
 
     public var nodes: ReusableComponentNodes {
-        .body([element], stylesheets: [LinkFlow.stylesheet()])
+        .body([element], stylesheets: [FormFlow.stylesheet()])
     }
 
     public var element: any HTMLNode {
@@ -77,7 +77,7 @@ public struct FieldCard:
                         HTML.el("dd", ["class": "\(block)__value"]) {
                             switch row.value {
                             case .field(let path, let format, let template):
-                                LinkFlow.field(path, format: format, template: template)
+                                FormFlow.field(path, format: format, template: template)
                             case .content(let content):
                                 content
                             }
@@ -120,7 +120,7 @@ public struct ConsentChecklist:
     }
 
     public var nodes: ReusableComponentNodes {
-        .body([element], stylesheets: [LinkFlow.stylesheet()])
+        .body([element], stylesheets: [FormFlow.stylesheet()])
     }
 
     public var element: any HTMLNode {
