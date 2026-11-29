@@ -1,4 +1,5 @@
 @_exported import Constructors
+import Primitives
 
 /// A site: its pages are the `@Index`, `@Page` and `@Section` members of
 /// the type, nested as the types nest.
@@ -33,18 +34,21 @@ public macro Site(
 @attached(accessor)
 public macro Index(
     title: String,
-    summary: String? = nil
+    summary: String? = nil,
+    visibility: Set<BuildEnvironment> = Set(BuildEnvironment.allCases)
 ) = #externalMacro(
     module: "SiteMacrosPlugin",
     type: "PageMacro"
 )
 
-/// A page; its segment is the member's name unless given.
+/// A page; its segment is the member's name unless given. `visibility`
+/// limits the builds it exists in (`[.local, .test]` for a test-only page).
 @attached(accessor)
 public macro Page(
     _ segment: String? = nil,
     title: String,
-    summary: String? = nil
+    summary: String? = nil,
+    visibility: Set<BuildEnvironment> = Set(BuildEnvironment.allCases)
 ) = #externalMacro(
     module: "SiteMacrosPlugin",
     type: "PageMacro"
@@ -56,7 +60,8 @@ public macro Page(
 public macro Section(
     _ segment: String? = nil,
     title: String,
-    summary: String? = nil
+    summary: String? = nil,
+    visibility: Set<BuildEnvironment> = Set(BuildEnvironment.allCases)
 ) = #externalMacro(
     module: "SiteMacrosPlugin",
     type: "SectionMacro"

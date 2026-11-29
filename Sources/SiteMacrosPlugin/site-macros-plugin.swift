@@ -124,7 +124,7 @@ public struct PageMacro: AccessorMacro {
         return [
             """
             get {
-                Site.Page(host: \(literal: host), path: \(raw: SiteSyntax.array(path)), title: \(raw: marker.title), summary: \(raw: marker.summary))
+                Site.Page(host: \(literal: host), path: \(raw: SiteSyntax.array(path)), title: \(raw: marker.title), summary: \(raw: marker.summary)\(raw: marker.visibilityArgument))
             }
             """,
         ]
@@ -152,7 +152,7 @@ public struct SectionMacro: MemberMacro {
         return [
             """
             \(raw: access)static var index: Site.Page {
-                Site.Page(host: \(literal: host), path: \(raw: SiteSyntax.array(path)), title: \(raw: marker.title), summary: \(raw: marker.summary))
+                Site.Page(host: \(literal: host), path: \(raw: SiteSyntax.array(path)), title: \(raw: marker.title), summary: \(raw: marker.summary)\(raw: marker.visibilityArgument))
             }
             """,
         ]
@@ -168,6 +168,12 @@ enum SiteSyntax {
         var segment: String?
         var title = "\"\""
         var summary = "nil"
+        var visibility: String?
+
+        /// `, visibility: …` when given.
+        var visibilityArgument: String {
+            visibility.map { ", visibility: \($0)" } ?? ""
+        }
     }
 
     struct Page {
@@ -240,6 +246,8 @@ enum SiteSyntax {
                     marker.title = argument.expression.trimmedDescription
                 case "summary":
                     marker.summary = argument.expression.trimmedDescription
+                case "visibility":
+                    marker.visibility = argument.expression.trimmedDescription
                 default:
                     break
                 }

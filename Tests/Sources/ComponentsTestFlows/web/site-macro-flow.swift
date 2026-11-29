@@ -27,6 +27,9 @@ extension FixtureSites {
 
         @Page(title: "Contact")
         static var contact: Site.Page
+
+        @Page(title: "Specimen", visibility: [.local, .test])
+        static var specimen: Site.Page
     }
 }
 
@@ -55,14 +58,17 @@ enum SiteMacroFlowSuite: TestFlowRegistry {
                     "/offer/group-courses/",
                     "/offer/group-courses/puppy-course/",
                     "/contact/",
+                    "/specimen/",
                 ],
                 "site-macros.routes"
             )
             try Expect.equal(Shop.offer.index.summary, "What we offer", "site-macros.section-index")
+            try Expect.equal(Shop.specimen.visibility, [.local, .test], "site-macros.visibility")
+            try Expect.true(Shop.contact.visibility.contains(.public) && !Shop.specimen.visibility.contains(.public), "site-macros.visibility-default")
             try Expect.equal(Shop.offer.group_courses.puppyCourse.title, "Puppy course", "site-macros.nested-page")
             try Expect.equal(
                 try Shop.pageTree().children.map(\.identifier.rawValue),
-                ["offer", "contact"],
+                ["offer", "contact", "specimen"],
                 "site-macros.tree"
             )
 

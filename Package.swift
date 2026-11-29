@@ -86,6 +86,10 @@ let package = Package(
                     name: "Constructors",
                     package: "Constructors"
                 ),
+                .product(
+                    name: "Primitives",
+                    package: "Primitives"
+                ),
                 "SiteMacrosPlugin",
             ]
         ),
