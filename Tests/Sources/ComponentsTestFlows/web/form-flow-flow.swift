@@ -135,5 +135,23 @@ enum FormFlowFlowSuite: TestFlowRegistry {
 
             return []
         },
+        TestFlow(
+            "help-prompt-markup",
+            title: "HelpPrompt renders a sticky help line with its link",
+            tags: [
+                "site",
+                "help",
+            ]
+        ) {
+            let html = HelpPrompt(text: "Need help?", linkText: "Help page", href: "/support", id: "help").nodes.body.snippet()
+
+            try Expect.true(html.contains("id=\"help\""), "help.id")
+            try Expect.true(html.contains("wc-help wc-help--sticky"), "help.sticky")
+            try Expect.true(html.contains("href=\"/support\""), "help.href")
+            try Expect.true(html.contains("rel=\"noopener noreferrer\""), "help.new-tab")
+            try Expect.true(HelpPrompt.stylesheet().render().contains("prefers-reduced-motion"), "help.reduced-motion")
+
+            return []
+        },
     ]
 }
