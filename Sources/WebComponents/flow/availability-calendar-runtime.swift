@@ -21,6 +21,7 @@ public extension AvailabilityCalendar {
             const [year, month, day] = String(value).split("-").map(Number);
             return new Date(year, month - 1, day);
         };
+        const daysText = (copy, days) => (days === 1 && copy.oneDay ? copy.oneDay : fill(copy.days, { days }));
         const fill = (template, values) =>
             String(template || "").replace(/\{(\w+)\}/g, (_, key) => (values[key] == null ? "" : String(values[key])));
         const get = (value, path) =>
@@ -265,8 +266,8 @@ public extension AvailabilityCalendar {
                         advice: copy.tightAdvice,
                         rows: [
                             [copy.selectionLabel, `${formatDate(dates[0])} – ${formatDate(dates[dates.length - 1])}`],
-                            [copy.distanceLabel, fill(copy.days, { days: Math.round(span) })],
-                            [copy.minimumLabel, fill(copy.days, { days: Math.round(minimum) })],
+                            [copy.distanceLabel, daysText(copy, Math.round(span))],
+                            [copy.minimumLabel, daysText(copy, Math.round(minimum))],
                         ],
                     };
                 }
@@ -280,8 +281,8 @@ public extension AvailabilityCalendar {
                             advice: copy.wideAdvice,
                             rows: [
                                 [copy.selectionLabel, `${formatDate(dates[index - 1])} – ${formatDate(dates[index])}`],
-                                [copy.distanceLabel, fill(copy.days, { days: Math.round(gap) })],
-                                [copy.maximumLabel, fill(copy.days, { days: Math.round(maximum) })],
+                                [copy.distanceLabel, daysText(copy, Math.round(gap))],
+                                [copy.maximumLabel, daysText(copy, Math.round(maximum))],
                             ],
                         };
                     }
