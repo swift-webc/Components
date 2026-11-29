@@ -64,6 +64,7 @@ public extension FormFlow {
                 this.token = null;
                 this.data = null;
                 this.submitButtons = Array.from(root.querySelectorAll("[data-wc-submit]"));
+                this.components = new Map();
                 this.labels = new Map(this.submitButtons.map((button) => [button, button.textContent]));
             }
 
@@ -147,8 +148,31 @@ public extension FormFlow {
                 });
             }
 
+            /// Components registered in `window.wcFormFlowComponents[type]`:
+            /// `factory(element, flow)` returns `{ ready(data), valid(),
+            /// value(), sent() }` (all optional); a component calls
+            /// `flow.changed()` when its value changes.
+            startComponents() {
+                const factories = window.wcFormFlowComponents || {};
+                this.root.querySelectorAll("[data-wc-component]").forEach((element) => {
+                    const factory = factories[element.getAttribute("data-wc-component")];
+                    if (typeof factory !== "function") return;
+                    const component = factory(element, this);
+                    this.components.set(element.getAttribute("data-wc-name") || element.getAttribute("data-wc-component"), { element, component });
+                    if (typeof component.ready === "function") component.ready(this.data);
+                });
+            }
+
+            changed() {
+                this.updateGate();
+            }
+
             gatesHold() {
                 return Array.from(this.root.querySelectorAll("[data-wc-gate]")).every((gate) => {
+                    if (gate.hasAttribute("data-wc-component")) {
+                        const entry = Array.from(this.components.values()).find((item) => item.element === gate);
+                        return !!(entry && typeof entry.component.valid === "function" && entry.component.valid());
+                    }
                     if (gate instanceof HTMLFormElement) return gate.checkValidity();
                     if (gate.type === "checkbox" || gate.type === "radio") return gate.checked;
                     return typeof gate.checkValidity === "function" ? gate.checkValidity() : true;
@@ -278,6 +302,10 @@ public extension FormFlow {
                     return optional && !value ? null : value;
                 }
                 if (source.startsWith("$number.")) return Number(this.field(source.slice(8)) || 0);
+                if (source.startsWith("$component.")) {
+                    const entry = this.components.get(source.slice(11));
+                    return entry && typeof entry.component.value === "function" ? entry.component.value() : null;
+                }
                 if (source.startsWith("$checked.")) return this.fields(source.slice(9)).some((field) => field.checked);
                 if (source.startsWith("$list.")) {
                     return this.fields(source.slice(6)).filter((field) => field.checked).map((field) => field.value);
@@ -340,6 +368,9 @@ public extension FormFlow {
 
                     this.lastBody = body;
                     restore();
+                    this.components.forEach(({ component }) => {
+                        if (typeof component.sent === "function") component.sent();
+                    });
 
                     if (Array.isArray(submit.resetAfterSuccess)) {
                         this.reset(submit.resetAfterSuccess);
@@ -372,6 +403,7 @@ public extension FormFlow {
                 try {
                     this.data = await this.load();
                     this.render();
+                    this.startComponents();
                     this.setState("ready");
                 } catch (failure) {
                     this.setState("failed");

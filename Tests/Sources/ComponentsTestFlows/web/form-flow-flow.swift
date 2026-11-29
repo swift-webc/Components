@@ -105,5 +105,35 @@ enum FormFlowFlowSuite: TestFlowRegistry {
 
             return []
         },
+        TestFlow(
+            "availability-calendar-markup",
+            title: "AvailabilityCalendar renders as a gating FormFlow component with its configuration",
+            tags: [
+                "flow",
+                "calendar",
+            ]
+        ) {
+            let calendar = AvailabilityCalendar(
+                .init(
+                    name: "availability",
+                    slots: [.init(id: "A", label: "Morning", from: "10:00", to: "14:00")],
+                    requirement: .init(sessionsPath: "sessions", perSession: 2, maximum: 20),
+                    closedWeekdaysPath: "closed"
+                )
+            )
+
+            let html = calendar.nodes.body.snippet()
+
+            try Expect.true(html.contains("data-wc-component=\"availability\""), "calendar.component")
+            try Expect.true(html.contains("data-wc-name=\"availability\""), "calendar.name")
+            try Expect.true(html.contains("data-wc-gate"), "calendar.gate")
+            try Expect.true(html.contains("\"from\":\"10:00\""), "calendar.slots")
+            try Expect.true(html.contains("\"closedWeekdaysPath\":\"closed\""), "calendar.closed")
+            try Expect.true(html.contains("data-wc-grid"), "calendar.grid")
+            try Expect.true(calendar.nodes.scripts.count == 1, "calendar.runtime-inline")
+            try Expect.equal(FormFlow.Source.component("availability").value, .string("$component.availability"), "calendar.source")
+
+            return []
+        },
     ]
 }

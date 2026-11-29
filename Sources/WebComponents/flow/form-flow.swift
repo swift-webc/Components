@@ -57,6 +57,9 @@ public struct FormFlow:
         case session
         /// The captcha metrics, with a fresh token.
         case captcha
+        /// A component's value (`data-wc-name`), such as an
+        /// `AvailabilityCalendar`'s chosen slots.
+        case component(String)
 
         public var value: JSONValue {
             switch self {
@@ -72,6 +75,7 @@ public struct FormFlow:
             case .list(let name): return .string("$list." + name)
             case .session: return .string("$session")
             case .captcha: return .string("$captcha")
+            case .component(let name): return .string("$component." + name)
             }
         }
 
