@@ -34,7 +34,7 @@
       "location" : "https://github.com/swift-webc/Constructors.git",
       "state" : {
         "branch" : "master",
-        "revision" : "f0881abf1cc4edf5c8214d5efcf2305344c7252a"
+        "revision" : "0f931408714b314be6ffb79ca2a8969a41eb42c7"
       }
     },
     {
@@ -52,7 +52,7 @@
       "location" : "https://github.com/swift-lco/Difference.git",
       "state" : {
         "branch" : "master",
-        "revision" : "e1bfbba9d1fbb182083b6a1871d7e3883f3ed091"
+        "revision" : "3dafc3991befeff8fd842df00b210a9911bc84aa"
       }
     },
     {
@@ -182,6 +182,15 @@
       }
     },
     {
+      "identity" : "parsers",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/swift-langs/Parsers.git",
+      "state" : {
+        "branch" : "master",
+        "revision" : "3725ca2fbc10e61852285652577cf7bee77946e7"
+      }
+    },
+    {
       "identity" : "parsing",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/swift-langs/Parsing.git",
@@ -250,7 +259,7 @@
       "location" : "https://github.com/swift-lco/References.git",
       "state" : {
         "branch" : "master",
-        "revision" : "330ba16ae016c55a366925772057875552b1175a"
+        "revision" : "133662375b7243acdf9ef189cdc77f67ae15207f"
       }
     },
     {
