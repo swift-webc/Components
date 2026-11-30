@@ -24,13 +24,17 @@ public struct Reference: HTMLNode {
     public let comments: [Comment]
     /// Extra nodes under the meta line (e.g. the lineages a bibliography card belongs to).
     public let annotations: [any HTMLNode]
+    /// Short name shown above the title (e.g. `Craske et al. (2014)`), so a card can be told apart at a glance.
+    public let label: String?
 
     public init(
         _ reference: any Referencable,
         pointers: [Int],
         comments: [Comment] = [],
-        annotations: [any HTMLNode] = []
+        annotations: [any HTMLNode] = [],
+        label: String? = nil
     ) {
+        self.label = label
         self.reference = reference
         self.pointers = pointers
         self.comments = comments
@@ -77,7 +81,19 @@ public struct Reference: HTMLNode {
             )
         }
 
-        var children: [any HTMLNode] = [
+        var children: [any HTMLNode] = []
+
+        if let label, !label.isEmpty {
+            children.append(
+                HTMLElement(
+                    "div",
+                    attrs: ["class": "ref-label"],
+                    children: [HTMLText(label)]
+                )
+            )
+        }
+
+        children += [
             HTMLElement(
                 "div",
                 attrs: ["class": "ref-title"],

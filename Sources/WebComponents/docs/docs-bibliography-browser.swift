@@ -145,7 +145,8 @@ public struct DocsBibliographyBrowser: ReusableComponent {
                                 pointers: [pair.offset + 1],
                                 annotations: lineageNodes(
                                     memberships[pair.element.public_name_or_id] ?? []
-                                )
+                                ),
+                                label: pair.element.data.shortCitation
                             )
                         }
                     }
@@ -686,6 +687,32 @@ public struct DocsBibliographyBrowser: ReusableComponent {
                 ),
 
                 CSS.rule(
+                    ".\(block) .ref-label",
+                    CSS.decl("margin-bottom", "4px"),
+                    CSS.decl("font-size", "0.8rem"),
+                    CSS.decl("font-weight", "650"),
+                    CSS.decl("letter-spacing", "0.01em"),
+                    CSS.decl("color", "var(--muted-text-color)")
+                ),
+
+                CSS.rule(
+                    ".\(block) .ref-item",
+                    CSS.decl("scroll-margin-top", "var(--wc-docs-bibliography-scroll-offset, 150px)")
+                ),
+
+                CSS.rule(
+                    ".\(block) .ref-item:target",
+                    CSS.decl("border-color", "var(--link-color)"),
+                    CSS.decl("box-shadow", "0 0 0 2px var(--link-color)"),
+                    CSS.decl("background", "color-mix(in srgb, var(--link-color) 6%, var(--surface-color, var(--background-color)))")
+                ),
+
+                CSS.rule(
+                    ".\(block) .ref-item:target .ref-label",
+                    CSS.decl("color", "var(--link-color)")
+                ),
+
+                CSS.rule(
                     ".\(block) .ref-title",
                     CSS.decl("font-weight", "700"),
                     CSS.decl("line-height", "1.3")
@@ -1192,6 +1219,23 @@ public struct DocsBibliographyBrowserScript: ReusableComponent {
             update(root);
         }
 
+        // A link to #ref-<id> may point at a card the current filter hides: clear the
+        // filter, then scroll to it (the card is highlighted with :target).
+        function revealHash() {
+            const hash = window.location.hash;
+            if (!hash || !hash.startsWith('#ref-')) return;
+
+            const item = document.getElementById(decodeURIComponent(hash.slice(1)));
+            const root = item?.closest?.(rootSelector);
+            if (!item || !root) return;
+
+            if (item.hidden) {
+                reset(root);
+            }
+
+            item.scrollIntoView({ block: 'start' });
+        }
+
         function initAll(scope = document) {
             const roots = scope.matches?.(rootSelector)
                 ? [scope]
@@ -1200,10 +1244,16 @@ public struct DocsBibliographyBrowserScript: ReusableComponent {
             roots.forEach(init);
         }
 
+        window.addEventListener('hashchange', revealHash);
+
         if (document.readyState === 'loading') {
-            document.addEventListener('DOMContentLoaded', () => initAll());
+            document.addEventListener('DOMContentLoaded', () => {
+                initAll();
+                revealHash();
+            });
         } else {
             initAll();
+            revealHash();
         }
 
         window.wcDocsBibliographyBrowser = {
