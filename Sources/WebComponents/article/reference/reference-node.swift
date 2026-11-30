@@ -22,15 +22,19 @@ public struct Reference: HTMLNode {
     public let reference: any Referencable
     public let pointers: [Int]
     public let comments: [Comment]
+    /// Extra nodes under the meta line (e.g. the lineages a bibliography card belongs to).
+    public let annotations: [any HTMLNode]
 
     public init(
         _ reference: any Referencable,
         pointers: [Int],
-        comments: [Comment] = []
+        comments: [Comment] = [],
+        annotations: [any HTMLNode] = []
     ) {
         self.reference = reference
         self.pointers = pointers
         self.comments = comments
+        self.annotations = annotations
     }
 
     public func render(
@@ -103,6 +107,8 @@ public struct Reference: HTMLNode {
                 )
             )
         }
+
+        children += annotations
 
         if !comments.isEmpty {
             let renderedComments = commentNodes()

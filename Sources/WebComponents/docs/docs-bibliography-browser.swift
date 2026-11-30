@@ -13,6 +13,13 @@ public struct DocsBibliographyBrowser: ReusableComponent {
     public let title: String
     public let lead: String?
     public let searchPlaceholder: String
+    /// Lineages to mark on the cards of the works they contain.
+    public let lineages: [ReferenceLineage]
+    public let lineageLinkLabels: [ReferenceLinkKind: String]
+    /// Page that holds the lineage figures (`#lineage-<id>`); empty for the same page.
+    public let lineagePage: String
+    /// Word before the lineage title on a card.
+    public let lineageCaption: String
     public let includeStyles: Bool
     public let includeScript: Bool
 
@@ -20,6 +27,10 @@ public struct DocsBibliographyBrowser: ReusableComponent {
         references: [any ReferenceProviding],
         sections: [ReferenceTagSection] = [],
         tagLabels: [String: String] = [:],
+        lineages: [ReferenceLineage] = [],
+        lineageLinkLabels: [ReferenceLinkKind: String] = [:],
+        lineagePage: String = "",
+        lineageCaption: String = "Onderzoekslijn",
         title: String = "Bibliografie",
         lead: String? = nil,
         searchPlaceholder: String = "Zoek op titel, auteur, DOI, tag of bron...",
@@ -29,6 +40,10 @@ public struct DocsBibliographyBrowser: ReusableComponent {
         self.references = references
         self.sections = sections
         self.tagLabels = tagLabels
+        self.lineages = lineages
+        self.lineageLinkLabels = lineageLinkLabels
+        self.lineagePage = lineagePage
+        self.lineageCaption = lineageCaption
         self.title = title
         self.lead = lead
         self.searchPlaceholder = searchPlaceholder
@@ -95,6 +110,7 @@ public struct DocsBibliographyBrowser: ReusableComponent {
         let items = uniqueReferences
         let tags = allTags
         let counts = tagCounts
+        let memberships = lineageMemberships
 
         guard !items.isEmpty else {
             return .init()
@@ -126,7 +142,10 @@ public struct DocsBibliographyBrowser: ReusableComponent {
                         for pair in Array(items.enumerated()) {
                             Reference(
                                 pair.element,
-                                pointers: [pair.offset + 1]
+                                pointers: [pair.offset + 1],
+                                annotations: lineageNodes(
+                                    memberships[pair.element.public_name_or_id] ?? []
+                                )
                             )
                         }
                     }
@@ -144,6 +163,113 @@ public struct DocsBibliographyBrowser: ReusableComponent {
             ],
             stylesheets: includeStyles ? [Self.stylesheet(), ReferenceReviewNotes.stylesheet()] : [],
             scripts: includeScript ? DocsBibliographyBrowserScript().nodes.scripts : []
+        )
+    }
+
+    // MARK: - Lineages
+
+    private struct LineageMembership {
+        let lineage: ReferenceLineage
+        /// Links in which this work is the later one ("toetst X").
+        let outgoing: [ReferenceLink]
+        /// Links in which this work is the earlier one ("Y toetst").
+        let incoming: [ReferenceLink]
+    }
+
+    private var lineageMemberships: [String: [LineageMembership]] {
+        var result: [String: [LineageMembership]] = [:]
+
+        for lineage in lineages {
+            for reference in lineage.references {
+                let id = reference.public_name_or_id
+
+                result[id, default: []].append(
+                    LineageMembership(
+                        lineage: lineage,
+                        outgoing: lineage.links.filter { $0.later.public_name_or_id == id },
+                        incoming: lineage.links.filter { $0.earlier.public_name_or_id == id }
+                    )
+                )
+            }
+        }
+
+        return result
+    }
+
+    private func lineageLabel(
+        _ kind: ReferenceLinkKind
+    ) -> String {
+        lineageLinkLabels[kind] ?? kind.label
+    }
+
+    private func lineageNodes(
+        _ memberships: [LineageMembership]
+    ) -> [any HTMLNode] {
+        memberships.map { membership in
+            var children: [any HTMLNode] = [
+                HTMLElement(
+                    "span",
+                    attrs: ["class": "\(Self.block)__lineage-caption"],
+                    children: [HTMLText(lineageCaption)]
+                ),
+                HTMLElement(
+                    "a",
+                    attrs: [
+                        "class": "\(Self.block)__lineage-name",
+                        "href": "\(lineagePage)#lineage-\(membership.lineage.id)",
+                    ],
+                    children: [HTMLText(membership.lineage.title)]
+                ),
+            ]
+
+            children += membership.outgoing.map { link in
+                lineageChip(
+                    link,
+                    text: "\(lineageLabel(link.kind)) \(link.earlier.data.shortCitation)",
+                    target: link.earlier,
+                    direction: "out"
+                )
+            }
+
+            children += membership.incoming.map { link in
+                lineageChip(
+                    link,
+                    text: "\(link.later.data.shortCitation) \(lineageLabel(link.kind))",
+                    target: link.later,
+                    direction: "in"
+                )
+            }
+
+            return HTMLElement(
+                "div",
+                attrs: [
+                    "class": "\(Self.block)__lineage",
+                    "data-lineage-id": membership.lineage.id,
+                ],
+                children: children
+            )
+        }
+    }
+
+    private func lineageChip(
+        _ link: ReferenceLink,
+        text: String,
+        target: any ReferenceProviding,
+        direction: String
+    ) -> any HTMLNode {
+        var attrs: HTMLAttribute = [
+            "class": "\(Self.block)__lineage-link \(Self.block)__lineage-link--\(link.kind.rawValue) \(Self.block)__lineage-link--\(direction)",
+            "href": "#ref-\(target.public_name_or_id)",
+        ]
+
+        if let note = link.note {
+            attrs.merge(["title": note])
+        }
+
+        return HTMLElement(
+            "a",
+            attrs: attrs,
+            children: [HTMLText(text)]
         )
     }
 
@@ -574,6 +700,54 @@ public struct DocsBibliographyBrowser: ReusableComponent {
                 CSS.rule(
                     ".\(block) .ref-title a:hover",
                     CSS.decl("color", "var(--link-color)")
+                ),
+
+                CSS.rule(
+                    ".\(block)__lineage",
+                    CSS.decl("display", "flex"),
+                    CSS.decl("flex-wrap", "wrap"),
+                    CSS.decl("gap", "4px 6px"),
+                    CSS.decl("align-items", "baseline"),
+                    CSS.decl("margin-top", "8px"),
+                    CSS.decl("font-size", "0.8rem")
+                ),
+
+                CSS.rule(
+                    ".\(block)__lineage-name",
+                    CSS.decl("font-weight", "650"),
+                    CSS.decl("color", "var(--link-color)"),
+                    CSS.decl("text-decoration", "none"),
+                    CSS.decl("margin-right", "2px")
+                ),
+
+                CSS.rule(
+                    ".\(block)__lineage-caption",
+                    CSS.decl("color", "var(--muted-text-color)")
+                ),
+
+                CSS.rule(
+                    ".\(block)__lineage-link",
+                    CSS.decl("padding", "1px 8px"),
+                    CSS.decl("border-radius", "999px"),
+                    CSS.decl("color", "var(--text-color)"),
+                    CSS.decl("text-decoration", "none"),
+                    CSS.decl("background", "color-mix(in srgb, var(--text-color) 8%, transparent)")
+                ),
+
+                CSS.rule(
+                    ".\(block)__lineage-link--in",
+                    CSS.decl("background", "transparent"),
+                    CSS.decl("box-shadow", "inset 0 0 0 1px var(--border-color)")
+                ),
+
+                CSS.rule(
+                    ".\(block)__lineage-link--challenges, .\(block)__lineage-link--fails_to_replicate",
+                    CSS.decl("background", "color-mix(in srgb, var(--wc-docs-lineage-contrary, #c2410c) 16%, transparent)")
+                ),
+
+                CSS.rule(
+                    ".\(block)__lineage-name:hover, .\(block)__lineage-link:hover",
+                    CSS.decl("text-decoration", "underline")
                 ),
 
                 CSS.rule(
