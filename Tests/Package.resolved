@@ -52,7 +52,7 @@
       "location" : "https://github.com/swift-webc/Constructors.git",
       "state" : {
         "branch" : "master",
-        "revision" : "a7b8b5611f4c9b4b1c2e15c24423e25a7b19f65d"
+        "revision" : "f0881abf1cc4edf5c8214d5efcf2305344c7252a"
       }
     },
     {
@@ -70,7 +70,7 @@
       "location" : "https://github.com/swift-lco/Difference.git",
       "state" : {
         "branch" : "master",
-        "revision" : "e1bfbba9d1fbb182083b6a1871d7e3883f3ed091"
+        "revision" : "3dafc3991befeff8fd842df00b210a9911bc84aa"
       }
     },
     {
@@ -268,7 +268,7 @@
       "location" : "https://github.com/swift-lco/Primitives.git",
       "state" : {
         "branch" : "master",
-        "revision" : "05431e58c105831a155d4a3759309ff1e1e30a88"
+        "revision" : "613fb9e91d2d0c631592372f38b975a99f0e0765"
       }
     },
     {
@@ -349,7 +349,7 @@
       "location" : "https://github.com/swift-lco/Surface.git",
       "state" : {
         "branch" : "master",
-        "revision" : "17bae00f9467f309d6d4c221eef1085a29406c8c"
+        "revision" : "fc72594a9c9ce2b37fdc8757cde9cbbc43cf8690"
       }
     },
     {
@@ -376,7 +376,7 @@
       "location" : "https://github.com/swift-lco/Terminal.git",
       "state" : {
         "branch" : "master",
-        "revision" : "c83d36e41b456f21f30aa6fee1c207181a736a96"
+        "revision" : "70ab15bb1a0dc514c9a81749b0f56837a11b0109"
       }
     },
     {

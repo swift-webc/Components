@@ -1,5 +1,5 @@
 {
-  "originHash" : "bc2394e4119ab798335f1940ee19c6c07f6db88b0dc793c5f4e68eb52e91e755",
+  "originHash" : "6d8026522dd812f80f2a9509fd39f38548d16fefe8fc88b92565e4ea53ab8ac4",
   "pins" : [
     {
       "identity" : "arguments",
@@ -34,7 +34,7 @@
       "location" : "https://github.com/swift-webc/Constructors.git",
       "state" : {
         "branch" : "master",
-        "revision" : "6daf08d00308e76219595b058622d20669566a4a"
+        "revision" : "f0881abf1cc4edf5c8214d5efcf2305344c7252a"
       }
     },
     {
@@ -223,7 +223,7 @@
       "location" : "https://github.com/swift-lco/Primitives.git",
       "state" : {
         "branch" : "master",
-        "revision" : "05431e58c105831a155d4a3759309ff1e1e30a88"
+        "revision" : "613fb9e91d2d0c631592372f38b975a99f0e0765"
       }
     },
     {

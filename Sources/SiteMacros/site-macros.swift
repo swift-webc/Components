@@ -36,14 +36,15 @@ public macro Site(
 public macro Index(
     title: String,
     summary: String? = nil,
-    visibility: Set<BuildEnvironment> = Set(BuildEnvironment.allCases)
+    audience: Audience = .everyone
 ) = #externalMacro(
     module: "SiteMacrosPlugin",
     type: "PageMacro"
 )
 
-/// A page; its segment is the member's name unless given. `visibility`
-/// limits the builds it exists in (`[.local, .test]` for a test-only page);
+/// A page; its segment is the member's name unless given. `audience:
+/// .internal` makes it exist only in builds with internal content (local,
+/// test);
 /// `file` makes it a file page (`file: .text(.html)`: `/contact.html`, the
 /// URL form existing sites keep) instead of a directory page (`/contact/`).
 @attached(accessor)
@@ -51,7 +52,7 @@ public macro Page(
     _ segment: String? = nil,
     title: String,
     summary: String? = nil,
-    visibility: Set<BuildEnvironment> = Set(BuildEnvironment.allCases),
+    audience: Audience = .everyone,
     file: AnyFileType? = nil
 ) = #externalMacro(
     module: "SiteMacrosPlugin",
@@ -65,7 +66,7 @@ public macro Section(
     _ segment: String? = nil,
     title: String,
     summary: String? = nil,
-    visibility: Set<BuildEnvironment> = Set(BuildEnvironment.allCases)
+    audience: Audience = .everyone
 ) = #externalMacro(
     module: "SiteMacrosPlugin",
     type: "SectionMacro"

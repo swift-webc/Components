@@ -124,7 +124,7 @@ public struct PageMacro: AccessorMacro {
         return [
             """
             get {
-                Site.Page(host: \(literal: host), path: \(raw: SiteSyntax.array(path)), title: \(raw: marker.title), summary: \(raw: marker.summary)\(raw: marker.visibilityArgument))
+                Site.Page(host: \(literal: host), path: \(raw: SiteSyntax.array(path)), title: \(raw: marker.title), summary: \(raw: marker.summary)\(raw: marker.extraArguments))
             }
             """,
         ]
@@ -152,7 +152,7 @@ public struct SectionMacro: MemberMacro {
         return [
             """
             \(raw: access)static var index: Site.Page {
-                Site.Page(host: \(literal: host), path: \(raw: SiteSyntax.array(path)), title: \(raw: marker.title), summary: \(raw: marker.summary)\(raw: marker.visibilityArgument))
+                Site.Page(host: \(literal: host), path: \(raw: SiteSyntax.array(path)), title: \(raw: marker.title), summary: \(raw: marker.summary)\(raw: marker.extraArguments))
             }
             """,
         ]
@@ -168,12 +168,12 @@ enum SiteSyntax {
         var segment: String?
         var title = "\"\""
         var summary = "nil"
-        var visibility: String?
+        var audience: String?
         var file: String?
 
-        /// `, visibility: …, file: …` for what is given.
-        var visibilityArgument: String {
-            (visibility.map { ", visibility: \($0)" } ?? "") + (file.map { ", file: \($0)" } ?? "")
+        /// `, audience: …, file: …` for what is given.
+        var extraArguments: String {
+            (audience.map { ", audience: \($0)" } ?? "") + (file.map { ", file: \($0)" } ?? "")
         }
     }
 
@@ -247,8 +247,8 @@ enum SiteSyntax {
                     marker.title = argument.expression.trimmedDescription
                 case "summary":
                     marker.summary = argument.expression.trimmedDescription
-                case "visibility":
-                    marker.visibility = argument.expression.trimmedDescription
+                case "audience":
+                    marker.audience = argument.expression.trimmedDescription
                 case "file":
                     marker.file = argument.expression.trimmedDescription
                 default:
