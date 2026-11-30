@@ -34,7 +34,7 @@
       "location" : "https://github.com/swift-webc/Constructors.git",
       "state" : {
         "branch" : "master",
-        "revision" : "e32b51337a54de58b56934e519074cafc7af8e01"
+        "revision" : "2e25b849b19a32f67dbbc19269dde28f2dede7c3"
       }
     },
     {
@@ -259,7 +259,7 @@
       "location" : "https://github.com/swift-lco/References.git",
       "state" : {
         "branch" : "master",
-        "revision" : "133662375b7243acdf9ef189cdc77f67ae15207f"
+        "revision" : "7b66bd28b102afa9c16e7b9c1e2100aef0095e61"
       }
     },
     {

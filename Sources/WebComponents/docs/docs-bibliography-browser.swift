@@ -20,6 +20,9 @@ public struct DocsBibliographyBrowser: ReusableComponent {
     public let lineagePage: String
     /// Word before the lineage title on a card.
     public let lineageCaption: String
+    /// Related works per card (`ReferenceSimilarity`); 0 turns the list off.
+    public let relatedLimit: Int
+    public let relatedCaption: String
     public let includeStyles: Bool
     public let includeScript: Bool
 
@@ -31,6 +34,8 @@ public struct DocsBibliographyBrowser: ReusableComponent {
         lineageLinkLabels: [ReferenceLinkKind: String] = [:],
         lineagePage: String = "",
         lineageCaption: String = "Onderzoekslijn",
+        relatedLimit: Int = 0,
+        relatedCaption: String = "Verwant",
         title: String = "Bibliografie",
         lead: String? = nil,
         searchPlaceholder: String = "Zoek op titel, auteur, DOI, tag of bron...",
@@ -44,6 +49,8 @@ public struct DocsBibliographyBrowser: ReusableComponent {
         self.lineageLinkLabels = lineageLinkLabels
         self.lineagePage = lineagePage
         self.lineageCaption = lineageCaption
+        self.relatedLimit = relatedLimit
+        self.relatedCaption = relatedCaption
         self.title = title
         self.lead = lead
         self.searchPlaceholder = searchPlaceholder
@@ -111,6 +118,7 @@ public struct DocsBibliographyBrowser: ReusableComponent {
         let tags = allTags
         let counts = tagCounts
         let memberships = lineageMemberships
+        let similarity = relatedLimit > 0 ? ReferenceSimilarity(items) : nil
 
         guard !items.isEmpty else {
             return .init()
@@ -145,6 +153,12 @@ public struct DocsBibliographyBrowser: ReusableComponent {
                                 pointers: [pair.offset + 1],
                                 annotations: lineageNodes(
                                     memberships[pair.element.public_name_or_id] ?? []
+                                ) + relatedNodes(
+                                    pair.element,
+                                    similarity: similarity,
+                                    excluding: linkedIDs(
+                                        memberships[pair.element.public_name_or_id] ?? []
+                                    )
                                 ),
                                 label: pair.element.data.shortCitation
                             )
@@ -272,6 +286,106 @@ public struct DocsBibliographyBrowser: ReusableComponent {
             attrs: attrs,
             children: [HTMLText(text)]
         )
+    }
+
+    // MARK: - Related
+
+    /// Works this card already links to through a lineage; not repeated under related.
+    private func linkedIDs(
+        _ memberships: [LineageMembership]
+    ) -> Set<String> {
+        Set(
+            memberships.flatMap { membership in
+                membership.outgoing.map(\.earlier.public_name_or_id)
+                    + membership.incoming.map(\.later.public_name_or_id)
+            }
+        )
+    }
+
+    private func relatedNodes(
+        _ reference: any ReferenceProviding,
+        similarity: ReferenceSimilarity?,
+        excluding linked: Set<String>
+    ) -> [any HTMLNode] {
+        guard let similarity else {
+            return []
+        }
+
+        let matches = similarity
+            .related(
+                to: reference,
+                limit: relatedLimit + linked.count
+            )
+            .filter { !linked.contains($0.reference.public_name_or_id) }
+            .prefix(relatedLimit)
+
+        guard !matches.isEmpty else {
+            return []
+        }
+
+        let tagsByID = Dictionary(
+            reference.tags.values.map { ($0.id, $0) },
+            uniquingKeysWith: { first, _ in first }
+        )
+
+        let rows: [any HTMLNode] = matches.map { match in
+            let target = match.reference
+            let shared = match.sharedTagIDs
+                .prefix(3)
+                .compactMap { tagsByID[$0].map(tagLabel) }
+                .joined(separator: " · ")
+
+            return HTMLElement(
+                "li",
+                attrs: ["class": "\(Self.block)__related-item"],
+                children: [
+                    HTMLElement(
+                        "a",
+                        attrs: [
+                            "class": "\(Self.block)__related-link",
+                            "href": "#ref-\(target.public_name_or_id)",
+                        ],
+                        children: [
+                            HTMLElement(
+                                "span",
+                                attrs: ["class": "\(Self.block)__related-cite"],
+                                children: [HTMLText(target.data.shortCitation)]
+                            ),
+                            HTMLText(" "),
+                            HTMLElement(
+                                "span",
+                                attrs: ["class": "\(Self.block)__related-title"],
+                                children: [HTMLText(target.data.title)]
+                            ),
+                        ]
+                    ),
+                    HTMLElement(
+                        "span",
+                        attrs: ["class": "\(Self.block)__related-why"],
+                        children: [HTMLText(shared)]
+                    ),
+                ]
+            )
+        }
+
+        return [
+            HTMLElement(
+                "details",
+                attrs: ["class": "\(Self.block)__related"],
+                children: [
+                    HTMLElement(
+                        "summary",
+                        attrs: ["class": "\(Self.block)__related-summary"],
+                        children: [HTMLText("\(relatedCaption) (\(matches.count))")]
+                    ),
+                    HTMLElement(
+                        "ol",
+                        attrs: ["class": "\(Self.block)__related-list"],
+                        children: rows
+                    ),
+                ]
+            ),
+        ]
     }
 
     private func header(
@@ -775,6 +889,73 @@ public struct DocsBibliographyBrowser: ReusableComponent {
                 CSS.rule(
                     ".\(block)__lineage-name:hover, .\(block)__lineage-link:hover",
                     CSS.decl("text-decoration", "underline")
+                ),
+
+                CSS.rule(
+                    ".\(block)__related",
+                    CSS.decl("margin-top", "8px"),
+                    CSS.decl("font-size", "0.85rem")
+                ),
+
+                CSS.rule(
+                    ".\(block)__related-summary",
+                    CSS.decl("cursor", "pointer"),
+                    CSS.decl("width", "fit-content"),
+                    CSS.decl("color", "var(--muted-text-color)"),
+                    CSS.decl("font-weight", "600")
+                ),
+
+                CSS.rule(
+                    ".\(block)__related-summary:hover",
+                    CSS.decl("color", "var(--text-color)")
+                ),
+
+                CSS.rule(
+                    ".\(block)__related-list",
+                    CSS.decl("display", "grid"),
+                    CSS.decl("gap", "6px"),
+                    CSS.decl("margin", "6px 0 0"),
+                    CSS.decl("padding", "0 0 0 10px"),
+                    CSS.decl("list-style", "none"),
+                    CSS.decl("border-left", "2px solid var(--border-color)")
+                ),
+
+                CSS.rule(
+                    ".\(block)__related-item",
+                    CSS.decl("display", "grid"),
+                    CSS.decl("gap", "1px"),
+                    CSS.decl("min-width", "0")
+                ),
+
+                CSS.rule(
+                    ".\(block)__related-link",
+                    CSS.decl("color", "var(--text-color)"),
+                    CSS.decl("text-decoration", "none"),
+                    CSS.decl("overflow", "hidden"),
+                    CSS.decl("text-overflow", "ellipsis"),
+                    CSS.decl("white-space", "nowrap")
+                ),
+
+                CSS.rule(
+                    ".\(block)__related-link:hover .\(block)__related-title",
+                    CSS.decl("text-decoration", "underline")
+                ),
+
+                CSS.rule(
+                    ".\(block)__related-cite",
+                    CSS.decl("font-weight", "650")
+                ),
+
+                CSS.rule(
+                    ".\(block)__related-title",
+                    CSS.decl("color", "var(--muted-text-color)")
+                ),
+
+                CSS.rule(
+                    ".\(block)__related-why",
+                    CSS.decl("font-size", "0.75rem"),
+                    CSS.decl("color", "var(--muted-text-color)"),
+                    CSS.decl("opacity", "0.8")
                 ),
 
                 CSS.rule(
