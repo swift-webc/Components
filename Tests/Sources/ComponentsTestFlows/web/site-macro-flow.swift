@@ -5,6 +5,12 @@ import TestFlows
 enum FixtureSites {}
 
 extension FixtureSites {
+    @Site("feeds.example")
+    enum feeds {
+        @Index(title: "Feeds", listing: .unlisted)
+        static var home: Site.Page
+    }
+
     @Site("fixture.example")
     enum shop {
         @Index(title: "Shop")
@@ -78,6 +84,7 @@ enum SiteMacroFlowSuite: TestFlowRegistry {
             try Expect.equal(Shop.receipt.listing, .unlisted, "site-macros.listing")
             try Expect.equal(Shop.receipt.href, "/receipt.html", "site-macros.listing-with-file")
             try Expect.equal(Shop.contact.listing, .listed, "site-macros.listing-default")
+            try Expect.equal(FixtureSites.feeds.home.listing, .unlisted, "site-macros.index-listing")
             try Expect.equal(Shop.offer.group_courses.puppyCourse.title, "Puppy course", "site-macros.nested-page")
             try Expect.equal(
                 try Shop.pageTree().children.map(\.identifier.rawValue),

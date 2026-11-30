@@ -36,7 +36,8 @@ public macro Site(
 public macro Index(
     title: String,
     summary: String? = nil,
-    audience: Audience = .everyone
+    audience: Audience = .everyone,
+    listing: Site.Listing = .listed
 ) = #externalMacro(
     module: "SiteMacrosPlugin",
     type: "PageMacro"
