@@ -73,6 +73,7 @@ public struct DocsPreviewEmbedded: ReusableComponent, Sendable {
             site: site,
             context: .projectHub(project),
             lexicon: lexicon,
+            origin: destinationOrigin,
             includeStyles: false
         ).nodes
 

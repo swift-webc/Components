@@ -183,6 +183,7 @@ public struct DocsPreviewTree: ReusableComponent, Sendable {
             site: site,
             context: .siteHub(),
             lexicon: lexicon,
+            origin: destinationOrigin,
             includeStyles: false
         ).nodes
 

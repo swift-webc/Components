@@ -12,6 +12,10 @@ public struct DocsProjectContextNav: SelectableComponent {
     public let context: DocsNavigationContext
     public let lexicon: DocsLexicon
     public let switcherLinks: [DocsNavigationCrumb]?
+    /// Origin for relative links (`https://docs.example.org`), when the nav
+    /// is shown on another site (an embedded preview); nil keeps them
+    /// relative.
+    public let origin: String?
     public let includeStyles: Bool
 
     public init(
@@ -19,12 +23,14 @@ public struct DocsProjectContextNav: SelectableComponent {
         context: DocsNavigationContext,
         lexicon: DocsLexicon = .english,
         switcherLinks: [DocsNavigationCrumb]? = nil,
+        origin: String? = nil,
         includeStyles: Bool = true
     ) {
         self.site = site
         self.context = context
         self.lexicon = lexicon
         self.switcherLinks = switcherLinks
+        self.origin = origin
         self.includeStyles = includeStyles
     }
 
@@ -44,7 +50,7 @@ public struct DocsProjectContextNav: SelectableComponent {
                             switcher()
                         } else if let project = context.activeProject(in: site) {
                             HTML.a(
-                                project.href,
+                                resolved(project.href),
                                 ["class": "\(Self.block)__project-home"]
                             ) {
                                 HTML.text(lexicon.projectHome)
@@ -55,6 +61,16 @@ public struct DocsProjectContextNav: SelectableComponent {
             ],
             stylesheets: includeStyles ? [Self.stylesheet()] : []
         )
+    }
+
+    /// A root-relative href on `origin`; absolute and special hrefs as given.
+    private func resolved(
+        _ href: String
+    ) -> String {
+        guard let origin, !origin.isEmpty, href.hasPrefix("/"), !href.hasPrefix("//") else {
+            return href
+        }
+        return (origin.hasSuffix("/") ? String(origin.dropLast()) : origin) + href
     }
 
     private var effectiveSwitcherLinks: [DocsNavigationCrumb] {
@@ -149,7 +165,7 @@ public struct DocsProjectContextNav: SelectableComponent {
 
         if let href, !href.isEmpty {
             return HTML.a(
-                href,
+                resolved(href),
                 attributes
             ) {
                 HTML.text(label)
@@ -206,7 +222,7 @@ public struct DocsProjectContextNav: SelectableComponent {
         }()
 
         return HTML.a(
-            link.href ?? "#",
+            link.href.map(resolved) ?? "#",
             attrs
         ) {
             HTML.span(["class": "\(Self.block)__project-label"]) {
