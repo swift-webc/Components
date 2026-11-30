@@ -23,6 +23,11 @@ public struct DocsBibliographyBrowser: ReusableComponent {
     /// Related works per card (`ReferenceSimilarity`); 0 turns the list off.
     public let relatedLimit: Int
     public let relatedCaption: String
+    /// Citations inside the collection (resolved by DOI); nil turns the list off.
+    public let citations: ReferenceCitationGraph?
+    public let citationsCaption: String
+    public let citesCaption: String
+    public let citedByCaption: String
     public let includeStyles: Bool
     public let includeScript: Bool
 
@@ -36,6 +41,10 @@ public struct DocsBibliographyBrowser: ReusableComponent {
         lineageCaption: String = "Onderzoekslijn",
         relatedLimit: Int = 0,
         relatedCaption: String = "Verwant",
+        citations: ReferenceCitationGraph? = nil,
+        citationsCaption: String = "Citaties",
+        citesCaption: String = "Citeert",
+        citedByCaption: String = "Geciteerd door",
         title: String = "Bibliografie",
         lead: String? = nil,
         searchPlaceholder: String = "Zoek op titel, auteur, DOI, tag of bron...",
@@ -51,6 +60,10 @@ public struct DocsBibliographyBrowser: ReusableComponent {
         self.lineageCaption = lineageCaption
         self.relatedLimit = relatedLimit
         self.relatedCaption = relatedCaption
+        self.citations = citations
+        self.citationsCaption = citationsCaption
+        self.citesCaption = citesCaption
+        self.citedByCaption = citedByCaption
         self.title = title
         self.lead = lead
         self.searchPlaceholder = searchPlaceholder
@@ -159,6 +172,8 @@ public struct DocsBibliographyBrowser: ReusableComponent {
                                     excluding: linkedIDs(
                                         memberships[pair.element.public_name_or_id] ?? []
                                     )
+                                ) + citationNodes(
+                                    pair.element
                                 ),
                                 label: pair.element.data.shortCitation
                             )
@@ -273,18 +288,112 @@ public struct DocsBibliographyBrowser: ReusableComponent {
         direction: String
     ) -> any HTMLNode {
         var attrs: HTMLAttribute = [
-            "class": "\(Self.block)__lineage-link \(Self.block)__lineage-link--\(link.kind.rawValue) \(Self.block)__lineage-link--\(direction)",
+            "class": "\(Self.block)__lineage-link \(Self.block)__lineage-link--\(link.kind.rawValue) \(Self.block)__lineage-link--\(direction) \(Self.block)__lineage-link--\(DocsReferenceLineage.basisClass(link.basis))",
             "href": "#ref-\(target.public_name_or_id)",
         ]
 
-        if let note = link.note {
-            attrs.merge(["title": note])
+        if let title = DocsReferenceLineage.linkTitle(link) {
+            attrs.merge(["title": title])
         }
 
         return HTMLElement(
             "a",
             attrs: attrs,
             children: [HTMLText(text)]
+        )
+    }
+
+    // MARK: - Citations
+
+    private func citationNodes(
+        _ reference: any ReferenceProviding
+    ) -> [any HTMLNode] {
+        guard let citations else {
+            return []
+        }
+
+        let cites = citations.cites(reference)
+        let citedBy = citations.citedBy(reference)
+
+        guard !cites.isEmpty || !citedBy.isEmpty else {
+            return []
+        }
+
+        func group(
+            _ caption: String,
+            _ works: [any ReferenceProviding],
+            _ modifier: String
+        ) -> [any HTMLNode] {
+            guard !works.isEmpty else {
+                return []
+            }
+
+            return [
+                HTMLElement(
+                    "p",
+                    attrs: ["class": "\(Self.block)__citations-caption"],
+                    children: [HTMLText(caption)]
+                ),
+                HTMLElement(
+                    "ol",
+                    attrs: ["class": "\(Self.block)__related-list \(Self.block)__citations-list--\(modifier)"],
+                    children: works.map(workRow)
+                ),
+            ]
+        }
+
+        let counts = [
+            cites.isEmpty ? nil : "\(citesCaption.lowercased()) \(cites.count)",
+            citedBy.isEmpty ? nil : "\(citedByCaption.lowercased()) \(citedBy.count)",
+        ]
+        .compactMap { $0 }
+        .joined(separator: " · ")
+
+        return [
+            HTMLElement(
+                "details",
+                attrs: ["class": "\(Self.block)__related \(Self.block)__citations"],
+                children: [
+                    HTMLElement(
+                        "summary",
+                        attrs: ["class": "\(Self.block)__related-summary"],
+                        children: [HTMLText("\(citationsCaption) (\(counts))")]
+                    ),
+                ]
+                    + group(citesCaption, cites, "cites")
+                    + group(citedByCaption, citedBy, "cited-by")
+            ),
+        ]
+    }
+
+    private func workRow(
+        _ target: any ReferenceProviding
+    ) -> any HTMLNode {
+        HTMLElement(
+            "li",
+            attrs: ["class": "\(Self.block)__related-item"],
+            children: [
+                HTMLElement(
+                    "a",
+                    attrs: [
+                        "class": "\(Self.block)__related-link",
+                        "href": "#ref-\(target.public_name_or_id)",
+                    ],
+                    children: [
+                        HTMLElement(
+                            "span",
+                            attrs: ["class": "\(Self.block)__related-cite"],
+                            children: [HTMLText(target.data.shortCitation)]
+                        ),
+                        HTMLText(" "),
+                        HTMLElement(
+                            "span",
+                            attrs: ["class": "\(Self.block)__related-title"],
+                            children: [HTMLText(target.data.title)]
+                        ),
+                    ]
+                ),
+            ]
         )
     }
 
@@ -895,6 +1004,29 @@ public struct DocsBibliographyBrowser: ReusableComponent {
                     ".\(block)__related",
                     CSS.decl("margin-top", "8px"),
                     CSS.decl("font-size", "0.85rem")
+                ),
+
+                CSS.rule(
+                    ".\(block)__citations-caption",
+                    CSS.decl("margin", "8px 0 0"),
+                    CSS.decl("font-size", "0.75rem"),
+                    CSS.decl("font-weight", "650"),
+                    CSS.decl("text-transform", "uppercase"),
+                    CSS.decl("letter-spacing", "0.04em"),
+                    CSS.decl("color", "var(--muted-text-color)")
+                ),
+
+                CSS.rule(
+                    ".\(block)__lineage-link--conceptual",
+                    CSS.decl("background", "transparent"),
+                    CSS.decl("font-style", "italic"),
+                    CSS.decl("box-shadow", "inset 0 0 0 1px color-mix(in srgb, var(--text-color) 30%, transparent)")
+                ),
+
+                CSS.rule(
+                    ".\(block)__lineage-link--unverified::after",
+                    CSS.decl("content", "\" ?\""),
+                    CSS.decl("opacity", ".6")
                 ),
 
                 CSS.rule(

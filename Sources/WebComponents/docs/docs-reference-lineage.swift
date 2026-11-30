@@ -108,7 +108,7 @@ public struct DocsReferenceLineage: ReusableComponent, Sendable {
             return HTMLElement(
                 "path",
                 attrs: [
-                    "class": "\(Self.block)__route \(Self.block)__route--\(route.link.kind.rawValue)",
+                    "class": "\(Self.block)__route \(Self.block)__route--\(route.link.kind.rawValue) \(Self.block)__route--\(Self.basisClass(route.link.basis))",
                     "d": d,
                 ]
             )
@@ -168,12 +168,12 @@ public struct DocsReferenceLineage: ReusableComponent, Sendable {
 
         head += entry.links.map { link in
             var attrs: HTMLAttribute = [
-                "class": "\(Self.block)__link \(Self.block)__link--\(link.kind.rawValue)",
+                "class": "\(Self.block)__link \(Self.block)__link--\(link.kind.rawValue) \(Self.block)__link--\(Self.basisClass(link.basis))",
                 "href": href(link.earlier),
             ]
 
-            if let note = link.note {
-                attrs.merge(["title": note])
+            if let title = Self.linkTitle(link) {
+                attrs.merge(["title": title])
             }
 
             return HTMLElement(
@@ -207,6 +207,28 @@ public struct DocsReferenceLineage: ReusableComponent, Sendable {
                 ),
             ]
         )
+    }
+
+    /// `citation`, `unverified` or `conceptual`: the class modifier for a link's basis.
+    public static func basisClass(
+        _ basis: ReferenceLinkBasis
+    ) -> String {
+        switch basis {
+        case .citation:
+            return "citation"
+        case .unverified:
+            return "unverified"
+        case .conceptual:
+            return "conceptual"
+        }
+    }
+
+    /// The link's note and, for an exception, why it is not a checked citation.
+    public static func linkTitle(
+        _ link: ReferenceLink
+    ) -> String? {
+        let parts = [link.note, link.basis.reason].compactMap { $0 }
+        return parts.isEmpty ? nil : parts.joined(separator: " — ")
     }
 
     private func href(
@@ -281,6 +303,21 @@ public struct DocsReferenceLineage: ReusableComponent, Sendable {
                     CSS.decl("stroke-dasharray", "7 4"),
                     CSS.decl("stroke", "var(--wc-docs-lineage-contrary, #c2410c)"),
                     CSS.decl("stroke-opacity", ".85")
+                ),
+                CSS.rule(
+                    ".\(block)__route--conceptual",
+                    CSS.decl("stroke-opacity", ".22")
+                ),
+                CSS.rule(
+                    ".\(block)__link--conceptual",
+                    CSS.decl("background", "transparent"),
+                    CSS.decl("font-style", "italic"),
+                    CSS.decl("box-shadow", "inset 0 0 0 1px color-mix(in srgb, var(--text-color, currentColor) 30%, transparent)")
+                ),
+                CSS.rule(
+                    ".\(block)__link--unverified::after",
+                    CSS.decl("content", "\" ?\""),
+                    CSS.decl("opacity", ".6")
                 ),
                 CSS.rule(
                     ".\(block)__node",
