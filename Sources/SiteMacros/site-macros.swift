@@ -1,4 +1,5 @@
 @_exported import Constructors
+import FileTypes
 import Primitives
 
 /// A site: its pages are the `@Index`, `@Page` and `@Section` members of
@@ -42,13 +43,16 @@ public macro Index(
 )
 
 /// A page; its segment is the member's name unless given. `visibility`
-/// limits the builds it exists in (`[.local, .test]` for a test-only page).
+/// limits the builds it exists in (`[.local, .test]` for a test-only page);
+/// `file` makes it a file page (`file: .text(.html)`: `/contact.html`, the
+/// URL form existing sites keep) instead of a directory page (`/contact/`).
 @attached(accessor)
 public macro Page(
     _ segment: String? = nil,
     title: String,
     summary: String? = nil,
-    visibility: Set<BuildEnvironment> = Set(BuildEnvironment.allCases)
+    visibility: Set<BuildEnvironment> = Set(BuildEnvironment.allCases),
+    file: AnyFileType? = nil
 ) = #externalMacro(
     module: "SiteMacrosPlugin",
     type: "PageMacro"

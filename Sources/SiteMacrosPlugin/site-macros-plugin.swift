@@ -169,10 +169,11 @@ enum SiteSyntax {
         var title = "\"\""
         var summary = "nil"
         var visibility: String?
+        var file: String?
 
-        /// `, visibility: …` when given.
+        /// `, visibility: …, file: …` for what is given.
         var visibilityArgument: String {
-            visibility.map { ", visibility: \($0)" } ?? ""
+            (visibility.map { ", visibility: \($0)" } ?? "") + (file.map { ", file: \($0)" } ?? "")
         }
     }
 
@@ -248,6 +249,8 @@ enum SiteSyntax {
                     marker.summary = argument.expression.trimmedDescription
                 case "visibility":
                     marker.visibility = argument.expression.trimmedDescription
+                case "file":
+                    marker.file = argument.expression.trimmedDescription
                 default:
                     break
                 }
