@@ -169,11 +169,14 @@ enum SiteSyntax {
         var title = "\"\""
         var summary = "nil"
         var audience: String?
+        var listing: String?
         var file: String?
 
-        /// `, audience: …, file: …` for what is given.
+        /// `, audience: …, listing: …, file: …` for what is given.
         var extraArguments: String {
-            (audience.map { ", audience: \($0)" } ?? "") + (file.map { ", file: \($0)" } ?? "")
+            (audience.map { ", audience: \($0)" } ?? "")
+                + (listing.map { ", listing: \($0)" } ?? "")
+                + (file.map { ", file: \($0)" } ?? "")
         }
     }
 
@@ -249,6 +252,8 @@ enum SiteSyntax {
                     marker.summary = argument.expression.trimmedDescription
                 case "audience":
                     marker.audience = argument.expression.trimmedDescription
+                case "listing":
+                    marker.listing = argument.expression.trimmedDescription
                 case "file":
                     marker.file = argument.expression.trimmedDescription
                 default:

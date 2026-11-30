@@ -52,7 +52,7 @@
       "location" : "https://github.com/swift-webc/Constructors.git",
       "state" : {
         "branch" : "master",
-        "revision" : "f0881abf1cc4edf5c8214d5efcf2305344c7252a"
+        "revision" : "e32b51337a54de58b56934e519074cafc7af8e01"
       }
     },
     {
@@ -227,6 +227,15 @@
       }
     },
     {
+      "identity" : "parsers",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/swift-langs/Parsers.git",
+      "state" : {
+        "branch" : "master",
+        "revision" : "3725ca2fbc10e61852285652577cf7bee77946e7"
+      }
+    },
+    {
       "identity" : "parsing",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/swift-langs/Parsing.git",
@@ -304,7 +313,7 @@
       "location" : "https://github.com/swift-lco/References.git",
       "state" : {
         "branch" : "master",
-        "revision" : "330ba16ae016c55a366925772057875552b1175a"
+        "revision" : "133662375b7243acdf9ef189cdc77f67ae15207f"
       }
     },
     {
@@ -349,7 +358,7 @@
       "location" : "https://github.com/swift-lco/Surface.git",
       "state" : {
         "branch" : "master",
-        "revision" : "fc72594a9c9ce2b37fdc8757cde9cbbc43cf8690"
+        "revision" : "f55dafaad6b8ca53fd7a3ce3a8f0af6c31846a0c"
       }
     },
     {

@@ -33,6 +33,9 @@ extension FixtureSites {
 
         @Page(title: "Prices", file: .text(.html))
         static var prices: Site.Page
+
+        @Page(title: "Receipt", listing: .unlisted, file: .text(.html))
+        static var receipt: Site.Page
     }
 }
 
@@ -63,6 +66,7 @@ enum SiteMacroFlowSuite: TestFlowRegistry {
                     "/contact/",
                     "/specimen/",
                     "/prices.html",
+                    "/receipt.html",
                 ],
                 "site-macros.routes"
             )
@@ -71,10 +75,13 @@ enum SiteMacroFlowSuite: TestFlowRegistry {
             try Expect.equal(Shop.prices.href, "/prices.html", "site-macros.file")
             try Expect.equal(Shop.prices.identifier.rawValue, "prices", "site-macros.file-identifier")
             try Expect.equal(Shop.contact.audience, .everyone, "site-macros.audience-default")
+            try Expect.equal(Shop.receipt.listing, .unlisted, "site-macros.listing")
+            try Expect.equal(Shop.receipt.href, "/receipt.html", "site-macros.listing-with-file")
+            try Expect.equal(Shop.contact.listing, .listed, "site-macros.listing-default")
             try Expect.equal(Shop.offer.group_courses.puppyCourse.title, "Puppy course", "site-macros.nested-page")
             try Expect.equal(
                 try Shop.pageTree().children.map(\.identifier.rawValue),
-                ["offer", "contact", "specimen", "prices"],
+                ["offer", "contact", "specimen", "prices", "receipt"],
                 "site-macros.tree"
             )
 

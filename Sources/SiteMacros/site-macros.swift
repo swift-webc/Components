@@ -42,7 +42,9 @@ public macro Index(
     type: "PageMacro"
 )
 
-/// A page; its segment is the member's name unless given. `audience:
+/// A page; its segment is the member's name unless given. `listing:
+/// .unlisted` keeps it out of the sitemap and `llms.txt` (and adds
+/// `noindex`) while it stays reachable. `audience:
 /// .internal` makes it exist only in builds with internal content (local,
 /// test);
 /// `file` makes it a file page (`file: .text(.html)`: `/contact.html`, the
@@ -53,6 +55,7 @@ public macro Page(
     title: String,
     summary: String? = nil,
     audience: Audience = .everyone,
+    listing: Site.Listing = .listed,
     file: AnyFileType? = nil
 ) = #externalMacro(
     module: "SiteMacrosPlugin",
@@ -66,7 +69,8 @@ public macro Section(
     _ segment: String? = nil,
     title: String,
     summary: String? = nil,
-    audience: Audience = .everyone
+    audience: Audience = .everyone,
+    listing: Site.Listing = .listed
 ) = #externalMacro(
     module: "SiteMacrosPlugin",
     type: "SectionMacro"
