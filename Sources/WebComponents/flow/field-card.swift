@@ -136,6 +136,7 @@ public struct ConsentChecklist:
                                 "id": item.id,
                                 "class": "\(block)__box",
                                 "data-wc-gate": "",
+                                "aria-invalid": "false",
                             ],
                             .bool("required", true)
                         )

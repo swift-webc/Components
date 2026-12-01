@@ -544,11 +544,11 @@ struct RecommendedProductGallery:
                     ),
                     CSS.decl(
                         "gap",
-                        ".35rem"
+                        "0"
                     ),
                     CSS.decl(
                         "padding",
-                        ".35rem .45rem"
+                        "0 .2rem"
                     ),
                     CSS.decl(
                         "border-radius",
@@ -568,15 +568,25 @@ struct RecommendedProductGallery:
                     )
                 ),
 
+                // the button is the 24px target; the visible dot is its
+                // `::before` and can stay small
                 CSS.rule(
                     "\(root)__dot",
                     CSS.decl(
-                        "width",
-                        ".48rem"
+                        "display",
+                        "inline-grid"
+                    ),
+                    CSS.decl(
+                        "place-items",
+                        "center"
+                    ),
+                    CSS.decl(
+                        "min-width",
+                        "24px"
                     ),
                     CSS.decl(
                         "height",
-                        ".48rem"
+                        "24px"
                     ),
                     CSS.decl(
                         "padding",
@@ -592,7 +602,7 @@ struct RecommendedProductGallery:
                     ),
                     CSS.decl(
                         "background",
-                        "rgba(15,23,42,.28)"
+                        "transparent"
                     ),
                     CSS.decl(
                         "cursor",
@@ -601,7 +611,40 @@ struct RecommendedProductGallery:
                 ),
 
                 CSS.rule(
-                    "\(root)__dot[aria-current=\"true\"]",
+                    "\(root)__dot::before",
+                    CSS.decl(
+                        "content",
+                        "\"\""
+                    ),
+                    CSS.decl(
+                        "box-sizing",
+                        "border-box"
+                    ),
+                    CSS.decl(
+                        "width",
+                        ".48rem"
+                    ),
+                    CSS.decl(
+                        "height",
+                        ".48rem"
+                    ),
+                    // drawn in forced colors, where backgrounds are dropped
+                    CSS.decl(
+                        "border",
+                        "1px solid transparent"
+                    ),
+                    CSS.decl(
+                        "border-radius",
+                        "999px"
+                    ),
+                    CSS.decl(
+                        "background",
+                        "rgba(15,23,42,.28)"
+                    )
+                ),
+
+                CSS.rule(
+                    "\(root)__dot[aria-current=\"true\"]::before",
                     CSS.decl(
                         "width",
                         "1.15rem"
@@ -620,7 +663,7 @@ struct RecommendedProductGallery:
                     ),
                     CSS.decl(
                         "outline-offset",
-                        "2px"
+                        "0"
                     )
                 )
             ]

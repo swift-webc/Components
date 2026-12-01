@@ -12,74 +12,47 @@ public struct DocsProjectContextNavScript: ReusableComponent {
         )
     }
 
+    /// Places the projects popover under its button; opening, Esc and
+    /// light dismiss are the popover's own.
     private static let source = #"""
     (() => {
         if (window.wcDocsProjectContextNav?.initialized) return;
 
-        const rootSelector = '.wc-docs-project-context-nav';
-        const detailsSelector = '.wc-docs-project-context-nav__details';
+        const menuSelector = '[data-docs-project-menu]';
 
-        function allDetails() {
-            return Array.from(
-                document.querySelectorAll(detailsSelector)
-            );
+        function buttonFor(menu) {
+            return menu.id ? document.querySelector(`[popovertarget="${menu.id}"]`) : null;
         }
 
-        function closeDetails(details) {
-            if (!details) return;
+        function place(menu) {
+            const button = buttonFor(menu);
+            if (!button) return;
 
-            details.removeAttribute('open');
+            const box = button.getBoundingClientRect();
+            menu.style.top = `${Math.round(box.bottom)}px`;
+            menu.style.right = `${Math.max(8, Math.round(window.innerWidth - box.right))}px`;
         }
 
-        function closeAllExcept(except = null) {
-            for (const details of allDetails()) {
-                if (details !== except) {
-                    closeDetails(details);
-                }
-            }
-        }
-
-        function bindDocumentClick() {
-            document.addEventListener('click', (event) => {
-                const activeDetails = event.target.closest?.(detailsSelector);
-
-                if (activeDetails) {
-                    closeAllExcept(activeDetails);
-                    return;
-                }
-
-                closeAllExcept();
-            }, true);
-        }
-
-        function bindEscape() {
-            document.addEventListener('keydown', (event) => {
-                if (event.key !== 'Escape') return;
-
-                closeAllExcept();
-
-                const active = document.activeElement;
-                const contextRoot = active?.closest?.(rootSelector);
-
-                if (!contextRoot) return;
-
-                const summary = contextRoot.querySelector('summary');
-
-                if (summary instanceof HTMLElement) {
-                    summary.focus();
-                }
-            });
+        function openMenus() {
+            return Array.from(document.querySelectorAll(menuSelector))
+                .filter((menu) => menu.matches(':popover-open'));
         }
 
         function init() {
-            bindDocumentClick();
-            bindEscape();
+            document.querySelectorAll(menuSelector).forEach((menu) => {
+                menu.addEventListener('beforetoggle', (event) => {
+                    if (event.newState === 'open') place(menu);
+                });
+            });
+
+            const update = () => openMenus().forEach(place);
+            window.addEventListener('resize', update);
+            window.addEventListener('scroll', update, { passive: true });
         }
 
         window.wcDocsProjectContextNav = {
             initialized: true,
-            init,
-            close: closeAllExcept
+            init
         };
 
         if (document.readyState === 'loading') {

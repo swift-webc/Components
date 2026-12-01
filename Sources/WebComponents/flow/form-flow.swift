@@ -166,8 +166,13 @@ public struct FormFlow:
         public var loadReportSubject: String
         public var sending: String
         public var submitFailedTitle: String
-        /// Put before the server's message in the error element.
+        /// Put before the failure's message in the error element.
         public var submitFailedPrefix: String
+        /// A failed submit, whatever the server answered: what to do next.
+        /// The server's own text goes only into the report.
+        public var submitFailedMessage: String
+        /// No answer at all (offline, blocked): what to do next.
+        public var networkFailed: String
         public var submitReportSubject: String
         public var captchaMissing: String
         public var reportIntro: String
@@ -183,7 +188,8 @@ public struct FormFlow:
         public var invalidEmail: String
         /// Under any other field whose value does not fit.
         public var invalidValue: String
-        /// Under a component (such as a calendar) that is not complete.
+        /// Under a component (such as a calendar) that is not complete and
+        /// has no message of its own.
         public var invalidComponent: String
 
         public init(
@@ -194,6 +200,8 @@ public struct FormFlow:
             sending: String,
             submitFailedTitle: String,
             submitFailedPrefix: String,
+            submitFailedMessage: String,
+            networkFailed: String,
             submitReportSubject: String,
             captchaMissing: String,
             reportIntro: String,
@@ -213,6 +221,8 @@ public struct FormFlow:
             self.sending = sending
             self.submitFailedTitle = submitFailedTitle
             self.submitFailedPrefix = submitFailedPrefix
+            self.submitFailedMessage = submitFailedMessage
+            self.networkFailed = networkFailed
             self.submitReportSubject = submitReportSubject
             self.captchaMissing = captchaMissing
             self.reportIntro = reportIntro
@@ -234,6 +244,8 @@ public struct FormFlow:
             sending: "Sending…",
             submitFailedTitle: "Sending failed",
             submitFailedPrefix: "Something went wrong: ",
+            submitFailedMessage: "Your answers were not sent. Try again; if it keeps failing, contact us.",
+            networkFailed: "There is no connection to the server. Check your internet connection and try again.",
             submitReportSubject: "Problem sending a page",
             captchaMissing: "The page's protection could not be loaded; try again in a moment.",
             reportIntro: "Hi, I ran into the following problem.",
@@ -255,6 +267,8 @@ public struct FormFlow:
             sending: "Versturen…",
             submitFailedTitle: "Versturen mislukt",
             submitFailedPrefix: "Er is een fout opgetreden: ",
+            submitFailedMessage: "Je antwoorden zijn niet verstuurd. Probeer het opnieuw; lukt het dan nog niet, neem contact met ons op.",
+            networkFailed: "Er is geen verbinding met de server. Controleer je internetverbinding en probeer het opnieuw.",
             submitReportSubject: "Probleem met versturen",
             captchaMissing: "De beveiliging van de pagina kon niet worden geladen; probeer het zo opnieuw.",
             reportIntro: "Hi, ik ervaarde het volgende probleem.",
@@ -408,7 +422,9 @@ public struct FormFlow:
         return HTML.el(tag, attributes)
     }
 
-    /// Content visible only in `states`.
+    /// Content visible only in `states`. A block for `sent` or `failed`
+    /// takes focus when the runtime shows it (`tabindex="-1"`), since the
+    /// button that had focus is hidden then.
     public static func show(
         _ states: State...,
         className: String? = nil,
@@ -418,8 +434,48 @@ public struct FormFlow:
             "data-wc-show": states.map(\.rawValue).joined(separator: " "),
         ]
         if let className { attributes.merge(["class": className]) }
+        if states.contains(.sent) || states.contains(.failed) { attributes.merge(["tabindex": "-1"]) }
         attributes.merge(.bool("hidden", true))
         return HTML.div(attributes) { content() }
+    }
+
+    /// The `loading` state: a labelled indeterminate `<progress>`, shown
+    /// while the link's data loads. Not announced (no live region).
+    public static func loading(
+        _ label: String,
+        id: String = "wc-form-flow-loading"
+    ) -> any HTMLNode {
+        HTML.div(
+            HTML.attrs(
+                ["class": "\(block)__loading", "data-wc-show": State.loading.rawValue],
+                .bool("hidden", true)
+            )
+        ) {
+            HTML.label(["for": id, "class": "\(block)__loading-label"]) { HTML.text(label) }
+            HTML.el("progress", ["id": id, "class": "\(block)__progress"]) {}
+        }
+    }
+
+    /// The `failed` state (the link could not be read): `title`, and the
+    /// runtime's message saying what to do (`missingToken`,
+    /// `networkFailed` or `loadFailedMessage`). With it on the page, the
+    /// failure shows here only, not as a toast; it takes focus.
+    public static func loadFailed(
+        title: String,
+        id: String? = nil
+    ) -> any HTMLNode {
+        var attributes: HTMLAttribute = [
+            "class": "\(block)__failed",
+            "role": "alert",
+            "tabindex": "-1",
+            "data-wc-show": State.failed.rawValue,
+        ]
+        if let id { attributes.merge(["id": id]) }
+        attributes.merge(.bool("hidden", true))
+        return HTML.div(attributes) {
+            HTML.p(["class": "\(block)__failed-title"]) { HTML.strong { HTML.text(title) } }
+            HTML.p(["class": "\(block)__failed-message", "data-wc-load-error": ""]) {}
+        }
     }
 
     /// The submit button. It stays enabled and is disabled only while
@@ -440,7 +496,8 @@ public struct FormFlow:
         return HTML.button(attributes) { HTML.text(label) }
     }
 
-    /// Where a submit failure's message appears.
+    /// Where a submit failure's message appears. With it on the page, a
+    /// failed submit shows here only (no toast).
     public static func error(
         id: String? = nil
     ) -> any HTMLNode {
@@ -496,6 +553,8 @@ public struct FormFlow:
                 "sending": .string(model.copy.sending),
                 "submitFailedTitle": .string(model.copy.submitFailedTitle),
                 "submitFailedPrefix": .string(model.copy.submitFailedPrefix),
+                "submitFailedMessage": .string(model.copy.submitFailedMessage),
+                "networkFailed": .string(model.copy.networkFailed),
                 "submitReportSubject": .string(model.copy.submitReportSubject),
                 "captchaMissing": .string(model.copy.captchaMissing),
                 "reportIntro": .string(model.copy.reportIntro),

@@ -52,7 +52,9 @@ public struct FormFields:
     {
         case section(String)
         case rule
-        case input(name: String, label: String, kind: Input = .text, required: Bool = false, placeholder: String? = nil)
+        /// `autocomplete` is the token (`name`, `given-name`, …); nil takes
+        /// the kind's (`email`, `tel`) or none.
+        case input(name: String, label: String, kind: Input = .text, required: Bool = false, placeholder: String? = nil, autocomplete: String? = nil)
         case longText(name: String, label: String, rows: Int = 2, required: Bool = false, placeholder: String? = nil)
         /// A select; `prompt` is the empty first option.
         case select(name: String, label: String, options: [Option], prompt: String? = nil, required: Bool = false)
@@ -149,12 +151,15 @@ public struct FormFields:
     ) -> HTMLFragment {
         let block = Self.block
 
+        // every control starts valid (`aria-invalid="false"`); the
+        // runtime sets "true" while its message shows
         func control(
             _ base: HTMLAttribute,
             required: Bool,
             placeholder: String?
         ) -> HTMLAttribute {
             var attributes = base
+            attributes.merge(["aria-invalid": "false"])
             if let placeholder { attributes.merge(["placeholder": placeholder]) }
             if required { attributes.merge(.bool("required", true)) }
             return attributes
@@ -170,7 +175,7 @@ public struct FormFields:
         case .hint(let text):
             return [HTML.p(["class": "\(block)__hint"]) { HTML.text(text) }]
 
-        case .input(let name, let label, let kind, let required, let placeholder):
+        case .input(let name, let label, let kind, let required, let placeholder, let autocomplete):
             let id = "\(form)-\(name)"
             var attributes: HTMLAttribute = ["id": id, "name": name, "class": "\(block)__input"]
 
@@ -178,15 +183,21 @@ public struct FormFields:
             case .text:
                 attributes.merge(["type": "text"])
             case .email:
-                attributes.merge(["type": "email", "autocomplete": "email"])
+                attributes.merge(["type": "email", "autocomplete": autocomplete ?? "email"])
             case .phone:
-                attributes.merge(["type": "tel", "autocomplete": "tel"])
+                attributes.merge(["type": "tel", "autocomplete": autocomplete ?? "tel"])
             case .number(let minimum):
                 attributes.merge(["type": "number"])
                 if let minimum { attributes.merge(["min": "\(minimum)"]) }
             case .date(let today, let locked):
                 attributes.merge(["type": "date"])
                 if today { attributes.merge(["data-wc-today": locked ? "locked" : ""]) }
+            }
+            switch kind {
+            case .email, .phone:
+                break
+            default:
+                if let autocomplete { attributes.merge(["autocomplete": autocomplete]) }
             }
 
             return [
@@ -263,7 +274,7 @@ public struct FormFields:
 
         case .checkbox(let name, let label, let checked, let required):
             let id = "\(form)-\(name)"
-            var attributes: HTMLAttribute = ["type": "checkbox", "id": id, "name": name, "value": "on", "class": "\(block)__check-box"]
+            var attributes: HTMLAttribute = ["type": "checkbox", "id": id, "name": name, "value": "on", "class": "\(block)__check-box", "aria-invalid": "false"]
             if checked { attributes.merge(.bool("checked", true)) }
             if required { attributes.merge(.bool("required", true)) }
 

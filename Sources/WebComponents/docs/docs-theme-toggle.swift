@@ -29,34 +29,36 @@ public struct DocsThemeToggle: SelectableComponent {
         self.includeScript = includeScript
     }
 
+    /// One fixed name (`themeToggleLabel`) with `aria-pressed` for dark
+    /// mode; the symbols swap by CSS (`:root.dark-mode`), words stay put.
     public var nodes: ReusableComponentNodes {
-        let lightDisplayLabel = lexicon.lightModeDisplayLabel(
-            style: labelStyle
-        )
-
-        let darkDisplayLabel = lexicon.darkModeDisplayLabel(
-            style: labelStyle
-        )
+        let block = Self.block
+        var attributes: HTMLAttribute = [
+            "id": id,
+            "class": block,
+            "type": "button",
+            "aria-pressed": "false",
+            "data-docs-theme-toggle": "",
+            "data-docs-theme-label-style": labelStyle.rawValue,
+        ]
+        if labelStyle == .symbols {
+            attributes.merge(["aria-label": lexicon.themeToggleLabel])
+        }
 
         return .body(
             [
-                HTML.button(
-                    [
-                        "id": id,
-                        "class": Self.block,
-                        "type": "button",
-                        "aria-label": lexicon.darkModeLabel,
-                        "aria-pressed": "false",
-                        "title": lexicon.darkModeLabel,
-                        "data-docs-theme-toggle": "",
-                        "data-docs-theme-label-style": labelStyle.rawValue,
-                        "data-docs-theme-light-label": lexicon.lightModeLabel,
-                        "data-docs-theme-dark-label": lexicon.darkModeLabel,
-                        "data-docs-theme-light-display": lightDisplayLabel,
-                        "data-docs-theme-dark-display": darkDisplayLabel
-                    ]
-                ) {
-                    HTML.text(darkDisplayLabel)
+                HTML.button(attributes) {
+                    switch labelStyle {
+                    case .symbols:
+                        HTML.span(["class": "\(block)__symbol \(block)__symbol--dark", "aria-hidden": "true"]) {
+                            HTML.text(lexicon.darkModeSymbol)
+                        }
+                        HTML.span(["class": "\(block)__symbol \(block)__symbol--light", "aria-hidden": "true"]) {
+                            HTML.text(lexicon.lightModeSymbol)
+                        }
+                    case .words:
+                        HTML.text(lexicon.themeToggleLabel)
+                    }
                 }
             ],
             stylesheets: includeStyles ? [Self.stylesheet()] : [],
@@ -105,6 +107,22 @@ public struct DocsThemeToggle: SelectableComponent {
                 CSS.rule(
                     ".\(block):hover",
                     CSS.decl("background", "color-mix(in srgb, var(--text-color) 8%, transparent)")
+                ),
+
+                CSS.rule(
+                    ".\(block)[data-docs-theme-label-style=\"words\"][aria-pressed=\"true\"]",
+                    CSS.decl("background", "color-mix(in srgb, var(--text-color) 12%, transparent)")
+                ),
+
+                // the symbol shows the mode a press switches to
+                CSS.rule(
+                    ".\(block)__symbol--light, :root.dark-mode .\(block)__symbol--dark",
+                    CSS.decl("display", "none")
+                ),
+
+                CSS.rule(
+                    ":root.dark-mode .\(block)__symbol--light",
+                    CSS.decl("display", "inline")
                 )
             ]
         )
@@ -152,27 +170,9 @@ public struct DocsThemeScript: ReusableComponent {
             );
         }
 
-        function labelsFor(button) {
-            const lightLabel = button.dataset.docsThemeLightLabel || 'Light';
-            const darkLabel = button.dataset.docsThemeDarkLabel || 'Dark';
-
-            return {
-                lightDisplay: button.dataset.docsThemeLightDisplay || lightLabel,
-                darkDisplay: button.dataset.docsThemeDarkDisplay || darkLabel,
-                lightLabel,
-                darkLabel
-            };
-        }
-
+        /// The name stays; only the pressed state follows the theme.
         function setButtonLabels(isDark) {
             buttons().forEach((button) => {
-                const labels = labelsFor(button);
-                const displayLabel = isDark ? labels.lightDisplay : labels.darkDisplay;
-                const accessibilityLabel = isDark ? labels.lightLabel : labels.darkLabel;
-
-                button.textContent = displayLabel;
-                button.setAttribute('aria-label', accessibilityLabel);
-                button.setAttribute('title', accessibilityLabel);
                 button.setAttribute('aria-pressed', isDark ? 'true' : 'false');
                 button.dataset.docsThemeCurrent = isDark ? 'dark' : 'light';
             });

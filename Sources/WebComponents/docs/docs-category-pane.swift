@@ -53,6 +53,8 @@ public struct DocsCategoryPane: ReusableComponent {
             navigation: navigation(),
             title: lexicon.tocTitle,
             currentHref: currentHref,
+            drawer: embeddedID == nil,
+            closeLabel: lexicon.closeNavigationLabel,
             includeStyles: false
         ).nodes
 
@@ -61,7 +63,7 @@ public struct DocsCategoryPane: ReusableComponent {
             body: [
                 HTML.div(rootAttributes()) {
                     tocNodes.body
-                    contentNodes.body
+                    mainNodes(contentNodes.body)
                 }
             ],
             stylesheets: stylesheets(
@@ -71,6 +73,24 @@ public struct DocsCategoryPane: ReusableComponent {
                 content: contentNodes
             )
         )
+    }
+
+    /// On a page the content is the `<main id="content">` the skip link
+    /// targets; the scroll document renders its own.
+    private func mainNodes(
+        _ body: HTMLFragment
+    ) -> HTMLFragment {
+        guard embeddedID == nil,
+              case .definitionsIndex = mode
+        else {
+            return body
+        }
+
+        return [
+            HTML.main(["id": DocsSkipLink.target, "class": "docs-definitions-content"]) {
+                body
+            },
+        ]
     }
 
     private var embeddedID: String? {

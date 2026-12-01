@@ -39,7 +39,7 @@ public struct DocsHubPage: SelectableComponent {
             [
                 HTML.main(
                     [
-                        "id": "content-area",
+                        "id": "content",
                         "class": "docs-hub \(Self.block)",
                         "data-docs-search": ""
                     ]
@@ -58,18 +58,14 @@ public struct DocsHubPage: SelectableComponent {
                         }
 
                         if let searchPlaceholder {
-                            HTML.el("search", ["class": "docs-hub-search \(Self.block)__search"]) {
-                                HTML.input([
-                                    "type": "search",
-                                    "placeholder": searchPlaceholder,
-                                    "aria-label": lexicon.searchKnowledgeBaseAriaLabel,
-                                    "data-docs-search-input": ""
-                                ])
-
-                                HTML.button(["type": "button"]) {
-                                    HTML.text(lexicon.searchButton)
-                                }
-                            }
+                            DocsFuzzySearchScript.field(
+                                id: "docs-hub-search-input",
+                                className: "docs-hub-search \(Self.block)__search",
+                                label: lexicon.searchKnowledgeBaseLabel,
+                                placeholder: searchPlaceholder,
+                                button: lexicon.searchButton,
+                                lexicon: lexicon
+                            )
                         }
                     }
 
@@ -144,8 +140,6 @@ public struct DocsHubPage: SelectableComponent {
 
                 CSS.rule(
                     ".\(block)__search",
-                    CSS.decl("display", "flex"),
-                    CSS.decl("gap", "8px"),
                     CSS.decl("max-width", "620px"),
                     CSS.decl("margin", "28px 0 0")
                 ),

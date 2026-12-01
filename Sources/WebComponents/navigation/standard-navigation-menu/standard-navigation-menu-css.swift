@@ -45,16 +45,22 @@ extension StandardNavigationMenu {
                     CSS.decl("background", "#ffffff"),
                     // CSS.decl("box-shadow", "0 18px 40px rgba(15,23,42,0.16), 0 0 0 1px rgba(15,23,42,0.04)"),
                     CSS.decl("opacity", "0"),
+                    // closed: out of the tab order and the accessibility tree;
+                    // `visibility` flips after the fade (delayed on close)
+                    CSS.decl("visibility", "hidden"),
                     CSS.decl("pointer-events", "none"),
                     CSS.decl("transform", "translateY(-4px)"),
-                    CSS.decl("transition", "opacity 0.15s ease-out, transform 0.15s ease-out"),
+                    CSS.decl("transition", "opacity 0.15s ease-out, transform 0.15s ease-out, visibility 0s linear 0.15s"),
                     CSS.decl("z-index", "80")
                 ),
                 CSS.rule(
                     ".nested-navigation-menu__panel.is-open",
                     CSS.decl("opacity", "1"),
+                    CSS.decl("visibility", "visible"),
                     CSS.decl("pointer-events", "auto"),
-                    CSS.decl("transform", "translateY(0)")
+                    CSS.decl("transform", "translateY(0)"),
+                    // open: visible at once, then fade in
+                    CSS.decl("transition", "opacity 0.15s ease-out, transform 0.15s ease-out, visibility 0s linear 0s")
                 ),
                 CSS.rule(
                     ".nested-navigation-menu__list",

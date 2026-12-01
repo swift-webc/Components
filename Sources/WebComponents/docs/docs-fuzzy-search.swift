@@ -1,5 +1,6 @@
 import Constructors
 import CSS
+import HTML
 import JS
 
 public struct DocsFuzzySearchScript: ReusableComponent {
@@ -13,12 +14,80 @@ public struct DocsFuzzySearchScript: ReusableComponent {
         )
     }
 
+    public static let block = "wc-docs-search"
+
+    /// A search field with a visible label and a polite status that says
+    /// how many items match, or that none do and what to try. The page's
+    /// `[data-docs-search]` group holds the items it filters.
+    public static func field(
+        id: String,
+        className: String,
+        label: String,
+        placeholder: String,
+        button: String?,
+        lexicon: DocsLexicon
+    ) -> any HTMLNode {
+        HTML.el("search", ["class": "\(block) \(className)"]) {
+            HTML.label(["for": id, "class": "\(block)__label"]) {
+                HTML.text(label)
+            }
+
+            HTML.div(["class": "\(block)__row"]) {
+                HTML.input([
+                    "id": id,
+                    "type": "search",
+                    "placeholder": placeholder,
+                    "autocomplete": "off",
+                    "data-docs-search-input": ""
+                ])
+
+                if let button {
+                    HTML.button(["type": "button"]) {
+                        HTML.text(button)
+                    }
+                }
+            }
+
+            HTML.p([
+                "class": "\(block)__status",
+                "role": "status",
+                "data-docs-search-status": "",
+                "data-docs-search-none": lexicon.searchNoResults,
+                "data-docs-search-one": lexicon.searchOneResult,
+                "data-docs-search-many": lexicon.searchResults
+            ]) {}
+        }
+    }
+
     public static func stylesheet() -> CSSStyleSheet {
         CSSStyleSheet(
             rules: [
                 CSS.rule(
                     "[data-docs-search-item][hidden], .docs-hub-card[hidden], .docs-project-card[hidden]",
                     CSS.decl("display", "none")
+                ),
+
+                CSS.rule(
+                    ".\(block)__label",
+                    CSS.decl("display", "block"),
+                    CSS.decl("margin", "0 0 8px"),
+                    CSS.decl("font-weight", "650"),
+                    CSS.decl("font-size", ".92rem")
+                ),
+
+                CSS.rule(
+                    ".\(block)__row",
+                    CSS.decl("display", "flex"),
+                    CSS.decl("gap", "8px")
+                ),
+
+                // present from load (a live region), so it only reserves a line
+                CSS.rule(
+                    ".\(block)__status",
+                    CSS.decl("min-height", "1.5em"),
+                    CSS.decl("margin", "8px 0 0"),
+                    CSS.decl("font-size", ".9rem"),
+                    CSS.decl("color", "var(--text-color, inherit)")
                 )
             ]
         )
@@ -142,6 +211,28 @@ public struct DocsFuzzySearchScript: ReusableComponent {
             });
 
             group.setAttribute('data-docs-search-empty', visibleCount === 0 ? 'true' : 'false');
+            announce(group, hasQuery, visibleCount);
+        }
+
+        /// The polite status: the count, or "no results" with what to try;
+        /// empty without a query. Debounced, so typing isn't read per key.
+        function announce(group, hasQuery, count) {
+            const status = group.querySelector('[data-docs-search-status]');
+            if (!status) return;
+
+            clearTimeout(status.docsSearchTimer);
+            status.docsSearchTimer = setTimeout(() => {
+                if (!hasQuery) {
+                    status.textContent = '';
+                } else if (count === 0) {
+                    status.textContent = status.getAttribute('data-docs-search-none') || '';
+                } else if (count === 1) {
+                    status.textContent = status.getAttribute('data-docs-search-one') || '1';
+                } else {
+                    status.textContent = (status.getAttribute('data-docs-search-many') || '{count}')
+                        .replace('{count}', String(count));
+                }
+            }, hasQuery ? 400 : 0);
         }
 
         function bindGroup(group) {

@@ -189,7 +189,8 @@ public struct DocsCategoryNav: SelectableComponent {
                     CSS.decl("max-width", "100%"),
                     CSS.decl("font-size", ".72rem"),
                     CSS.decl("line-height", "1.22"),
-                    CSS.decl("color", "color-mix(in srgb, var(--text-color) 58%, transparent)"),
+                    // ≥ 4.97:1 on the nav, its hover and current tints, both themes
+                    CSS.decl("color", "color-mix(in srgb, var(--text-color) 70%, transparent)"),
                     CSS.decl("white-space", "nowrap"),
                     CSS.decl("overflow", "hidden"),
                     CSS.decl("text-overflow", "ellipsis")

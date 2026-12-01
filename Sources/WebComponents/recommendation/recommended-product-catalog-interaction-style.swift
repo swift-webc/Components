@@ -514,6 +514,12 @@ extension RecommendedProductCatalog {
                     CSS.decl(
                         "box-shadow",
                         "0 28px 90px rgba(0, 0, 0, .28)"
+                    ),
+                    // scroll lock: the page behind does not scroll
+                    // (no `overflow: hidden` on `html`)
+                    CSS.decl(
+                        "overscroll-behavior",
+                        "contain"
                     )
                 ),
 
@@ -706,14 +712,6 @@ extension RecommendedProductCatalog {
                     CSS.decl(
                         "display",
                         "none"
-                    )
-                ),
-
-                CSS.rule(
-                    "html.wc-product-dialog-open",
-                    CSS.decl(
-                        "overflow",
-                        "hidden"
                     )
                 )
             ],

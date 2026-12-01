@@ -30,9 +30,7 @@ extension RecommendedProductCatalog {
                         "class":
                             "\(Self.block)__dialog",
                         "data-product-dialog":
-                            id,
-                        "aria-label":
-                            "Productdetails"
+                            id
                     ]
                 ) {
                     HTML.div(
@@ -56,9 +54,7 @@ extension RecommendedProductCatalog {
                                     "class":
                                         "\(Self.block)__dialog-close",
                                     "data-product-close":
-                                        "true",
-                                    "aria-label":
-                                        "Sluit productdetails"
+                                        "true"
                                 ]
                             ) {
                                 HTML.span(

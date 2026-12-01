@@ -106,6 +106,22 @@ extension RecommendedProductCatalog {
                     dialog.dataset.activeProduct =
                         productID;
 
+                    // named by the product's visible heading
+                    const heading =
+                        panel.querySelector('h2');
+
+                    if (heading) {
+                        if (!heading.id) {
+                            heading.id =
+                                `${dialog.id}-${productID}-title`;
+                        }
+
+                        dialog.setAttribute(
+                            'aria-labelledby',
+                            heading.id
+                        );
+                    }
+
                     if (!dialog.open) {
                         dialog.showModal();
                     }

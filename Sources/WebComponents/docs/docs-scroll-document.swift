@@ -182,7 +182,7 @@ public struct DocsScrollDocument: SelectableComponent {
         switch surface {
         case .page:
             attrs = [
-                "id": "content-area",
+                "id": "content",
                 "class": "docs-scroll-content \(Self.block)",
                 "data-wc-docs-scroll-document": category.id,
                 "data-docs-scroll-surface": "page"

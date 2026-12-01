@@ -20,16 +20,25 @@ public struct DocsLexicon: Sendable {
     public let footnotesTitle: String
 
     public let searchProjectsPlaceholder: String
-    public let searchProjectsAriaLabel: String
+    public let searchProjectsLabel: String
     public let searchKnowledgeBasePlaceholder: String
-    public let searchKnowledgeBaseAriaLabel: String
+    public let searchKnowledgeBaseLabel: String
     public let searchButton: String
+    /// Under a search with no match: says what to do.
+    public let searchNoResults: String
+    public let searchOneResult: String
+    /// `{count}`.
+    public let searchResults: String
+    /// The skip link before the header.
+    public let skipToContent: String
 
     public let lightModeLabel: String
     public let darkModeLabel: String
     public let lightModeSymbol: String
     public let darkModeSymbol: String
     public let themeToggleLabelStyle: DocsThemeToggleLabelStyle
+    /// The theme toggle's one name; `aria-pressed` says whether dark mode is on.
+    public let themeToggleLabel: String
 
     public let categorySingularLabel: String
     public let categoryPluralLabel: String
@@ -54,15 +63,20 @@ public struct DocsLexicon: Sendable {
         referencesTitle: String,
         footnotesTitle: String,
         searchProjectsPlaceholder: String,
-        searchProjectsAriaLabel: String,
+        searchProjectsLabel: String,
         searchKnowledgeBasePlaceholder: String,
-        searchKnowledgeBaseAriaLabel: String,
+        searchKnowledgeBaseLabel: String,
         searchButton: String,
+        searchNoResults: String = "No results. Try another word.",
+        searchOneResult: String = "1 result",
+        searchResults: String = "{count} results",
+        skipToContent: String = "Skip to content",
         lightModeLabel: String,
         darkModeLabel: String,
         lightModeSymbol: String = "☀︎",
         darkModeSymbol: String = "☾",
         themeToggleLabelStyle: DocsThemeToggleLabelStyle = .symbols,
+        themeToggleLabel: String = "Dark mode",
         categorySingularLabel: String,
         categoryPluralLabel: String,
         entrySingularLabel: String,
@@ -85,15 +99,20 @@ public struct DocsLexicon: Sendable {
         self.referencesTitle = referencesTitle
         self.footnotesTitle = footnotesTitle
         self.searchProjectsPlaceholder = searchProjectsPlaceholder
-        self.searchProjectsAriaLabel = searchProjectsAriaLabel
+        self.searchProjectsLabel = searchProjectsLabel
         self.searchKnowledgeBasePlaceholder = searchKnowledgeBasePlaceholder
-        self.searchKnowledgeBaseAriaLabel = searchKnowledgeBaseAriaLabel
+        self.searchKnowledgeBaseLabel = searchKnowledgeBaseLabel
         self.searchButton = searchButton
+        self.searchNoResults = searchNoResults
+        self.searchOneResult = searchOneResult
+        self.searchResults = searchResults
+        self.skipToContent = skipToContent
         self.lightModeLabel = lightModeLabel
         self.darkModeLabel = darkModeLabel
         self.lightModeSymbol = lightModeSymbol
         self.darkModeSymbol = darkModeSymbol
         self.themeToggleLabelStyle = themeToggleLabelStyle
+        self.themeToggleLabel = themeToggleLabel
         self.categorySingularLabel = categorySingularLabel
         self.categoryPluralLabel = categoryPluralLabel
         self.entrySingularLabel = entrySingularLabel
@@ -168,15 +187,20 @@ public struct DocsLexicon: Sendable {
         referencesTitle: "References",
         footnotesTitle: "Footnotes",
         searchProjectsPlaceholder: "Search projects...",
-        searchProjectsAriaLabel: "Search docs projects",
+        searchProjectsLabel: "Search docs projects",
         searchKnowledgeBasePlaceholder: "Search knowledge base...",
-        searchKnowledgeBaseAriaLabel: "Search knowledge base",
+        searchKnowledgeBaseLabel: "Search knowledge base",
         searchButton: "Search",
+        searchNoResults: "No results. Try another word.",
+        searchOneResult: "1 result",
+        searchResults: "{count} results",
+        skipToContent: "Skip to content",
         lightModeLabel: "Light",
         darkModeLabel: "Dark",
         lightModeSymbol: "☀︎",
         darkModeSymbol: "☾",
         themeToggleLabelStyle: .symbols,
+        themeToggleLabel: "Dark mode",
         categorySingularLabel: "category",
         categoryPluralLabel: "categories",
         entrySingularLabel: "entry",
@@ -201,15 +225,20 @@ public struct DocsLexicon: Sendable {
         referencesTitle: "Referenties",
         footnotesTitle: "Voetnoten",
         searchProjectsPlaceholder: "Zoek onderdelen...",
-        searchProjectsAriaLabel: "Zoek in documentatieonderdelen",
+        searchProjectsLabel: "Zoek in documentatieonderdelen",
         searchKnowledgeBasePlaceholder: "Zoek in de kennisbank...",
-        searchKnowledgeBaseAriaLabel: "Zoek in de kennisbank",
+        searchKnowledgeBaseLabel: "Zoek in de kennisbank",
         searchButton: "Zoeken",
+        searchNoResults: "Geen resultaten. Probeer een ander zoekwoord.",
+        searchOneResult: "1 resultaat",
+        searchResults: "{count} resultaten",
+        skipToContent: "Naar de inhoud",
         lightModeLabel: "licht",
         darkModeLabel: "donker",
         lightModeSymbol: "☀︎",
         darkModeSymbol: "☾",
         themeToggleLabelStyle: .symbols,
+        themeToggleLabel: "Donkere modus",
         categorySingularLabel: "categorie",
         categoryPluralLabel: "categorieën",
         entrySingularLabel: "onderdeel",

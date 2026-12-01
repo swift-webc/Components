@@ -1,5 +1,6 @@
 import Constructors
 import HTML
+import JS
 import TestFlows
 import WebComponents
 
@@ -134,6 +135,125 @@ enum PlatformGuidanceFlowSuite: TestFlowRegistry {
             let html = notifier.nodes.body.snippet()
 
             try Expect.true(html.contains("aria-label=\"Meldingen (0)\""), "notifier.toggle-label")
+
+            return []
+        },
+        TestFlow(
+            "notifier-overlays",
+            title: "Toasts sit in one named manual popover; the history is a native modal dialog",
+            tags: [
+                "notification",
+                "a11y",
+                "overlays",
+            ]
+        ) {
+            let notifier = SiteNotifier(
+                .init(copy: .dutch, report: .init(to: "help@example.org", subject: "Problem"))
+            )
+            let html = notifier.nodes.body.snippet()
+
+            try Expect.true(html.contains("role=\"region\""), "notifier.region-role")
+            try Expect.true(html.contains("aria-label=\"Meldingen\""), "notifier.region-name")
+            try Expect.true(html.contains("popover=\"manual\""), "notifier.region-popover")
+            try Expect.true(html.contains("<dialog") && html.contains("closedby=\"any\""), "notifier.history-dialog")
+            try Expect.true(html.contains("aria-labelledby=\"wc-site-notifier-history-title\""), "notifier.history-name")
+            try Expect.true(!html.contains("role=\"dialog\""), "notifier.no-aria-dialog")
+            try Expect.true(!html.contains("aria-expanded"), "notifier.no-expanded-on-modal-opener")
+
+            let css = SiteNotifier.css(model: notifier.model).render()
+            try Expect.true(css.contains("forced-colors: active") || css.contains("forced-colors:active"), "notifier.forced-colors")
+            try Expect.true(!css.contains("outline: none") && !css.contains("outline:none"), "notifier.no-outline-none")
+
+            guard case .inline(let source, _) = SiteNotifier.script(model: notifier.model) else {
+                throw TestFlowAssertionFailure(label: "notifier.script-inline", message: "expected an inline script")
+            }
+            let script = source.render()
+            try Expect.true(script.contains("showModal()"), "notifier.show-modal")
+            try Expect.true(script.contains("showPopover()"), "notifier.show-popover")
+            try Expect.true(script.contains("dialog:modal"), "notifier.held-behind-modal")
+            try Expect.true(script.contains("notice.type === \"loading\""), "notifier.loading-not-announced")
+
+            return []
+        },
+        TestFlow(
+            "form-flow-guide-pass",
+            title: "FormFlow states, FormFields autocomplete and the calendar's names",
+            tags: [
+                "flow",
+                "forms",
+                "a11y",
+            ]
+        ) {
+            let fields = [
+                FormFields(
+                    id: "support",
+                    items: [
+                        .input(name: "name", label: "Naam", autocomplete: "name"),
+                        .input(name: "email", label: "E-mail", kind: .email, autocomplete: "work email"),
+                        .checkbox(name: "privacy", label: [HTML.text("Akkoord")], required: true),
+                    ]
+                ).element,
+            ].snippet()
+            try Expect.true(fields.contains("autocomplete=\"name\""), "fields.autocomplete-option")
+            try Expect.true(fields.contains("autocomplete=\"work email\"") && !fields.contains("autocomplete=\"email\""), "fields.autocomplete-replaces-kind")
+            try Expect.equal(fields.components(separatedBy: "aria-invalid=\"false\"").count - 1, 3, "fields.aria-invalid-false")
+
+            let consent = [ConsentChecklist([.init(id: "cb") { HTML.text("Ja") }]).element].snippet()
+            try Expect.true(consent.contains("aria-invalid=\"false\""), "consent.aria-invalid-false")
+
+            let sent = [FormFlow.show(.sent) { HTML.text("Verstuurd") }].snippet()
+            try Expect.true(sent.contains("tabindex=\"-1\""), "flow.sent-focusable")
+            let ready = [FormFlow.show(.ready) { HTML.text("Formulier") }].snippet()
+            try Expect.true(!ready.contains("tabindex"), "flow.ready-not-focusable")
+
+            let loading = [FormFlow.loading("Pagina laden")].snippet()
+            try Expect.true(loading.contains("<progress") && !loading.contains("value="), "flow.loading-progress")
+            try Expect.true(loading.contains("<label for=\"wc-form-flow-loading\""), "flow.loading-label")
+            try Expect.true(loading.contains("data-wc-show=\"loading\""), "flow.loading-state")
+            try Expect.true(!loading.contains("aria-live") && !loading.contains("role=\"status\""), "flow.loading-not-announced")
+
+            let failed = [FormFlow.loadFailed(title: "Kon niet laden")].snippet()
+            try Expect.true(failed.contains("data-wc-show=\"failed\"") && failed.contains("data-wc-load-error"), "flow.load-failed")
+            try Expect.true(failed.contains("role=\"alert\"") && failed.contains("tabindex=\"-1\""), "flow.load-failed-alert")
+
+            let flow = FormFlow(
+                .init(
+                    id: "planning",
+                    submit: .init(url: "https://api.example/submit", fields: [("form", .form)]),
+                    copy: .dutch
+                )
+            ) {
+                FormFlow.error()
+            }
+            let html = flow.nodes.body.snippet()
+            try Expect.true(html.contains("\"submitFailedMessage\":\"Je antwoorden zijn niet verstuurd."), "flow.copy-submit-failed")
+            try Expect.true(html.contains("\"networkFailed\":\"Er is geen verbinding"), "flow.copy-network")
+
+            let runtime = FormFlow.runtimeSource
+            try Expect.true(runtime.contains("setAttribute(\"aria-invalid\", \"false\")"), "runtime.invalid-false")
+            try Expect.true(!runtime.contains("removeAttribute(\"aria-invalid\")"), "runtime.invalid-not-removed")
+            try Expect.true(runtime.contains("focusShown(\"sent\")"), "runtime.sent-focus")
+
+            let calendar = AvailabilityCalendar(
+                .init(
+                    name: "availability",
+                    slots: [.init(id: "A", label: "Ochtend", from: "09:00", to: "12:00")],
+                    requirement: .init(sessionsPath: "sessions"),
+                    locale: "nl-NL",
+                    copy: .dutch
+                )
+            ).nodes.body.snippet()
+            try Expect.true(calendar.contains("aria-labelledby=\"wc-availability-availability-date\""), "calendar.panel-named")
+            try Expect.true(calendar.contains("id=\"wc-availability-availability-date\""), "calendar.panel-heading-id")
+            try Expect.true(calendar.contains("data-wc-panel-message"), "calendar.panel-message")
+            try Expect.true(calendar.contains("Kies minstens {required} tijdslots in de kalender."), "calendar.invalid-copy")
+            try Expect.true(calendar.contains("Verwijder {from}–{to} op {date}"), "calendar.remove-copy")
+            try Expect.true(calendar.contains("{date}, {count} gekozen"), "calendar.chosen-copy")
+
+            let calendarRuntime = AvailabilityCalendar.runtimeSource
+            try Expect.true(calendarRuntime.contains("window.sessionStorage"), "calendar.session-storage")
+            try Expect.true(!calendarRuntime.contains("flow.token"), "calendar.not-keyed-by-token")
+            try Expect.true(!calendarRuntime.contains("flow.notify"), "calendar.no-toast-from-panel")
 
             return []
         },

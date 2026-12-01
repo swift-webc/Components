@@ -56,11 +56,37 @@ public extension AvailabilityCalendar {
                 open: null,
             };
 
-            const storageKey = () => `${config.storageKey || "wc-availability"}:${flow.token || "draft"}`;
+            // The draft lives in this tab only (sessionStorage), keyed by the
+            // flow's id: never by the link's token, which is a credential.
+            const storageKey = () => `${config.storageKey || "wc-availability"}:${(flow.root && flow.root.id) || "flow"}`;
+
+            function storage() {
+                try {
+                    return window.sessionStorage || null;
+                } catch (_) {
+                    return null;
+                }
+            }
+
+            // Drafts that earlier versions kept in localStorage under the token.
+            function forgetLocalDrafts() {
+                try {
+                    const local = window.localStorage;
+                    if (!local) return;
+                    const prefix = `${config.storageKey || "wc-availability"}:`;
+                    const stale = [];
+                    for (let index = 0; index < local.length; index++) {
+                        const key = local.key(index);
+                        if (key && key.startsWith(prefix)) stale.push(key);
+                    }
+                    stale.forEach((key) => local.removeItem(key));
+                } catch (_) {}
+            }
 
             function load() {
+                forgetLocalDrafts();
                 try {
-                    const stored = window.localStorage && window.localStorage.getItem(storageKey());
+                    const stored = storage() && storage().getItem(storageKey());
                     if (stored) state.chosen = JSON.parse(stored) || {};
                 } catch (_) {
                     state.chosen = {};
@@ -69,13 +95,13 @@ public extension AvailabilityCalendar {
 
             function save() {
                 try {
-                    if (window.localStorage) window.localStorage.setItem(storageKey(), JSON.stringify(state.chosen));
+                    if (storage()) storage().setItem(storageKey(), JSON.stringify(state.chosen));
                 } catch (_) {}
             }
 
             function clear() {
                 try {
-                    if (window.localStorage) window.localStorage.removeItem(storageKey());
+                    if (storage()) storage().removeItem(storageKey());
                 } catch (_) {}
             }
 
@@ -121,6 +147,16 @@ public extension AvailabilityCalendar {
                 }
             }
 
+            /// A day's full name ("maandag 1 december 2026") for its button.
+            function dayName(value) {
+                try {
+                    return new Intl.DateTimeFormat(config.locale || "en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" })
+                        .format(parse(value));
+                } catch (_) {
+                    return value;
+                }
+            }
+
             function monthLabel() {
                 try {
                     return new Intl.DateTimeFormat(config.locale || "en-GB", { month: "long", year: "numeric" })
@@ -145,12 +181,20 @@ public extension AvailabilityCalendar {
                 return labels;
             }
 
+            /// Rebuilds the grid; a focused day keeps focus, and a described
+            /// day (the flow's message) its description, on the rebuilt button.
             function renderCalendar() {
                 $("[data-wc-month]").textContent = monthLabel();
                 $("[data-wc-previous]").disabled =
                     state.year < today.getFullYear() || (state.year === today.getFullYear() && state.month <= today.getMonth());
 
                 const grid = $("[data-wc-grid]");
+                const active = document.activeElement;
+                const focused = active && grid.contains(active) ? active.getAttribute("data-date") : null;
+                const described = new Map(
+                    Array.from(grid.querySelectorAll("[aria-describedby]")).map((day) => [day.getAttribute("data-date"), day.getAttribute("aria-describedby")])
+                );
+
                 grid.textContent = "";
                 for (const label of weekdayLabels()) grid.appendChild(make("div", `${block}__weekday`, label));
 
@@ -169,23 +213,41 @@ public extension AvailabilityCalendar {
                     const cell = make("button", `${block}__day`, String(day));
                     cell.setAttribute("type", "button");
                     cell.setAttribute("data-date", key);
+                    if (key === iso(today)) cell.setAttribute("aria-current", "date");
 
+                    const name = dayName(key);
                     if (date < today || date > last || state.closed.has(key)) {
                         cell.disabled = true;
                         cell.setAttribute("disabled", "");
                         cell.classList.add("is-closed");
+                        cell.setAttribute("aria-label", name);
                     } else {
-                        if ((state.chosen[key] || []).length) cell.classList.add("is-chosen");
+                        const count = (state.chosen[key] || []).length;
+                        if (count) cell.classList.add("is-chosen");
                         if (state.open === key) cell.classList.add("is-open");
+                        // the chosen state is in the name, not only in the class's color
+                        cell.setAttribute("aria-label", count ? fill(copy.chosenDay, { date: name, count }) : name);
                         cell.addEventListener("click", () => openDay(key));
                     }
+                    if (described.has(key)) cell.setAttribute("aria-describedby", described.get(key));
                     grid.appendChild(cell);
                 }
+
+                if (focused) focusDay(focused);
+            }
+
+            function focusDay(key) {
+                const button = $("[data-wc-grid]").querySelector(`[data-date="${key}"]`);
+                if (!button || button.disabled) return false;
+                button.focus();
+                return true;
             }
 
             function openDay(key) {
                 state.open = key;
                 $("[data-wc-dialog-date]").textContent = formatDate(key);
+                $("[data-wc-panel-message]").hidden = true;
+                $("[data-wc-panel-message]").textContent = "";
 
                 const slots = $("[data-wc-slots]");
                 slots.textContent = "";
@@ -208,12 +270,17 @@ public extension AvailabilityCalendar {
 
                 $("[data-wc-dialog]").hidden = false;
                 renderCalendar();
+                // focus moves into the panel; closing returns it to the day
+                const firstSlot = slots.querySelector("button") || $("[data-wc-save]");
+                if (firstSlot) firstSlot.focus();
             }
 
             function closeDay() {
+                const key = state.open;
                 state.open = null;
                 $("[data-wc-dialog]").hidden = true;
                 renderCalendar();
+                if (key) focusDay(key);
             }
 
             function saveDay() {
@@ -227,7 +294,10 @@ public extension AvailabilityCalendar {
                 const others = total() - (state.chosen[key] || []).length;
                 const maximum = (config.requirement || {}).maximum || Infinity;
                 if (others + picked.length > maximum) {
-                    flow.notify("warning", copy.maximumTitle, fill(copy.maximumMessage, { maximum }));
+                    // in the panel, not a toast: none inside or behind a modal
+                    const note = $("[data-wc-panel-message]");
+                    note.textContent = `${copy.maximumTitle}. ${fill(copy.maximumMessage, { maximum })}`;
+                    note.hidden = false;
                     return;
                 }
 
@@ -240,7 +310,12 @@ public extension AvailabilityCalendar {
                 flow.changed();
             }
 
+            /// Removes one slot; focus goes to the remove button that took
+            /// its place, else the previous one, else the count.
             function remove(key, from, to) {
+                const before = Array.from(root.querySelectorAll(`.${block}__remove`));
+                const index = before.findIndex((button) => button === document.activeElement);
+
                 const slots = (state.chosen[key] || []).filter((slot) => !(slot.from === from && slot.to === to));
                 if (slots.length) state.chosen[key] = slots;
                 else delete state.chosen[key];
@@ -248,6 +323,11 @@ public extension AvailabilityCalendar {
                 renderCalendar();
                 renderSummary();
                 flow.changed();
+
+                if (index < 0) return;
+                const after = Array.from(root.querySelectorAll(`.${block}__remove`));
+                const next = after[Math.min(index, after.length - 1)] || $("[data-wc-count]");
+                if (next) next.focus();
             }
 
             function advice() {
@@ -320,7 +400,8 @@ public extension AvailabilityCalendar {
                         item.appendChild(make("span", `${block}__item-time`, fill(copy.slotLine, slot)));
                         const button = make("button", `${block}__remove`, "✕");
                         button.setAttribute("type", "button");
-                        button.setAttribute("aria-label", copy.remove || "");
+                        // every remove button names its own slot and date
+                        button.setAttribute("aria-label", fill(copy.remove, { from: slot.from, to: slot.to, label: known ? known.label : "", date: formatDate(key) }));
                         button.addEventListener("click", () => remove(key, slot.from, slot.to));
                         item.appendChild(button);
                         group.appendChild(item);
@@ -353,6 +434,8 @@ public extension AvailabilityCalendar {
                     state.month -= 1;
                     if (state.month < 0) { state.month = 11; state.year -= 1; }
                     renderCalendar();
+                    // the arrow disables itself on the first month: focus stays in the header
+                    if ($("[data-wc-previous]").disabled) $("[data-wc-next]").focus();
                 });
                 $("[data-wc-next]").addEventListener("click", () => {
                     state.month += 1;
@@ -363,6 +446,11 @@ public extension AvailabilityCalendar {
                 $("[data-wc-close]").addEventListener("click", closeDay);
                 $("[data-wc-dialog]").addEventListener("click", (event) => {
                     if (event.target === $("[data-wc-dialog]")) closeDay();
+                });
+                $("[data-wc-dialog]").addEventListener("keydown", (event) => {
+                    if (event.key !== "Escape") return;
+                    event.preventDefault();
+                    closeDay();
                 });
                 $("[data-wc-reset]").addEventListener("click", () => {
                     if (!window.confirm(copy.resetConfirm || "")) return;
@@ -399,6 +487,17 @@ public extension AvailabilityCalendar {
                     const chosen = total();
                     const maximum = (config.requirement || {}).maximum || Infinity;
                     return chosen >= state.required && chosen <= maximum && chosen > 0;
+                },
+                /// What to do, with the count: "Kies minstens 4 tijdslots in de kalender."
+                invalidMessage() {
+                    const maximum = (config.requirement || {}).maximum || Infinity;
+                    if (total() > maximum) return fill(copy.maximumMessage, { maximum });
+                    return fill(copy.invalid, { required: Math.max(state.required, 1) });
+                },
+                /// The control the flow focuses (and describes) when the choice is short.
+                focusTarget() {
+                    const days = Array.from(root.querySelectorAll(`.${block}__day`));
+                    return days.find((day) => !day.disabled) || $("[data-wc-next]");
                 },
                 value() {
                     const value = {};

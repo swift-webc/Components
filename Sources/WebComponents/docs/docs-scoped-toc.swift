@@ -12,6 +12,12 @@ public struct DocsScopedTOC: SelectableComponent {
     public let navigation: NavigationStructure
     public let title: String
     public let currentHref: String?
+    /// At ≤ 1200 px the sidebar gives way to a modal `<dialog>` drawer
+    /// (`<id>-drawer`, opened by `DocsMobileTOCMenuScript`), like the hubs'
+    /// navigation drawer; off, the TOC is simply not shown there.
+    public let drawer: Bool
+    /// The drawer's close button.
+    public let closeLabel: String
     public let includeStyles: Bool
 
     public init(
@@ -19,13 +25,23 @@ public struct DocsScopedTOC: SelectableComponent {
         navigation: NavigationStructure,
         title: String = "Inhoud",
         currentHref: String? = nil,
+        drawer: Bool = true,
+        closeLabel: String = "Sluit inhoud",
         includeStyles: Bool = true
     ) {
         self.id = id
         self.navigation = navigation
         self.title = title
         self.currentHref = currentHref
+        self.drawer = drawer
+        self.closeLabel = closeLabel
         self.includeStyles = includeStyles
+    }
+
+    public static let drawerBlock = "wc-docs-toc-drawer"
+
+    public var drawerID: String {
+        "\(id)-drawer"
     }
 
     private var listID: String {
@@ -34,22 +50,29 @@ public struct DocsScopedTOC: SelectableComponent {
             : "\(id)-list"
     }
 
+    /// The sidebar `<nav>` (named by its title, which is no heading: it
+    /// precedes the page's `<h1>`) and, with `drawer`, its modal copy.
     public var nodes: ReusableComponentNodes {
         guard !navigation.roots.isEmpty else {
             return .init()
         }
 
-        let body: HTMLFragment = [
-            HTML.nav(
-                [
-                    "id": id,
-                    "class": "toc open \(Self.block)",
-                    "data-wc-docs-toc": id,
-                    "data-docs-mobile-menu-target": "",
-                    "data-docs-mobile-menu-desktop-open": "true"
-                ]
-            ) {
-                HTML.h2 {
+        let titleID = "\(id)-title"
+        var attributes: HTMLAttribute = [
+            "id": id,
+            "class": "toc open \(Self.block)",
+            "aria-labelledby": titleID,
+            "data-wc-docs-toc": id,
+            "data-docs-mobile-menu-desktop-open": "true"
+        ]
+        if drawer {
+            // the menu button opens the drawer in its place
+            attributes.merge(["data-docs-mobile-menu-drawer": drawerID])
+        }
+
+        var body: HTMLFragment = [
+            HTML.nav(attributes) {
+                HTML.p(["id": titleID, "class": "\(Self.block)__title"]) {
                     HTML.text(title)
                 }
 
@@ -61,10 +84,63 @@ public struct DocsScopedTOC: SelectableComponent {
             }
         ]
 
+        if drawer {
+            body.append(drawerNode())
+        }
+
         return .body(
             body,
             stylesheets: includeStyles ? [Self.stylesheet()] : []
         )
+    }
+
+    /// A modal `<dialog>`: focus moves in, Esc and a click outside close
+    /// it, focus returns to the menu button (or to the section a link
+    /// jumped to). Rendered while closed (hidden, off-screen) so it slides.
+    private func drawerNode() -> any HTMLNode {
+        let block = Self.drawerBlock
+        let titleID = "\(drawerID)-title"
+
+        return HTML.el(
+            "dialog",
+            [
+                "id": drawerID,
+                "class": block,
+                "aria-labelledby": titleID,
+                "closedby": "any",
+                "data-docs-mobile-menu-target": "",
+                "data-docs-mobile-menu-desktop-open": "false"
+            ]
+        ) {
+            HTML.button(
+                [
+                    "type": "button",
+                    "class": "\(block)__close",
+                    "aria-label": closeLabel,
+                    "data-docs-mobile-menu-close": ""
+                ]
+            ) {
+                HTML.span(["aria-hidden": "true"]) { HTML.text("×") }
+            }
+
+            HTML.nav(
+                [
+                    "class": "\(Self.block) \(Self.block)--drawer",
+                    "aria-labelledby": titleID,
+                    "data-wc-docs-toc": drawerID
+                ]
+            ) {
+                HTML.p(["id": titleID, "class": "\(Self.block)__title"]) {
+                    HTML.text(title)
+                }
+
+                HTML.ul {
+                    renderRoots(
+                        navigation.roots
+                    )
+                }
+            }
+        }
     }
 
     private func renderRoots(
@@ -95,7 +171,8 @@ public struct DocsScopedTOC: SelectableComponent {
             "li",
             attrs
         ) {
-            HTML.h3 {
+            // a group label, not a heading: the TOC comes before the `<h1>`
+            HTML.span(["class": "toc-category__title"]) {
                 if let path = node.path {
                     link(
                         label: node.label,
@@ -220,8 +297,9 @@ public struct DocsScopedTOC: SelectableComponent {
                 ),
 
                 CSS.rule(
-                    ".\(block) h2",
-                    CSS.decl("margin-top", "0"),
+                    ".\(block)__title",
+                    CSS.decl("margin", "0 0 1em"),
+                    CSS.decl("font-weight", "700"),
                     CSS.decl("font-size", ".8rem"),
                     CSS.decl("letter-spacing", ".1em"),
                     CSS.decl("text-transform", "uppercase"),
@@ -229,7 +307,9 @@ public struct DocsScopedTOC: SelectableComponent {
                 ),
 
                 CSS.rule(
-                    ".\(block) h3",
+                    ".\(block) .toc-category__title",
+                    CSS.decl("display", "block"),
+                    CSS.decl("font-weight", "700"),
                     CSS.decl("font-size", ".84rem"),
                     CSS.decl("margin", "18px 0 8px"),
                     CSS.decl("color", "var(--text-color)")
@@ -265,14 +345,14 @@ public struct DocsScopedTOC: SelectableComponent {
                 ),
 
                 CSS.rule(
-                    ".\(block) .toc-category > h3 a",
+                    ".\(block) .toc-category__title a",
                     CSS.decl("display", "inline-flex"),
                     CSS.decl("color", "inherit"),
                     CSS.decl("text-decoration", "none")
                 ),
 
                 CSS.rule(
-                    ".\(block) .toc-category > h3 a:hover",
+                    ".\(block) .toc-category__title a:hover",
                     CSS.decl("text-decoration", "none")
                 ),
 
@@ -284,27 +364,104 @@ public struct DocsScopedTOC: SelectableComponent {
             ],
             media: [
                 CSS.media(
-                    "(max-width: 1200px)",
+                    "(min-width: 1201px)",
                     CSS.rule(
-                        ".\(block)",
+                        ".\(drawerBlock)",
+                        CSS.decl("display", "none")
+                    )
+                ),
+
+                CSS.media(
+                    "(max-width: 1200px)",
+                    // the sidebar leaves the page (and the tab order); the
+                    // drawer takes its place
+                    CSS.rule(
+                        ".\(block):not(.\(block)--drawer)",
+                        CSS.decl("display", "none")
+                    ),
+
+                    // stays displayed while closed (hidden, off-screen) so
+                    // it slides; the overrides undo the dialog's UA box
+                    CSS.rule(
+                        ".\(drawerBlock)",
+                        CSS.decl("display", "block"),
                         CSS.decl("position", "fixed"),
                         CSS.decl("left", "0"),
                         CSS.decl("right", "0"),
                         CSS.decl("bottom", "0"),
                         CSS.decl("top", "var(--wc-docs-sticky-offset, 112px)"),
                         CSS.decl("z-index", "997"),
+                        CSS.decl("box-sizing", "border-box"),
+                        CSS.decl("width", "auto"),
                         CSS.decl("height", "auto"),
-                        CSS.decl("width", "100%"),
-                        CSS.decl("border-right", "0"),
+                        CSS.decl("max-width", "none"),
+                        CSS.decl("max-height", "none"),
+                        CSS.decl("margin", "0"),
+                        CSS.decl("padding", "0"),
+                        CSS.decl("border", "0"),
                         CSS.decl("border-top", "1px solid var(--border-color)"),
+                        CSS.decl("color", "var(--text-color)"),
+                        CSS.decl("background", "var(--background-color)"),
+                        CSS.decl("overflow-y", "auto"),
+                        CSS.decl("overscroll-behavior", "contain"),
+                        CSS.decl("visibility", "hidden"),
                         CSS.decl("transform", "translateX(-100%)"),
-                        CSS.decl("transition", "transform 180ms ease"),
+                        CSS.decl("transition", "transform 180ms ease, visibility 0s linear 180ms"),
                         CSS.decl("will-change", "transform")
                     ),
 
                     CSS.rule(
-                        ".\(block).open",
-                        CSS.decl("transform", "translateX(0)")
+                        ".\(drawerBlock)[open]",
+                        CSS.decl("visibility", "visible"),
+                        CSS.decl("transform", "translateX(0)"),
+                        CSS.decl("transition", "transform 180ms ease, visibility 0s")
+                    ),
+
+                    // the header stays visible; a click on it lands on the
+                    // backdrop and closes the drawer
+                    CSS.rule(
+                        ".\(drawerBlock)::backdrop",
+                        CSS.decl("background", "transparent")
+                    ),
+
+                    CSS.rule(
+                        ".\(block)--drawer",
+                        CSS.decl("position", "static"),
+                        CSS.decl("border-right", "0"),
+                        CSS.decl("overflow", "visible")
+                    ),
+
+                    // for keyboard and screen readers; out of sight until focused
+                    CSS.rule(
+                        ".\(drawerBlock)__close",
+                        CSS.decl("position", "absolute"),
+                        CSS.decl("top", "8px"),
+                        CSS.decl("right", "8px"),
+                        CSS.decl("z-index", "1"),
+                        CSS.decl("width", "34px"),
+                        CSS.decl("height", "34px"),
+                        CSS.decl("border", "1px solid var(--border-color)"),
+                        CSS.decl("border-radius", "999px"),
+                        CSS.decl("background", "var(--background-color)"),
+                        CSS.decl("color", "var(--text-color)"),
+                        CSS.decl("font", "inherit"),
+                        CSS.decl("font-size", "1.2rem"),
+                        CSS.decl("line-height", "1"),
+                        CSS.decl("cursor", "pointer"),
+                        CSS.decl("clip-path", "inset(50%)")
+                    ),
+
+                    CSS.rule(
+                        ".\(drawerBlock)__close:focus-visible",
+                        CSS.decl("clip-path", "none")
+                    )
+                ),
+
+                CSS.media(
+                    "(max-width: 1200px) and (prefers-reduced-motion: reduce)",
+                    CSS.rule(
+                        ".\(drawerBlock), .\(drawerBlock)[open]",
+                        CSS.decl("transition", "none")
                     )
                 )
             ]

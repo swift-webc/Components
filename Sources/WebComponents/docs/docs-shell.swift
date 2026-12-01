@@ -101,7 +101,7 @@ public struct DocsShell: SelectableComponent {
                 ),
 
                 CSS.rule(
-                    ".\(block) nav#toc h2",
+                    ".\(block) nav#toc .\(DocsScopedTOC.block)__title",
                     CSS.decl("margin-top", "0")
                 ),
 

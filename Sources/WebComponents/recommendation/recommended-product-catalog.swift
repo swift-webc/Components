@@ -450,7 +450,11 @@ public struct RecommendedProductCatalog:
                         "class": "\(Self.block)__category-summary"
                     ]
                 ) {
-                    categoryHeading(category)
+                    // a summary is a button: no heading inside it
+                    categoryHeading(
+                        category,
+                        inSummary: true
+                    )
 
                     HTML.span(
                         [
@@ -465,16 +469,23 @@ public struct RecommendedProductCatalog:
         }
     }
 
+    /// The category's title, description and count. Inside a
+    /// `<summary>` (`inSummary`) it is phrasing only: spans, no heading.
     private func categoryHeading(
-        _ category: Category
+        _ category: Category,
+        inSummary: Bool = false
     ) -> any HTMLNode {
-        HTML.div(
+        let box = inSummary ? "span" : "div"
+
+        return HTML.el(
+            box,
             [
                 "class": "\(Self.block)__category-heading"
             ]
         ) {
-            HTML.div {
-                HTML.h3(
+            HTML.el(box) {
+                HTML.el(
+                    inSummary ? "span" : "h3",
                     [
                         "class": "\(Self.block)__category-title"
                     ]
@@ -485,7 +496,8 @@ public struct RecommendedProductCatalog:
                 if let summary = category.summary,
                    !summary.isEmpty
                 {
-                    HTML.p(
+                    HTML.el(
+                        inSummary ? "span" : "p",
                         [
                             "class": "\(Self.block)__category-description"
                         ]
@@ -1335,7 +1347,7 @@ public struct RecommendedProductCatalog:
                 ),
 
                 CSS.rule(
-                    "\(root)__category-heading > div",
+                    "\(root)__category-heading > :first-child",
                     CSS.decl(
                         "min-width",
                         "0"
@@ -1353,8 +1365,20 @@ public struct RecommendedProductCatalog:
                 CSS.rule(
                     "\(root)__category-title",
                     CSS.decl(
+                        "display",
+                        "block"
+                    ),
+                    CSS.decl(
                         "margin",
                         "0"
+                    ),
+                    CSS.decl(
+                        "font-weight",
+                        "700"
+                    ),
+                    CSS.decl(
+                        "line-height",
+                        "1.2"
                     ),
                     CSS.decl(
                         "font-size",
@@ -1364,6 +1388,10 @@ public struct RecommendedProductCatalog:
 
                 CSS.rule(
                     "\(root)__category-description",
+                    CSS.decl(
+                        "display",
+                        "block"
+                    ),
                     CSS.decl(
                         "margin",
                         ".25rem 0 0"

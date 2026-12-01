@@ -39,7 +39,7 @@ public struct DocsScrollSpyScript: ReusableComponent {
             const map = new Map();
 
             document
-                .querySelectorAll('#toc a[href*="#"], #toc a[data-docs-spy-link]')
+                .querySelectorAll('#toc a[href*="#"], #toc a[data-docs-spy-link], [data-wc-docs-toc] a[href*="#"], [data-wc-docs-toc] a[data-docs-spy-link]')
                 .forEach((link) => {
                     const candidates = [
                         link.getAttribute('href'),
@@ -75,7 +75,7 @@ public struct DocsScrollSpyScript: ReusableComponent {
             const linkMap = collectLinkMap();
 
             document
-                .querySelectorAll('#toc a[href*="#"], #toc a[data-docs-spy-link]')
+                .querySelectorAll('#toc a[href*="#"], #toc a[data-docs-spy-link], [data-wc-docs-toc] a[href*="#"], [data-wc-docs-toc] a[data-docs-spy-link]')
                 .forEach((link) => {
                     link.classList.remove('selected-item');
                     link.removeAttribute('aria-current');
@@ -115,7 +115,7 @@ public struct DocsScrollSpyScript: ReusableComponent {
 
         function bindClicks() {
             document.addEventListener('click', (event) => {
-                const link = event.target.closest?.('#toc a[href*="#"], a[data-docs-scroll-link]');
+                const link = event.target.closest?.('#toc a[href*="#"], [data-wc-docs-toc] a[href*="#"], a[data-docs-scroll-link]');
 
                 if (!link) return;
 
@@ -129,6 +129,10 @@ public struct DocsScrollSpyScript: ReusableComponent {
 
                 event.preventDefault();
                 scrollToID(id, true);
+
+                // as a native in-page link would: focus moves to the section
+                if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
+                target.focus({ preventScroll: true });
             }, true);
         }
 

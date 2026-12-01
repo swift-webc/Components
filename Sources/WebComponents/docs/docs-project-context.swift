@@ -59,7 +59,8 @@ public struct DocsProjectContextNav: SelectableComponent {
                     }
                 }
             ],
-            stylesheets: includeStyles ? [Self.stylesheet()] : []
+            stylesheets: includeStyles ? [Self.stylesheet()] : [],
+            scripts: effectiveSwitcherLinks.count > 1 ? DocsProjectContextNavScript().nodes.scripts : []
         )
     }
 
@@ -183,23 +184,40 @@ public struct DocsProjectContextNav: SelectableComponent {
         }
     }
 
+    /// The projects menu: a `popover` its button opens
+    /// (`popovertarget`), so Esc and a click outside close it and focus
+    /// returns to the button. `DocsProjectContextNavScript` places it under
+    /// the button.
     private func switcher() -> any HTMLNode {
-        HTML.div(["class": "\(Self.block)__switcher"]) {
-            HTML.details(["class": "\(Self.block)__details"]) {
-                HTML.summary(["class": "\(Self.block)__summary"]) {
-                    HTML.span(["class": "\(Self.block)__summary-label"]) {
-                        HTML.text(
-                            activeSwitcherLink?.label
-                                ?? context.activeProject(in: site)?.label
-                                ?? lexicon.projects
-                        )
-                    }
-                }
+        let menuID = "\(Self.block)-menu-\(context.activeProjectID ?? "site")"
 
-                HTML.div(["class": "\(Self.block)__menu"]) {
-                    for link in effectiveSwitcherLinks {
-                        switcherLink(link)
-                    }
+        return HTML.div(["class": "\(Self.block)__switcher"]) {
+            HTML.button(
+                [
+                    "type": "button",
+                    "class": "\(Self.block)__toggle",
+                    "popovertarget": menuID
+                ]
+            ) {
+                HTML.span(["class": "\(Self.block)__toggle-label"]) {
+                    HTML.text(
+                        activeSwitcherLink?.label
+                            ?? context.activeProject(in: site)?.label
+                            ?? lexicon.projects
+                    )
+                }
+            }
+
+            HTML.div(
+                [
+                    "id": menuID,
+                    "class": "\(Self.block)__menu",
+                    "popover": "auto",
+                    "data-docs-project-menu": ""
+                ]
+            ) {
+                for link in effectiveSwitcherLinks {
+                    switcherLink(link)
                 }
             }
         }
@@ -336,48 +354,48 @@ public struct DocsProjectContextNav: SelectableComponent {
                 ),
 
                 CSS.rule(
-                    ".\(block)__details",
-                    CSS.decl("position", "relative")
-                ),
-
-                CSS.rule(
-                    ".\(block)__summary",
+                    ".\(block)__toggle",
                     CSS.decl("display", "inline-flex"),
                     CSS.decl("align-items", "center"),
                     CSS.decl("height", "30px"),
                     CSS.decl("padding", "0 10px"),
                     CSS.decl("border", "1px solid var(--border-color)"),
                     CSS.decl("border-radius", "999px"),
+                    CSS.decl("background", "transparent"),
                     CSS.decl("color", "var(--text-color)"),
                     CSS.decl("cursor", "pointer"),
+                    CSS.decl("font", "inherit"),
                     CSS.decl("font-size", ".82rem"),
-                    CSS.decl("font-weight", "650"),
-                    CSS.decl("list-style", "none")
+                    CSS.decl("font-weight", "650")
                 ),
 
                 CSS.rule(
-                    ".\(block)__summary::-webkit-details-marker",
-                    CSS.decl("display", "none")
+                    ".\(block)__toggle:focus-visible",
+                    CSS.decl("outline", "2px solid var(--text-color)"),
+                    CSS.decl("outline-offset", "2px")
                 ),
 
                 CSS.rule(
-                    ".\(block)__summary::after",
-                    CSS.decl("content", "\"⌄\""),
+                    ".\(block)__toggle::after",
+                    CSS.decl("content", "\"⌄\" / \"\""),
                     CSS.decl("margin-left", "8px"),
                     CSS.decl("font-size", ".72rem"),
                     CSS.decl("color", "var(--muted-text-color)")
                 ),
 
+                // a popover in the top layer; the script places it under
+                // its button (`top`, `right`)
                 CSS.rule(
                     ".\(block)__menu",
-                    CSS.decl("position", "absolute"),
-                    CSS.decl("top", "calc(100% + 8px)"),
-                    CSS.decl("right", "0"),
-                    CSS.decl("z-index", "1002"),
+                    CSS.decl("position", "fixed"),
+                    CSS.decl("inset", "auto"),
+                    CSS.decl("margin", "8px 0 0"),
+                    CSS.decl("box-sizing", "border-box"),
                     CSS.decl("width", "min(360px, calc(100vw - 32px))"),
                     CSS.decl("padding", "8px"),
                     CSS.decl("border", "1px solid var(--border-color)"),
                     CSS.decl("border-radius", "16px"),
+                    CSS.decl("color", "var(--text-color)"),
                     CSS.decl("background", "var(--surface-color, var(--background-color))"),
                     CSS.decl("box-shadow", "0 18px 44px rgba(0, 0, 0, .16)")
                 ),

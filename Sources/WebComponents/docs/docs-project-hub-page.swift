@@ -42,7 +42,7 @@ public struct DocsProjectHubPage: SelectableComponent {
             [
                 HTML.main(
                     [
-                        "id": "content-area",
+                        "id": "content",
                         "class": "docs-project-hub \(Self.block)",
                         "data-docs-search": ""
                     ]
@@ -61,14 +61,14 @@ public struct DocsProjectHubPage: SelectableComponent {
                         }
 
                         if let searchPlaceholder {
-                            HTML.el("search", ["class": "docs-project-hub__search \(Self.block)__search"]) {
-                                HTML.input([
-                                    "type": "search",
-                                    "placeholder": searchPlaceholder,
-                                    "aria-label": lexicon.searchProjectsAriaLabel,
-                                    "data-docs-search-input": ""
-                                ])
-                            }
+                            DocsFuzzySearchScript.field(
+                                id: "docs-project-hub-search-input",
+                                className: "docs-project-hub__search \(Self.block)__search",
+                                label: lexicon.searchProjectsLabel,
+                                placeholder: searchPlaceholder,
+                                button: nil,
+                                lexicon: lexicon
+                            )
                         }
                     }
 

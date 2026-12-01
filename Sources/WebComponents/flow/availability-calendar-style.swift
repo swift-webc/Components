@@ -105,6 +105,11 @@ public extension AvailabilityCalendar {
                     ("padding", token(.space(.m))),
                     ("background", "rgba(15, 23, 42, .45)"),
                 ]),
+                rule(".\(block)__panel-message", [
+                    ("margin", "\(token(.space(.s))) 0 0"),
+                    ("color", token(.color(.danger))),
+                    ("font-weight", "600"),
+                ]),
                 rule(".\(block)__panel", [
                     ("width", "min(420px, 100%)"),
                     ("background", token(.color(.surface_raised))),

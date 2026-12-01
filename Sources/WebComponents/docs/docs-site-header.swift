@@ -94,12 +94,11 @@ public extension DocsSite {
 
         public var block: String
         public var homeHref: String
-        /// The brand link's accessible label.
-        public var brandLabel: String?
         public var mark: Mark
         public var title: String
         public var subtitle: String
-        /// With a release, the subtitle sits in a `__subtitle-row` with it.
+        /// With a release, the brand link and the release labels sit in
+        /// a `__brand-group` (labels in `__release`).
         public var release: Release?
         public var navigation: Navigation?
         public var menu: Menu
@@ -108,7 +107,6 @@ public extension DocsSite {
         public init(
             block: String,
             homeHref: String = "/",
-            brandLabel: String? = nil,
             mark: Mark,
             title: String,
             subtitle: String,
@@ -119,7 +117,6 @@ public extension DocsSite {
         ) {
             self.block = block
             self.homeHref = homeHref
-            self.brandLabel = brandLabel
             self.mark = mark
             self.title = title
             self.subtitle = subtitle
@@ -161,12 +158,11 @@ public extension DocsSite {
 
         // MARK: - Parts
 
+        /// The brand link holds the mark, title and subtitle and is named
+        /// by them; the release (version link, badges) sits next to it in
+        /// `__brand-group`, never inside it (no link in a link).
         private func brand() -> any HTMLNode {
-            let attributes: HTMLAttribute = brandLabel.map {
-                ["class": "\(block)__brand", "aria-label": $0]
-            } ?? ["class": "\(block)__brand"]
-
-            return HTML.a(homeHref, attributes) {
+            let link = HTML.a(homeHref, ["class": "\(block)__brand"]) {
                 markNodes()
 
                 HTML.span(["class": "\(block)__brand-text"]) {
@@ -174,8 +170,20 @@ public extension DocsSite {
                         HTML.text(title)
                     }
 
-                    subtitleNodes()
+                    HTML.span(["class": "\(block)__subtitle"]) {
+                        HTML.text(subtitle)
+                    }
                 }
+            }
+
+            let release = releaseNodes()
+            guard !release.isEmpty else {
+                return link
+            }
+
+            return HTML.div(["class": "\(block)__brand-group"]) {
+                link
+                HTML.span(["class": "\(block)__release"]) { release }
             }
         }
 
@@ -197,18 +205,15 @@ public extension DocsSite {
             }
         }
 
-        private func subtitleNodes() -> any HTMLNode {
-            let subtitle = HTML.span(["class": "\(block)__subtitle"]) {
-                HTML.text(self.subtitle)
-            }
-
+        private func releaseNodes() -> HTMLFragment {
             guard let release else {
-                return subtitle
+                return []
             }
 
-            var row: HTMLFragment = [subtitle]
+            var row: HTMLFragment = []
 
             if let version = release.version {
+                // the visible version is in the name: "Documentatieversie 1.2"
                 let attributes: HTMLAttribute = [
                     "class": "\(block)__version",
                     "aria-label": release.versionLabel(version),
@@ -217,7 +222,7 @@ public extension DocsSite {
                 if let href = release.notesHref, !href.isEmpty {
                     row.append(HTML.a(href, attributes) { HTML.text(version) })
                 } else {
-                    row.append(HTML.span(attributes) { HTML.text(version) })
+                    row.append(HTML.span(["class": "\(block)__version"]) { HTML.text(version) })
                 }
             }
 
@@ -227,7 +232,6 @@ public extension DocsSite {
                     HTML.span(
                         [
                             "class": "\(block)__release-badge \(block)__release-badge--\(kind)",
-                            "aria-label": label,
                         ]
                     ) {
                         HTML.text(label)
@@ -235,7 +239,7 @@ public extension DocsSite {
                 )
             }
 
-            return HTML.span(["class": "\(block)__subtitle-row"]) { row }
+            return row
         }
 
         private func link(

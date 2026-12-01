@@ -257,15 +257,17 @@ public extension DocsSite {
                 head: DocsThemeScript.head + page.head,
                 body: page.body,
                 stylesheets: page.stylesheets,
-                scripts: page.scripts
+                scripts: page.scripts + DocsProjectContextNavScript().nodes.scripts
             )
         }
 
         // MARK: - Shell
 
         /// `content` inside the app's shell, with `modifiers` on the block
-        /// (`<block> <block>--<modifier>…`). Its head carries the theme's
-        /// early part (`DocsThemeScript.head`) and the parts' heads.
+        /// (`<block> <block>--<modifier>…`), after a skip link to
+        /// `#content`: `content` holds the page's `<main id="content">`.
+        /// Its head carries the theme's early part (`DocsThemeScript.head`)
+        /// and the parts' heads.
         public func shell(
             _ modifiers: [String],
             context: DocsNavigationContext,
@@ -289,7 +291,8 @@ public extension DocsSite {
                 classes += " \(chrome.block)--with-footer"
             }
 
-            let body: HTMLFragment = chrome.header(context)
+            let body: HTMLFragment = DocsSkipLink(lexicon: lexicon, includeStyles: false).nodes.body
+                + chrome.header(context)
                 + contextNavigation(context)
                 + drawer.body
                 + content.body
@@ -302,8 +305,8 @@ public extension DocsSite {
             return .init(
                 head: DocsThemeScript.head + drawer.head + content.head + footer.head,
                 body: [HTML.div(attributes) { body }],
-                stylesheets: drawer.stylesheets + content.stylesheets + footer.stylesheets,
-                scripts: drawer.scripts + content.scripts + footer.scripts
+                stylesheets: [DocsSkipLink.stylesheet()] + drawer.stylesheets + content.stylesheets + footer.stylesheets,
+                scripts: DocsProjectContextNavScript().nodes.scripts + drawer.scripts + content.scripts + footer.scripts
             )
         }
 

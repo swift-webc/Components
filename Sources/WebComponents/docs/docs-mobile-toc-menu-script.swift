@@ -29,6 +29,13 @@ public struct DocsMobileTOCMenuScript: ReusableComponent {
             );
         }
 
+        /// A sidebar with a drawer (`data-docs-mobile-menu-drawer`) is
+        /// opened through that drawer, a modal dialog.
+        function resolve(element) {
+            const drawerID = element?.getAttribute?.('data-docs-mobile-menu-drawer');
+            return (drawerID && document.getElementById(drawerID)) || element || null;
+        }
+
         function targetFor(button) {
             const id = button?.getAttribute('aria-controls');
 
@@ -36,11 +43,11 @@ public struct DocsMobileTOCMenuScript: ReusableComponent {
                 const explicit = document.getElementById(id);
 
                 if (explicit) {
-                    return explicit;
+                    return resolve(explicit);
                 }
             }
 
-            return document.getElementById('toc');
+            return resolve(document.getElementById('toc'));
         }
 
         function buttonForTarget(target) {
@@ -54,15 +61,15 @@ public struct DocsMobileTOCMenuScript: ReusableComponent {
         function targets() {
             const explicit = Array.from(
                 document.querySelectorAll('[data-docs-mobile-menu-target]')
-            );
+            ).map(resolve);
 
-            const toc = document.getElementById('toc');
+            const toc = resolve(document.getElementById('toc'));
 
             if (toc && !explicit.includes(toc)) {
                 explicit.push(toc);
             }
 
-            return explicit;
+            return Array.from(new Set(explicit));
         }
 
         function stateKey(target) {
@@ -173,6 +180,11 @@ public struct DocsMobileTOCMenuScript: ReusableComponent {
             for (const button of buttons()) {
                 const target = targetFor(button);
                 const hasTarget = Boolean(target);
+
+                // the button controls what it opens: the drawer, not its sidebar
+                if (target?.id && button.getAttribute('aria-controls') !== target.id) {
+                    button.setAttribute('aria-controls', target.id);
+                }
                 const shouldShow = hasTarget && isMobile();
 
                 button.toggleAttribute('hidden', !shouldShow);
@@ -223,6 +235,11 @@ public struct DocsMobileTOCMenuScript: ReusableComponent {
 
                 target.addEventListener('close', () => {
                     setOpen(target, false);
+                    // a link closed it: focus goes where the link leads
+                    if (target.dataset.docsMobileMenuClosedByLink !== undefined) {
+                        delete target.dataset.docsMobileMenuClosedByLink;
+                        return;
+                    }
                     const button = buttonForTarget(target);
                     if (button && !button.hidden) button.focus();
                 });
@@ -254,7 +271,8 @@ public struct DocsMobileTOCMenuScript: ReusableComponent {
                 const targetLink = event.target.closest?.('[data-docs-mobile-menu-target] a, #toc a');
 
                 if (targetLink && isMobile()) {
-                    const target = targetLink.closest?.('[data-docs-mobile-menu-target], #toc');
+                    const target = resolve(targetLink.closest?.('[data-docs-mobile-menu-target], #toc'));
+                    if (isDialog(target) && target.open) target.dataset.docsMobileMenuClosedByLink = '';
                     closeTarget(target);
                 }
             }, true);

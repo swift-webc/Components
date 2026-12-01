@@ -9,7 +9,7 @@ import Primitives
 /// spacing advice. Inside a `FormFlow` it reads the flow's data (how many
 /// options are needed, weekdays that are closed), gates the submit on the
 /// required number, and is the `.component(name)` source: `{ "yyyy-mm-dd":
-/// [{from, to}] }`. The draft is kept in the browser per link.
+/// [{from, to}] }`. The draft is kept in the tab (`sessionStorage`) per flow.
 public struct AvailabilityCalendar:
     ReusableComponent,
     Sendable
@@ -92,7 +92,13 @@ public struct AvailabilityCalendar:
         public var count: String
         /// `{from}`, `{to}`.
         public var slotLine: String
+        /// A remove button's name: `{from}`, `{to}`, `{label}` (the slot's
+        /// label), `{date}`, so every button names its own slot.
         public var remove: String
+        /// A chosen day's name: `{date}` (its full name), `{count}`.
+        public var chosenDay: String
+        /// Under the calendar when too few slots are chosen: `{required}`.
+        public var invalid: String
         public var reset: String
         public var resetConfirm: String
         public var formatFull: String
@@ -124,6 +130,8 @@ public struct AvailabilityCalendar:
             count: String,
             slotLine: String,
             remove: String,
+            chosenDay: String,
+            invalid: String,
             reset: String,
             resetConfirm: String,
             formatFull: String,
@@ -152,6 +160,8 @@ public struct AvailabilityCalendar:
             self.count = count
             self.slotLine = slotLine
             self.remove = remove
+            self.chosenDay = chosenDay
+            self.invalid = invalid
             self.reset = reset
             self.resetConfirm = resetConfirm
             self.formatFull = formatFull
@@ -181,7 +191,9 @@ public struct AvailabilityCalendar:
             summaryTitle: "My availability",
             count: "Chosen: {chosen} / {required} options (for {sessions} sessions)",
             slotLine: "Between {from}–{to}",
-            remove: "Remove this slot",
+            remove: "Remove {from}–{to} on {date}",
+            chosenDay: "{date}, {count} chosen",
+            invalid: "Choose at least {required} slots in the calendar.",
             reset: "Reset choices",
             resetConfirm: "Remove every slot you chose?",
             formatFull: "Full",
@@ -211,7 +223,9 @@ public struct AvailabilityCalendar:
             summaryTitle: "Mijn beschikbaarheid",
             count: "Gekozen aantal: {chosen} / {required} opties (voor {sessions} sessies)",
             slotLine: "Tussen {from}–{to}",
-            remove: "Verwijder tijdslot",
+            remove: "Verwijder {from}–{to} op {date}",
+            chosenDay: "{date}, {count} gekozen",
+            invalid: "Kies minstens {required} tijdslots in de kalender.",
             reset: "Reset keuzes",
             resetConfirm: "Weet je zeker dat je al je gekozen tijdslots wil verwijderen?",
             formatFull: "Volledig",
@@ -250,7 +264,8 @@ public struct AvailabilityCalendar:
         public var weekStartsOn: Int
         /// For month and date names (`Intl`).
         public var locale: String
-        /// Draft key in the browser's storage (one per link token).
+        /// Draft key prefix in the tab's `sessionStorage`; the flow's id
+        /// completes it (never the link's token).
         public var storageKey: String
         public var copy: Copy
 
@@ -303,6 +318,7 @@ public struct AvailabilityCalendar:
     public var element: any HTMLNode {
         let block = Self.block
         let copy = model.copy
+        let dateID = "\(block)-\(model.name)-date"
 
         return HTML.section(
             [
@@ -330,9 +346,10 @@ public struct AvailabilityCalendar:
             }
 
             HTML.div(HTML.attrs(["class": "\(block)__dialog", "data-wc-dialog": ""], .bool("hidden", true))) {
-                HTML.div(["class": "\(block)__panel", "role": "dialog", "aria-modal": "true"]) {
-                    HTML.h2(["class": "\(block)__panel-date", "data-wc-dialog-date": ""]) {}
+                HTML.div(["class": "\(block)__panel", "role": "dialog", "aria-modal": "true", "aria-labelledby": dateID]) {
+                    HTML.h2(["id": dateID, "class": "\(block)__panel-date", "data-wc-dialog-date": ""]) {}
                     HTML.div(["class": "\(block)__slots", "data-wc-slots": ""]) {}
+                    HTML.p(HTML.attrs(["class": "\(block)__panel-message", "role": "alert", "data-wc-panel-message": ""], .bool("hidden", true))) {}
                     HTML.div(["class": "\(block)__panel-actions"]) {
                         HTML.button(["class": "\(block)__save", "type": "button", "data-wc-save": ""]) { HTML.text(copy.save) }
                         HTML.button(["class": "\(block)__close", "type": "button", "data-wc-close": ""]) { HTML.text(copy.close) }
@@ -342,7 +359,7 @@ public struct AvailabilityCalendar:
 
             HTML.div(["class": "\(block)__summary"]) {
                 HTML.p(["class": "\(block)__summary-title"]) { HTML.text(copy.summaryTitle) }
-                HTML.p(["class": "\(block)__count", "data-wc-count": ""]) {}
+                HTML.p(["class": "\(block)__count", "data-wc-count": "", "tabindex": "-1"]) {}
                 HTML.div(["class": "\(block)__chosen", "data-wc-chosen": ""]) {}
                 HTML.div(HTML.attrs(["class": "\(block)__advice", "data-wc-advice": "", "role": "status"], .bool("hidden", true))) {}
                 HTML.div(["class": "\(block)__summary-actions"]) {
@@ -383,6 +400,8 @@ public struct AvailabilityCalendar:
                 "count": .string(copy.count),
                 "slotLine": .string(copy.slotLine),
                 "remove": .string(copy.remove),
+                "chosenDay": .string(copy.chosenDay),
+                "invalid": .string(copy.invalid),
                 "resetConfirm": .string(copy.resetConfirm),
                 "maximumTitle": .string(copy.maximumTitle),
                 "maximumMessage": .string(copy.maximumMessage),

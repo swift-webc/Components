@@ -110,12 +110,35 @@ public extension FormFlow {
                 }
             }
 
+            /// A failure whose message is our copy, shown as is.
+            failure(text) {
+                const failure = new Error(text);
+                failure.display = text;
+                return failure;
+            }
+
+            /// What the visitor reads for a failure: our copy, never the
+            /// server's raw text or the browser's ("Failed to fetch"); those
+            /// go into the report only.
+            failureText(failure, fallback) {
+                if (failure && failure.display) return failure.display;
+                if (failure && failure.network) return this.copy.networkFailed || fallback || "";
+                return fallback || "";
+            }
+
             async post(url, body, headers) {
-                const response = await fetch(url, {
-                    method: "POST",
-                    headers: Object.assign({ "Content-Type": "application/json" }, headers || {}),
-                    body: JSON.stringify(body),
-                });
+                let response;
+                try {
+                    response = await fetch(url, {
+                        method: "POST",
+                        headers: Object.assign({ "Content-Type": "application/json" }, headers || {}),
+                        body: JSON.stringify(body),
+                    });
+                } catch (cause) {
+                    const failure = new Error((cause && cause.message) || "network");
+                    failure.network = true;
+                    throw failure;
+                }
                 const text = typeof response.text === "function" ? await response.text() : JSON.stringify(await response.json());
                 let json = {};
                 try { json = JSON.parse(text); } catch (_) { json = {}; }
@@ -137,7 +160,7 @@ public extension FormFlow {
                     await sleep(this.mock.delayMS || 0);
                     return this.mock.data;
                 }
-                if (!this.token) throw new Error(this.copy.missingToken || "");
+                if (!this.token) throw this.failure(this.copy.missingToken || "");
 
                 const json = await this.post(link.url, { [link.tokenField || "encrypted"]: this.token });
                 return get(json, link.dataPath || "data");
@@ -210,7 +233,7 @@ public extension FormFlow {
             }
 
             componentValid(element) {
-                const entry = Array.from(this.components.values()).find((item) => item.element === element);
+                const entry = this.componentEntry(element);
                 return !!(entry && typeof entry.component.valid === "function" && entry.component.valid());
             }
 
@@ -255,12 +278,36 @@ public extension FormFlow {
                 if (message) message.remove();
 
                 targets.forEach((target) => {
-                    target.removeAttribute("aria-invalid");
-                    target.removeAttribute("data-wc-invalid");
-                    const ids = (target.getAttribute("aria-describedby") || "").split(/\s+/).filter((part) => part && part !== id);
-                    if (ids.length) target.setAttribute("aria-describedby", ids.join(" "));
-                    else target.removeAttribute("aria-describedby");
+                    // back to "false", not removed: an empty required field
+                    // without it reads as invalid in Firefox and Safari
+                    if (target.hasAttribute("data-wc-component")) target.removeAttribute("data-wc-invalid");
+                    else target.setAttribute("aria-invalid", "false");
                 });
+                // the message's id also sits on a component's focused control
+                this.root.querySelectorAll("[aria-describedby]").forEach((element) => {
+                    const ids = (element.getAttribute("aria-describedby") || "").split(/\s+/).filter(Boolean);
+                    if (!ids.includes(id)) return;
+                    const rest = ids.filter((part) => part !== id);
+                    if (rest.length) element.setAttribute("aria-describedby", rest.join(" "));
+                    else element.removeAttribute("aria-describedby");
+                });
+            }
+
+            /// Every gated control starts at `aria-invalid="false"` (the
+            /// markup renders it; this covers page markup that does not).
+            primeInvalid() {
+                this.root.querySelectorAll("[data-wc-gate]").forEach((gate) => {
+                    if (gate.hasAttribute("data-wc-component")) return;
+                    const list = gate.matches("input, select, textarea") ? [gate] : Array.from(gate.querySelectorAll("input, select, textarea"));
+                    list.forEach((field) => {
+                        if (["hidden", "submit", "button", "reset"].includes(field.type)) return;
+                        if (!field.hasAttribute("aria-invalid")) field.setAttribute("aria-invalid", "false");
+                    });
+                });
+            }
+
+            componentEntry(element) {
+                return Array.from(this.components.values()).find((item) => item.element === element);
             }
 
             /// A field's group (a radio group shares one message), the
@@ -304,7 +351,9 @@ public extension FormFlow {
                     if (this.componentValid(element)) {
                         this.clearInvalid(parts.targets, parts.key);
                     } else {
-                        this.markInvalid(parts.targets, element.lastElementChild || element, parts.key, this.copy.invalidComponent || "");
+                        const entry = this.componentEntry(element);
+                        const own = entry && typeof entry.component.invalidMessage === "function" ? entry.component.invalidMessage() : "";
+                        this.markInvalid(parts.targets, element.lastElementChild || element, parts.key, own || this.copy.invalidComponent || "");
                         invalid.push(element);
                     }
                 });
@@ -313,10 +362,19 @@ public extension FormFlow {
 
                 invalid.sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
                 const first = invalid[0];
-                const target = first.matches("input, select, textarea")
-                    ? first
-                    : Array.from(first.querySelectorAll("button, input, select, textarea, [tabindex]"))
+                let target = first;
+                if (!first.matches("input, select, textarea")) {
+                    // a component names the control to focus; its message describes that control
+                    const entry = this.componentEntry(first);
+                    target = entry && typeof entry.component.focusTarget === "function" ? entry.component.focusTarget() : null;
+                    target = target || Array.from(first.querySelectorAll("button, input, select, textarea, [tabindex]"))
                         .find((element) => !element.disabled && !element.closest("[hidden]") && element.getAttribute("tabindex") !== "-1");
+                    if (target && first.hasAttribute("data-wc-component")) {
+                        const id = `${this.componentParts(first).key}-error`;
+                        const ids = (target.getAttribute("aria-describedby") || "").split(/\s+/).filter(Boolean);
+                        if (!ids.includes(id)) target.setAttribute("aria-describedby", ids.concat(id).join(" "));
+                    }
+                }
                 if (target && typeof target.focus === "function") target.focus();
                 return false;
             }
@@ -418,7 +476,7 @@ public extension FormFlow {
 
                 const captcha = window[name];
                 if (!captcha || typeof captcha.getMetrics !== "function") {
-                    throw new Error(this.copy.captchaMissing || "");
+                    throw this.failure(this.copy.captchaMissing || "");
                 }
                 if (typeof captcha.getToken === "function") {
                     await captcha.getToken();
@@ -427,7 +485,7 @@ public extension FormFlow {
                 }
 
                 const metrics = captcha.getMetrics();
-                if (!metrics || !metrics.securityToken) throw new Error(this.copy.captchaMissing || "");
+                if (!metrics || !metrics.securityToken) throw this.failure(this.copy.captchaMissing || "");
                 return metrics;
             }
 
@@ -542,20 +600,37 @@ public extension FormFlow {
                         if (success) success.hidden = false;
                     } else {
                         this.setState("sent");
+                        this.focusShown("sent");
                     }
                 } catch (failure) {
                     restore();
                     this.setState("ready");
+                    const text = this.failureText(failure, this.copy.submitFailedMessage);
+                    // one channel: the inline alert when the page has one, else a toast
                     if (error) {
-                        error.textContent = (this.copy.submitFailedPrefix || "") + (failure && failure.message ? failure.message : "");
+                        error.textContent = (this.copy.submitFailedPrefix || "") + text;
                         error.hidden = false;
+                    } else {
+                        this.notify("error", this.copy.submitFailedTitle, text, this.copy.submitReportSubject, failure);
                     }
-                    this.notify("error", this.copy.submitFailedTitle, failure && failure.message, this.copy.submitReportSubject, failure);
                 }
+            }
+
+            /// Focus moves to the block a state shows (the button that had
+            /// it is hidden now), so the outcome is read out.
+            focusShown(state) {
+                const shown = Array.from(this.root.querySelectorAll("[data-wc-show]")).find((element) =>
+                    !element.hidden && element.getAttribute("data-wc-show").split(/\s+/).includes(state)
+                );
+                if (!shown) return false;
+                if (!shown.hasAttribute("tabindex")) shown.setAttribute("tabindex", "-1");
+                shown.focus();
+                return true;
             }
 
             async start() {
                 this.fillToday();
+                this.primeInvalid();
                 this.bind();
                 this.setState("loading");
 
@@ -571,13 +646,15 @@ public extension FormFlow {
                     this.setState("ready");
                 } catch (failure) {
                     this.setState("failed");
-                    this.notify(
-                        "error",
-                        this.copy.loadFailedTitle,
-                        (failure && failure.message) || this.copy.loadFailedMessage,
-                        this.copy.loadReportSubject,
-                        failure
-                    );
+                    const text = this.failureText(failure, this.copy.loadFailedMessage);
+                    // one channel: the page's failed block (`FormFlow.loadFailed`), else a toast
+                    const message = this.root.querySelector("[data-wc-load-error]");
+                    if (message) {
+                        message.textContent = text;
+                        this.focusShown("failed");
+                    } else {
+                        this.notify("error", this.copy.loadFailedTitle, text, this.copy.loadReportSubject, failure);
+                    }
                 }
             }
         }

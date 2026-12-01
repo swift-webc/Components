@@ -61,6 +61,7 @@ public struct DocsCategoryPage: ReusableComponent {
                     "data-wc-docs-category-page": category.id
                 ]
             ) {
+                DocsSkipLink(lexicon: lexicon, includeStyles: false).nodes.body
                 header()
                 navNodes.body
                 paneNodes.body
@@ -72,6 +73,7 @@ public struct DocsCategoryPage: ReusableComponent {
             body: body,
             stylesheets: [
                 DocsShell.stylesheet(),
+                DocsSkipLink.stylesheet(),
                 DocsCategoryNav.stylesheet(),
                 Self.stylesheet()
             ]
@@ -147,7 +149,7 @@ public struct DocsCategoryPage: ReusableComponent {
                 ),
 
                 CSS.rule(
-                    ".wc-docs-category-page #content-area",
+                    ".wc-docs-category-page #content",
                     CSS.decl("min-width", "0")
                 ),
 

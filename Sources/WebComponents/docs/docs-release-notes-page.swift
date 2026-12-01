@@ -299,7 +299,7 @@ public struct DocsReleaseNotesPage: ReusableComponent, Sendable {
             [
                 HTML.main(
                     [
-                        "id": "content-area",
+                        "id": "content",
                         "class": "docs-project-hub \(Self.block)"
                     ]
                 ) {

@@ -188,6 +188,8 @@ public struct SiteNotifier: SelectableComponent, Sendable {
         public let historyCloseLabel: String
         /// The history toggle's name; `{count}` is the number of notifications.
         public let historyToggleLabel: String
+        /// The toast region's name, so it can be found again.
+        public let regionLabel: String
 
         public let reportText: String
         public let reportHint: String
@@ -220,6 +222,7 @@ public struct SiteNotifier: SelectableComponent, Sendable {
             closeLabel: String = "Close notification",
             historyCloseLabel: String = "Close notifications",
             historyToggleLabel: String = "Notifications ({count})",
+            regionLabel: String = "Notifications",
             reportText: String = "Report issue",
             reportHint: String = "Reporting this helps us solve it.",
             historyReportCopy: String = "If you experience problems on the website, report your notification history so we can resolve it as quickly as possible.",
@@ -249,6 +252,7 @@ public struct SiteNotifier: SelectableComponent, Sendable {
             self.closeLabel = closeLabel
             self.historyCloseLabel = historyCloseLabel
             self.historyToggleLabel = historyToggleLabel
+            self.regionLabel = regionLabel
             self.reportText = reportText
             self.reportHint = reportHint
             self.historyReportCopy = historyReportCopy
@@ -280,6 +284,7 @@ public struct SiteNotifier: SelectableComponent, Sendable {
             closeLabel: "Sluit melding",
             historyCloseLabel: "Sluit meldingen",
             historyToggleLabel: "Meldingen ({count})",
+            regionLabel: "Meldingen",
             reportText: "Probleem melden",
             reportHint: "Door dit te melden help je ons het op te lossen.",
             historyReportCopy: "Als je problemen ervaart op de website, rapporteer dan jouw melding-geschiedenis. Daarmee kunnen wij het zo snel mogelijk oplossen.",
@@ -321,6 +326,7 @@ public struct SiteNotifier: SelectableComponent, Sendable {
         public let storageKey: String
         public let rootID: String
         public let historyToggleID: String
+        /// The history `<dialog>` (it fills the viewport and centers the panel).
         public let historyBackdropID: String
         public let historyPanelID: String
         public let historyTitleID: String
@@ -378,11 +384,16 @@ public struct SiteNotifier: SelectableComponent, Sendable {
                     "class": s.root.rawValue,
                     "data-notifier-system": ""
                 ]) {
+                    // one named region, a manual popover so toasts sit in
+                    // the top layer (above the page's own stacking)
                     HTML.div([
                         "id": model.rootID,
                         "class": s.region.rawValue,
+                        "role": "region",
+                        "aria-label": model.copy.regionLabel,
                         "aria-live": "polite",
                         "aria-atomic": "false",
+                        "popover": "manual",
                         "data-notifier-host": "",
                         "data-notification-host": ""
                     ]) {}
@@ -391,8 +402,8 @@ public struct SiteNotifier: SelectableComponent, Sendable {
                         "id": model.historyToggleID,
                         "class": s.historyToggle.rawValue,
                         "type": "button",
-                        "aria-expanded": "false",
-                        "aria-controls": model.historyPanelID,
+                        "aria-haspopup": "dialog",
+                        "aria-controls": model.historyBackdropID,
                         "aria-label": model.copy.historyToggleLabel.replacingOccurrences(of: "{count}", with: "0"),
                         "data-notifier-history-toggle": ""
                     ]) {
@@ -405,18 +416,18 @@ public struct SiteNotifier: SelectableComponent, Sendable {
                         }
                     }
 
-                    HTML.div([
+                    // a native modal: focus moves in and returns, the page is
+                    // inert, Esc and a click outside close it
+                    HTML.el("dialog", [
                         "id": model.historyBackdropID,
                         "class": s.historyBackdrop.rawValue,
-                        "data-notifier-history-backdrop": "",
-                        "hidden": ""
+                        "aria-labelledby": model.historyTitleID,
+                        "closedby": "any",
+                        "data-notifier-history-backdrop": ""
                     ]) {
-                        HTML.aside([
+                        HTML.div([
                             "id": model.historyPanelID,
                             "class": s.historyPanel.rawValue,
-                            "role": "dialog",
-                            "aria-modal": "false",
-                            "aria-labelledby": model.historyTitleID,
                             "data-notifier-history-panel": ""
                         ]) {
                             HTML.header(.class(s.historyPanelHeader)) {
@@ -560,7 +571,16 @@ public extension SiteNotifier {
                     CSS.decl("justify-items", "center"),
                     CSS.decl("gap", ".75rem"),
                     CSS.decl("padding", "0 clamp(1rem, 4vw, 2rem)"),
-                    CSS.decl("pointer-events", "none")
+                    CSS.decl("pointer-events", "none"),
+                    // the popover's own box: none, the region only places toasts
+                    CSS.decl("top", "auto"),
+                    CSS.decl("width", "auto"),
+                    CSS.decl("height", "auto"),
+                    CSS.decl("margin", "0"),
+                    CSS.decl("border", "0"),
+                    CSS.decl("background", "transparent"),
+                    CSS.decl("color", "inherit"),
+                    CSS.decl("overflow", "visible")
                 ),
 
                 CSS.rule(
@@ -829,9 +849,16 @@ public extension SiteNotifier {
                     )
                 ),
 
+                // a two-tone ring: the dark outline holds 3:1 on light pages,
+                // the white ring inside it on dark ones
                 CSS.rule(
                     s.historyToggle.pseudoClass("focus-visible"),
-                    CSS.decl("outline", "none")
+                    CSS.decl("outline", "2px solid #0b1320"),
+                    CSS.decl("outline-offset", "2px"),
+                    CSS.decl(
+                        "box-shadow",
+                        "inset 0 0 0 1px rgba(255,255,255,.28), inset 0 1px 0 rgba(255,255,255,.22), 0 0 0 2px #fff"
+                    )
                 ),
 
                 CSS.rule(
@@ -872,8 +899,16 @@ public extension SiteNotifier {
                     CSS.decl("position", "fixed"),
                     CSS.decl("inset", "0"),
                     CSS.decl("z-index", "2147483001"),
-                    CSS.decl("display", "grid"),
                     CSS.decl("place-items", "center"),
+                    // the dialog fills the viewport; the panel is the visible box
+                    CSS.decl("width", "100%"),
+                    CSS.decl("height", "100%"),
+                    CSS.decl("max-width", "none"),
+                    CSS.decl("max-height", "none"),
+                    CSS.decl("margin", "0"),
+                    CSS.decl("border", "0"),
+                    CSS.decl("color", "inherit"),
+                    CSS.decl("overscroll-behavior", "contain"),
                     CSS.decl("padding", "clamp(1rem, 4vw, 2rem)"),
                     CSS.decl("background", "rgba(13, 8, 6, 0)"),
                     CSS.decl("backdrop-filter", "blur(0px)"),
@@ -891,8 +926,13 @@ public extension SiteNotifier {
                 ),
 
                 CSS.rule(
-                    CSSSelector.raw(".\(s.historyBackdrop.rawValue)[hidden]"),
-                    CSS.decl("display", "none")
+                    CSSSelector.raw(".\(s.historyBackdrop.rawValue)[open]"),
+                    CSS.decl("display", "grid")
+                ),
+
+                CSS.rule(
+                    CSSSelector.raw(".\(s.historyBackdrop.rawValue)::backdrop"),
+                    CSS.decl("background", "transparent")
                 ),
 
                 CSS.rule(
@@ -1329,6 +1369,25 @@ public extension SiteNotifier {
                         s.historyItemHead,
                         CSS.decl("display", "grid")
                     )
+                ),
+                // forced colors drop shadows and gradients: give the toggle a
+                // system-colored boundary and focus ring
+                CSS.media(
+                    "(forced-colors: active)",
+                    CSS.rule(
+                        s.historyToggle,
+                        CSS.decl("border", "1px solid ButtonText"),
+                        CSS.decl("background", "ButtonFace"),
+                        CSS.decl("color", "ButtonText")
+                    ),
+                    CSS.rule(
+                        s.historyToggle.pseudoClass("focus-visible"),
+                        CSS.decl("outline", "2px solid Highlight")
+                    ),
+                    CSS.rule(
+                        s.historyToggleCount,
+                        CSS.decl("border", "1px solid ButtonText")
+                    )
                 )
             ]
         )
@@ -1361,6 +1420,8 @@ public extension SiteNotifier {
             let initializedHistoryControls = false;
             let historyAnimationTimer = null;
             let stackHeightAnimationFrame = null;
+            // toasts that arrive while a modal is open wait for it to close
+            const held = [];
 
             const settings = {
                 rootId: "\(model.rootID)",
@@ -1436,6 +1497,7 @@ public extension SiteNotifier {
                     closeText: "\(copy.closeText)",
                     closeLabel: "\(copy.closeLabel)",
                     historyToggleLabel: "\(copy.historyToggleLabel)",
+                    regionLabel: "\(copy.regionLabel)",
                     reportText: "\(copy.reportText)",
                     reportHint: "\(copy.reportHint)",
                     reportIntro: "\(copy.reportIntro)",
@@ -1536,8 +1598,11 @@ public extension SiteNotifier {
                 }
 
                 node.className = settings.classes.region;
+                node.setAttribute("role", "region");
+                node.setAttribute("aria-label", settings.copy.regionLabel);
                 node.setAttribute("aria-live", "polite");
                 node.setAttribute("aria-atomic", "false");
+                node.setAttribute("popover", "manual");
                 node.setAttribute(settings.data.host, "");
 
                 document.body.append(node);
@@ -2057,7 +2122,15 @@ public extension SiteNotifier {
                     icon.textContent = notificationSymbol(notice.type);
                 }
 
-                node.setAttribute("role", notice.type === "error" ? "alert" : "status");
+                // "loading" is process, not a result: shown, not announced
+                // (it has no focusable content: loading is never dismissable)
+                if (notice.type === "loading") {
+                    node.removeAttribute("role");
+                    node.setAttribute("aria-hidden", "true");
+                } else {
+                    node.removeAttribute("aria-hidden");
+                    node.setAttribute("role", notice.type === "error" ? "alert" : "status");
+                }
 
                 setText(title, notice.title);
                 setText(message, notice.message);
@@ -2283,37 +2356,43 @@ public extension SiteNotifier {
             }
 
             function setHistoryOpen(open) {
-                historyIsOpen = open;
+                const dialog = historyBackdrop();
 
-                const backdrop = historyBackdrop();
-                const toggle = historyToggle();
-
-                if (toggle) {
-                    toggle.setAttribute("aria-expanded", String(open));
-                }
-
-                if (!backdrop) {
+                if (!dialog) {
+                    historyIsOpen = open;
                     return;
                 }
 
                 window.clearTimeout(historyAnimationTimer);
 
                 if (open) {
-                    backdrop.hidden = false;
+                    if (historyIsOpen) return;
+                    historyIsOpen = true;
                     renderHistory();
 
+                    if (typeof dialog.showModal === "function") {
+                        if (!dialog.open) dialog.showModal();
+                    } else {
+                        dialog.setAttribute("open", "");
+                    }
+
                     window.requestAnimationFrame(function () {
-                        backdrop.classList.add(settings.classes.open);
+                        dialog.classList.add(settings.classes.open);
                     });
 
                     return;
                 }
 
-                backdrop.classList.remove(settings.classes.open);
+                historyIsOpen = false;
+                dialog.classList.remove(settings.classes.open);
 
+                // fade out, then close (focus returns to the toggle)
                 historyAnimationTimer = window.setTimeout(function () {
-                    if (!historyIsOpen) {
-                        backdrop.hidden = true;
+                    if (historyIsOpen) return;
+                    if (typeof dialog.close === "function") {
+                        if (dialog.open) dialog.close();
+                    } else {
+                        dialog.removeAttribute("open");
                     }
                 }, 340);
             }
@@ -2365,10 +2444,18 @@ public extension SiteNotifier {
                 }
 
                 if (backdrop && panel) {
+                    // the dialog fills the viewport: a click beside the panel closes it
                     backdrop.addEventListener("click", function (event) {
                         if (event.target === backdrop) {
                             closeHistory();
                         }
+                    });
+
+                    // Esc or light dismiss closed it natively
+                    backdrop.addEventListener("close", function () {
+                        historyIsOpen = false;
+                        backdrop.classList.remove(settings.classes.open);
+                        flushHeld();
                     });
                 }
 
@@ -2395,13 +2482,33 @@ public extension SiteNotifier {
                     }
                 }
 
-                document.addEventListener("keydown", function (event) {
-                    if (event.key === "Escape" && historyIsOpen) {
-                        closeHistory();
-                    }
-                });
-
                 renderHistory();
+            }
+
+            /// The open modal dialog, if any (`:modal`; null where unsupported).
+            function openModal() {
+                try {
+                    return document.querySelector("dialog:modal");
+                } catch (_) {
+                    return null;
+                }
+            }
+
+            function flushHeld() {
+                if (openModal()) return;
+                held.splice(0, held.length).forEach(function (notice) {
+                    show(notice);
+                });
+            }
+
+            /// Puts the region on top of the top layer (a modal opened since
+            /// it was shown would otherwise cover it).
+            function raise(node) {
+                if (typeof node.showPopover !== "function") return;
+                try {
+                    if (node.matches(":popover-open")) node.hidePopover();
+                    node.showPopover();
+                } catch (_) {}
             }
 
             function show(options = {}) {
@@ -2417,6 +2524,14 @@ public extension SiteNotifier {
                     return update(notice.id, notice);
                 }
 
+                // no toast behind an open modal: hold it until the modal closes
+                const modal = openModal();
+                if (modal) {
+                    held.push(notice);
+                    modal.addEventListener("close", flushHeld, { once: true });
+                    return notice.id;
+                }
+
                 upsertRecord(notice, "active");
                 persistHistory();
 
@@ -2429,7 +2544,9 @@ public extension SiteNotifier {
 
                 notices.set(notice.id, record);
                 render(record);
-                root().append(node);
+                const region = root();
+                raise(region);
+                region.append(node);
                 scheduleNotificationStackHeightUpdate();
 
                 window.requestAnimationFrame(function () {

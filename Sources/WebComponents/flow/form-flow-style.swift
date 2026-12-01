@@ -216,6 +216,34 @@ public extension FormFlow {
                     )
         )
 
+        // the link's data loading: a labelled progress bar
+        rules.append(
+            CSS.rule(
+                        ".\(block)__loading",
+                        CSS.decl("display", "grid"),
+                        CSS.decl("gap", .raw(token(.space(.xs)))),
+                        CSS.decl("margin", .raw("\(token(.space(.l))) 0")),
+                        CSS.decl("color", .raw(token(.color(.text_muted))))
+                    )
+        )
+
+        rules.append(
+            CSS.rule(
+                        ".\(block)__progress",
+                        CSS.decl("inline-size", "100%"),
+                        CSS.decl("accent-color", .raw(token(.color(.accent))))
+                    )
+        )
+
+        // the link could not be read
+        rules.append(
+            CSS.rule(
+                        ".\(block)__failed",
+                        CSS.decl("margin", .raw("\(token(.space(.l))) 0")),
+                        CSS.decl("color", .raw(token(.color(.danger))))
+                    )
+        )
+
         return CSSStyleSheet(rules: rules)
     }
 }
