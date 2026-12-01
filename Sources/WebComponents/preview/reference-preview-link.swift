@@ -316,7 +316,8 @@ public struct ReferencePreviewLink: ReusableComponent, Sendable {
 
                     CSS.decl("transform", "translateX(-50%) translateY(8px) scale(.985)"),
                     CSS.decl("transform-origin", "center bottom"),
-                    CSS.decl("transition", "opacity .18s ease .24s, transform .18s ease .24s, visibility 0s linear .42s")
+                    // At rest the card has no transition: a card styled late, restored, or re-themed hides instantly.
+                    CSS.decl("transition", "none")
                 ),
 
                 CSS.rule(
@@ -346,6 +347,11 @@ public struct ReferencePreviewLink: ReusableComponent, Sendable {
                     CSS.decl("pointer-events", "auto"),
                     CSS.decl("transform", "translateX(-50%) translateY(0) scale(1)"),
                     CSS.decl("transition", "opacity .12s ease, transform .12s ease, visibility 0s linear 0s")
+                ),
+
+                CSS.rule(
+                    ".\(ClassName.root)[data-preview-state=\"closing\"] .\(ClassName.card)",
+                    CSS.decl("transition", "opacity .18s ease .24s, transform .18s ease .24s, visibility 0s linear .42s")
                 ),
 
                 CSS.rule(

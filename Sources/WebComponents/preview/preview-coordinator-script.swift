@@ -52,11 +52,45 @@ public struct PreviewCoordinatorScript: ReusableComponent {
         let activeAdapter = null;
         let closeTimer = null;
         let openFrame = null;
-        let pointerOpeningEnabled = false;
+        // Pointer opening waits for real pointer movement: a pointer resting on a link
+        // while the page loads (or is restored) gets a mouseover without the user doing anything.
+        const pointerMoveThreshold = 2;
 
-        window.setTimeout(() => {
-            pointerOpeningEnabled = true;
-        }, 180);
+        let pointerOpeningEnabled = false;
+        let pointerOrigin = null;
+
+        function resetPointerGate() {
+            pointerOpeningEnabled = false;
+            pointerOrigin = null;
+        }
+
+        document.addEventListener(
+            'pointermove',
+            event => {
+                if (pointerOpeningEnabled) return;
+                if (event.pointerType === 'touch') return;
+
+                if (!pointerOrigin) {
+                    pointerOrigin = {
+                        x: event.screenX,
+                        y: event.screenY
+                    };
+
+                    return;
+                }
+
+                const distance = Math.abs(event.screenX - pointerOrigin.x)
+                    + Math.abs(event.screenY - pointerOrigin.y);
+
+                if (distance >= pointerMoveThreshold) {
+                    pointerOpeningEnabled = true;
+                }
+            },
+            {
+                capture: true,
+                passive: true
+            }
+        );
 
         function normalizedPath(path) {
             const next = String(path || '/').replace(/\/+$/, '');
@@ -563,6 +597,36 @@ public struct PreviewCoordinatorScript: ReusableComponent {
         }
 
         window.addEventListener('popstate', () => init());
+
+        // Never let an open card survive a navigation: the back/forward cache and the
+        // browser's navigation snapshot would otherwise show it on return.
+        function resetAll() {
+            cancelClose();
+            cancelOpenFrame();
+
+            activeRoot = null;
+            activeAdapter = null;
+
+            document.querySelectorAll(rootSelector).forEach(root => {
+                root.removeAttribute('data-wc-preview-open');
+                root.removeAttribute('data-preview-state');
+                root.removeAttribute('data-preview-close-reason');
+                setExpanded(root, false);
+            });
+        }
+
+        window.addEventListener('pagehide', () => {
+            resetAll();
+            resetPointerGate();
+        });
+
+        window.addEventListener('pageshow', event => {
+            if (!event.persisted) return;
+
+            resetAll();
+            resetPointerGate();
+            init();
+        });
 
         const api = {
             initialized: true,
