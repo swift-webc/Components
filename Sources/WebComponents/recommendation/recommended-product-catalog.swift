@@ -358,40 +358,56 @@ public struct RecommendedProductCatalog:
         }
     }
 
-    private func navigationNode() -> any HTMLNode {
-        HTML.nav(
-            [
-                "class": "\(Self.block)__nav",
-                "aria-label": "Categorieën materieel"
-            ]
-        ) {
-            for category in categories
-            where !category.products.isEmpty
-            {
-                HTML.a(
-                    "#\(category.id)",
-                    [
-                        "class": "\(Self.block)__nav-link",
-                        "aria-controls": category.id,
-                        "onclick": """
-                        (() => {
-                            const category = document.getElementById('\(category.id)');
-                            if (category?.tagName === 'DETAILS') {
-                                category.open = true;
-                            }
-                        })();
-                        """
-                    ]
-                ) {
-                    HTML.text(category.title)
+    /// The category links and one delegated handler that opens a linked
+    /// `<details>` category (no inline `onclick`, so a CSP can stay strict).
+    private func navigationNode() -> HTMLFragment {
+        HTML.fragment {
+            HTML.nav(
+                [
+                    "class": "\(Self.block)__nav",
+                    "aria-label": "Categorieën materieel"
+                ]
+            ) {
+                for category in categories
+                where !category.products.isEmpty
+                {
+                    HTML.a(
+                        "#\(category.id)",
+                        [
+                            "class": "\(Self.block)__nav-link",
+                            "aria-controls": category.id,
+                            "data-catalog-nav": ""
+                        ]
+                    ) {
+                        HTML.text(category.title)
 
-                    HTML.span {
-                        HTML.text(
-                            "\(category.products.count)"
-                        )
+                        HTML.span {
+                            HTML.text(
+                                "\(category.products.count)"
+                            )
+                        }
                     }
                 }
             }
+
+            HTML.scriptInline(
+                """
+                (() => {
+                    const nav = document.currentScript?.previousElementSibling;
+                    if (!nav || nav.dataset.catalogNavReady === 'true') {
+                        return;
+                    }
+                    nav.dataset.catalogNavReady = 'true';
+                    nav.addEventListener('click', event => {
+                        const link = event.target.closest('[data-catalog-nav]');
+                        const category = link && document.getElementById(link.getAttribute('aria-controls'));
+                        if (category?.tagName === 'DETAILS') {
+                            category.open = true;
+                        }
+                    });
+                })();
+                """
+            )
         }
     }
 

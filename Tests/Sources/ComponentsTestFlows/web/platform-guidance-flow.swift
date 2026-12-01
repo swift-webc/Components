@@ -202,6 +202,18 @@ enum PlatformGuidanceFlowSuite: TestFlowRegistry {
             try Expect.true(!html.contains("hidden"), "index.no-hidden-panels")
             try Expect.true(index.scripts.isEmpty && !html.contains("<script"), "index.no-script")
 
+            // inside a section with its own heading and link
+            let embedded = DocsPreview.Index(
+                site: site,
+                destinationOrigin: "https://docs.example.org/",
+                labels: .dutch,
+                action: [],
+                showsHeading: false
+            ).nodes.body.snippet()
+            try Expect.true(!embedded.contains("<h2") && !embedded.contains("<section"), "index.embedded-no-heading")
+            try Expect.true(!embedded.contains("Open de kennisbank"), "index.embedded-no-action")
+            try Expect.true(embedded.contains("href=\"https://docs.example.org/tool/overview/\""), "index.embedded-links")
+
             return []
         },
     ]

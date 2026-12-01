@@ -60,6 +60,7 @@ public struct DocsPreviewIndex:
         lead: String? = nil,
         headingLevel: Int = 2,
         action: HTMLFragment? = nil,
+        showsHeading: Bool = true,
         openLinksInNewTab: Bool = false,
         includeStyles: Bool = true
     ) {
@@ -70,9 +71,14 @@ public struct DocsPreviewIndex:
         self.lead = lead
         self.headingLevel = min(max(headingLevel, 1), 5)
         self.action = action
+        self.showsHeading = showsHeading
         self.openLinksInNewTab = openLinksInNewTab
         self.includeStyles = includeStyles
     }
+
+    /// Whether the index writes its own heading; off when it sits in a
+    /// section that has one (then the section names it).
+    public let showsHeading: Bool
 
     public var nodes: ReusableComponentNodes {
         guard !site.projects.isEmpty else {
@@ -89,9 +95,15 @@ public struct DocsPreviewIndex:
         let block = Self.block
         let titleID = "\(id)-title"
 
-        return HTML.section(["id": id, "class": block, "aria-labelledby": titleID]) {
-            HTML.el("h\(headingLevel)", ["id": titleID, "class": "\(block)__title"]) {
-                HTML.text(labels.heading)
+        let attributes: HTMLAttribute = showsHeading
+            ? ["id": id, "class": block, "aria-labelledby": titleID]
+            : ["id": id, "class": block]
+
+        return HTML.el(showsHeading ? "section" : "div", attributes) {
+            if showsHeading {
+                HTML.el("h\(headingLevel)", ["id": titleID, "class": "\(block)__title"]) {
+                    HTML.text(labels.heading)
+                }
             }
 
             if let lead, !lead.isEmpty {
@@ -106,12 +118,15 @@ public struct DocsPreviewIndex:
                 }
             }
 
-            HTML.p(["class": "\(block)__action"]) {
-                if let action {
-                    action
-                } else {
-                    HTML.a(destinationHref(site.homeHref), link("\(block)__open")) {
-                        HTML.text(labels.openDocs)
+            // an empty action leaves the link to the surrounding section
+            if action?.isEmpty != true {
+                HTML.p(["class": "\(block)__action"]) {
+                    if let action {
+                        action
+                    } else {
+                        HTML.a(destinationHref(site.homeHref), link("\(block)__open")) {
+                            HTML.text(labels.openDocs)
+                        }
                     }
                 }
             }
