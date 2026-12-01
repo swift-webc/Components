@@ -4,9 +4,10 @@ import HTML
 
 /// A form from field declarations: inputs, long text, selects, choices,
 /// checkboxes, chips and ranges, grouped in titled groups and columns,
-/// with fields revealed by another field's value. Inside a `FormFlow` the
-/// form gates the submit (`data-wc-gate`) and its fields feed the body;
-/// anywhere else it renders as a plain form.
+/// with fields revealed by another field's value. Inside a `FormFlow`
+/// (which is the `<form>`) it renders as a group: it gates the submit
+/// (`data-wc-gate`) and its fields feed `.form`. Outside one, set
+/// `standalone` to render it as its own `<form>`.
 public struct FormFields:
     ReusableComponent,
     Sendable
@@ -79,16 +80,20 @@ public struct FormFields:
     public let gate: Bool
     /// Draw the form as a card itself (off when its groups are the cards).
     public let card: Bool
+    /// Render as its own `<form>` instead of a group inside a `FormFlow`.
+    public let standalone: Bool
 
     public init(
         id: String,
         gate: Bool = true,
         card: Bool = true,
+        standalone: Bool = false,
         items: [Item]
     ) {
         self.id = id
         self.gate = gate
         self.card = card
+        self.standalone = standalone
         self.items = items
     }
 
@@ -102,9 +107,15 @@ public struct FormFields:
             "class": card ? "\(Self.block) \(Self.block)--card" : Self.block,
         ]
         if gate { attributes.merge(["data-wc-gate": ""]) }
-        attributes.merge(.bool("novalidate", true))
 
-        return HTML.form(attributes) {
+        if standalone {
+            return HTML.form(attributes) {
+                Self.render(items, form: id)
+            }
+        }
+
+        attributes.merge(["data-wc-fields": ""])
+        return HTML.div(attributes) {
             Self.render(items, form: id)
         }
     }

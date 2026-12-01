@@ -240,7 +240,7 @@ public extension DocsSite {
             let chrome = chrome
             let navigation = contextNavigation(context)
 
-            return DocsCategoryPage(
+            let page = DocsCategoryPage(
                 knowledgeBase: project.knowledgeBase,
                 category: category,
                 categoryNavCategories: categories,
@@ -252,12 +252,20 @@ public extension DocsSite {
                     chrome.header(context) + navigation
                 }
             ).nodes
+
+            return .init(
+                head: DocsThemeScript.head + page.head,
+                body: page.body,
+                stylesheets: page.stylesheets,
+                scripts: page.scripts
+            )
         }
 
         // MARK: - Shell
 
         /// `content` inside the app's shell, with `modifiers` on the block
-        /// (`<block> <block>--<modifier>…`).
+        /// (`<block> <block>--<modifier>…`). Its head carries the theme's
+        /// early part (`DocsThemeScript.head`) and the parts' heads.
         public func shell(
             _ modifiers: [String],
             context: DocsNavigationContext,
@@ -291,8 +299,9 @@ public extension DocsSite {
                 ? ["class": classes, "data-docs-with-footer": ""]
                 : ["class": classes]
 
-            return .body(
-                [HTML.div(attributes) { body }],
+            return .init(
+                head: DocsThemeScript.head + drawer.head + content.head + footer.head,
+                body: [HTML.div(attributes) { body }],
                 stylesheets: drawer.stylesheets + content.stylesheets + footer.stylesheets,
                 scripts: drawer.scripts + content.scripts + footer.scripts
             )

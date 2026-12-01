@@ -196,9 +196,11 @@ public struct CaptchaRuntimeScript: ReusableComponent, Sendable {
                 markInteraction();
             });
 
-            document.addEventListener('scroll', () => {
-                metrics.scrollEvents++;
-                markInteraction();
+            // the depth reads layout, so at most once per frame
+            let scrollFrame = 0;
+
+            function measureScrollDepth() {
+                scrollFrame = 0;
 
                 const doc = document.documentElement;
                 const scrolled = (doc.scrollTop || document.body.scrollTop) + doc.clientHeight;
@@ -207,6 +209,15 @@ public struct CaptchaRuntimeScript: ReusableComponent, Sendable {
 
                 if (pct > metrics.maxScrollDepthPct) {
                     metrics.maxScrollDepthPct = pct;
+                }
+            }
+
+            document.addEventListener('scroll', () => {
+                metrics.scrollEvents++;
+                markInteraction();
+
+                if (!scrollFrame) {
+                    scrollFrame = window.requestAnimationFrame(measureScrollDepth);
                 }
             }, { passive: true });
 

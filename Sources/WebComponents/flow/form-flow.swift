@@ -10,6 +10,9 @@ import Primitives
 /// binds by data attributes (`field`, `show`, `submitButton`, `error`,
 /// `success`, gates, conditions, range outputs), so no page script.
 ///
+/// The root is a `<form>`, so put no other form inside it (`FormFields`
+/// renders as a group for this reason).
+///
 /// States, on the root's `data-state`: `loading`, `ready`, `sending`,
 /// `sent`, `failed` (the link could not be read).
 public struct FormFlow:
@@ -89,7 +92,11 @@ public struct FormFlow:
         }
     }
 
-    /// The sealed link: decrypt its token before the form is ready.
+    /// The sealed link: decrypt its token before the form is ready. The
+    /// runtime takes the token out of the address bar once read
+    /// (`history.replaceState`, other parameters and the hash stay) and
+    /// keeps it in `sessionStorage` under the flow's id, so a reload in the
+    /// same tab still works; the URL's value wins when both are present.
     public struct Link:
         Sendable
     {
@@ -166,6 +173,18 @@ public struct FormFlow:
         public var reportIntro: String
         public var reportDetails: String
         public var reportPage: String
+        /// Under a required field left empty.
+        public var invalidRequired: String
+        /// Under a required choice (radio buttons, a select) with nothing chosen.
+        public var invalidChoice: String
+        /// Under a checkbox that must be checked.
+        public var invalidConsent: String
+        /// Under an email field whose value is not an address.
+        public var invalidEmail: String
+        /// Under any other field whose value does not fit.
+        public var invalidValue: String
+        /// Under a component (such as a calendar) that is not complete.
+        public var invalidComponent: String
 
         public init(
             missingToken: String,
@@ -179,7 +198,13 @@ public struct FormFlow:
             captchaMissing: String,
             reportIntro: String,
             reportDetails: String,
-            reportPage: String
+            reportPage: String,
+            invalidRequired: String,
+            invalidChoice: String,
+            invalidConsent: String,
+            invalidEmail: String,
+            invalidValue: String,
+            invalidComponent: String
         ) {
             self.missingToken = missingToken
             self.loadFailedTitle = loadFailedTitle
@@ -193,6 +218,12 @@ public struct FormFlow:
             self.reportIntro = reportIntro
             self.reportDetails = reportDetails
             self.reportPage = reportPage
+            self.invalidRequired = invalidRequired
+            self.invalidChoice = invalidChoice
+            self.invalidConsent = invalidConsent
+            self.invalidEmail = invalidEmail
+            self.invalidValue = invalidValue
+            self.invalidComponent = invalidComponent
         }
 
         public static let english = Self(
@@ -207,7 +238,13 @@ public struct FormFlow:
             captchaMissing: "The page's protection could not be loaded; try again in a moment.",
             reportIntro: "Hi, I ran into the following problem.",
             reportDetails: "(Technical details):",
-            reportPage: "Page:"
+            reportPage: "Page:",
+            invalidRequired: "Fill in this field.",
+            invalidChoice: "Choose one of the options.",
+            invalidConsent: "Check this box to continue.",
+            invalidEmail: "Enter a valid email address.",
+            invalidValue: "Check what you entered here.",
+            invalidComponent: "Make your choice here first."
         )
 
         public static let dutch = Self(
@@ -222,7 +259,13 @@ public struct FormFlow:
             captchaMissing: "De beveiliging van de pagina kon niet worden geladen; probeer het zo opnieuw.",
             reportIntro: "Hi, ik ervaarde het volgende probleem.",
             reportDetails: "(Technische details):",
-            reportPage: "Pagina:"
+            reportPage: "Pagina:",
+            invalidRequired: "Vul dit veld in.",
+            invalidChoice: "Kies een van de opties.",
+            invalidConsent: "Vink dit aan om verder te gaan.",
+            invalidEmail: "Vul een geldig e-mailadres in.",
+            invalidValue: "Controleer wat je hier hebt ingevuld.",
+            invalidComponent: "Maak hier eerst je keuze."
         )
     }
 
@@ -308,13 +351,18 @@ public struct FormFlow:
     public var nodes: ReusableComponentNodes {
         .body(
             [
-                HTML.div(
-                    [
-                        "id": model.id,
-                        "class": Self.block,
-                        "data-wc-flow": "",
-                        "data-state": State.loading.rawValue,
-                    ]
+                // The flow is the form, so its fields and submit button sit
+                // in one `<form>`; the runtime validates (`novalidate`).
+                HTML.form(
+                    HTML.attrs(
+                        [
+                            "id": model.id,
+                            "class": Self.block,
+                            "data-wc-flow": "",
+                            "data-state": State.loading.rawValue,
+                        ],
+                        .bool("novalidate", true)
+                    )
                 ) {
                     HTML.el("script", ["type": "application/json", "data-wc-flow-config": ""]) {
                         HTMLRaw(Self.configJSON(model))
@@ -374,19 +422,21 @@ public struct FormFlow:
         return HTML.div(attributes) { content() }
     }
 
-    /// The submit button: enabled when the flow is ready and every gate
-    /// (`data-wc-gate` checkbox or form) holds.
+    /// The submit button. It stays enabled and is disabled only while
+    /// sending; a submit with a gate (`data-wc-gate` checkbox, fields or
+    /// component) that does not hold marks the invalid fields
+    /// (`aria-invalid`, a message linked by `aria-describedby`) and focuses
+    /// the first instead of sending.
     public static func submitButton(
         _ label: String,
         id: String? = nil
     ) -> any HTMLNode {
         var attributes: HTMLAttribute = [
             "class": "\(block)__submit",
-            "type": "button",
+            "type": "submit",
             "data-wc-submit": "",
         ]
         if let id { attributes.merge(["id": id]) }
-        attributes.merge(.bool("disabled", true))
         return HTML.button(attributes) { HTML.text(label) }
     }
 
@@ -451,6 +501,12 @@ public struct FormFlow:
                 "reportIntro": .string(model.copy.reportIntro),
                 "reportDetails": .string(model.copy.reportDetails),
                 "reportPage": .string(model.copy.reportPage),
+                "invalidRequired": .string(model.copy.invalidRequired),
+                "invalidChoice": .string(model.copy.invalidChoice),
+                "invalidConsent": .string(model.copy.invalidConsent),
+                "invalidEmail": .string(model.copy.invalidEmail),
+                "invalidValue": .string(model.copy.invalidValue),
+                "invalidComponent": .string(model.copy.invalidComponent),
             ]),
             "statics": .object(model.statics),
         ]

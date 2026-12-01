@@ -575,7 +575,9 @@ public struct DocsReleaseNotesPage: ReusableComponent, Sendable {
                 HTML.div(
                     [
                         "class": "\(Self.block)__diff",
-                        "role": "list"
+                        "role": "list",
+                        "aria-label": title,
+                        "tabindex": "0"
                     ]
                 ) {
                     for line in layout.lines {

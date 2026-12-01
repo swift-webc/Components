@@ -61,17 +61,51 @@ public struct DocsBrandBadge: SelectableComponent, Sendable {
                             alt: "",
                             [
                                 "class": "\(Self.block)__probe",
-                                "aria-hidden": "true",
-                                "onload": "this.parentElement.classList.add('wc-docs-brand-badge--image-loaded')",
-                                "onerror": "this.parentElement.classList.remove('wc-docs-brand-badge--image-loaded')"
+                                "aria-hidden": "true"
                             ]
                         )
+
+                        // right after the probe, so it sees it however the
+                        // page ships its other scripts; no inline handlers
+                        HTML.el("script") {
+                            HTMLRaw(Self.probeSource)
+                        }
                     }
                 }
             ],
             stylesheets: includeStyles ? [Self.stylesheet()] : []
         )
     }
+
+    /// Shows the mark once its image loads (the probe), keeping the text
+    /// fallback when it fails. Runs once per page; later badges are picked
+    /// up when the document is parsed.
+    static let probeSource = #"""
+    (() => {
+        if (window.wcDocsBrandBadge) return;
+        window.wcDocsBrandBadge = true;
+
+        const loaded = 'wc-docs-brand-badge--image-loaded';
+
+        function watch(probe) {
+            if (probe.dataset.watched) return;
+            probe.dataset.watched = '';
+
+            const update = () => {
+                probe.parentElement?.classList.toggle(loaded, probe.complete && probe.naturalWidth > 0);
+            };
+            probe.addEventListener('load', update);
+            probe.addEventListener('error', update);
+            if (probe.complete) update();
+        }
+
+        const scan = () => document.querySelectorAll('.wc-docs-brand-badge__probe').forEach(watch);
+        scan();
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', scan, { once: true });
+        }
+    })();
+    """#
 
     public static func stylesheet() -> CSSStyleSheet {
         CSSStyleSheet(

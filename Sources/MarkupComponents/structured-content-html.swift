@@ -32,7 +32,8 @@ public struct StructuredContentHTML:
 
         case .code(let language, let source):
             let attrs: HTMLAttribute = language.map { ["class": "language-" + $0] } ?? [:]
-            return [element("pre", [element("code", attrs: attrs, [HTMLText(source)])])]
+            // a code block scrolls sideways, so it takes keyboard focus
+            return [element("pre", attrs: ["tabindex": "0"], [element("code", attrs: attrs, [HTMLText(source)])])]
 
         case .quote(let inner, let attribution):
             let quote = element("blockquote", nodes(inner))

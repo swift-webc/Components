@@ -130,12 +130,15 @@ public struct ConsentChecklist:
             for item in items {
                 HTML.label(["class": "\(block)__item"]) {
                     HTML.input(
-                        [
-                            "type": "checkbox",
-                            "id": item.id,
-                            "class": "\(block)__box",
-                            "data-wc-gate": "",
-                        ]
+                        HTML.attrs(
+                            [
+                                "type": "checkbox",
+                                "id": item.id,
+                                "class": "\(block)__box",
+                                "data-wc-gate": "",
+                            ],
+                            .bool("required", true)
+                        )
                     )
                     HTML.span(["class": "\(block)__text"]) {
                         item.content

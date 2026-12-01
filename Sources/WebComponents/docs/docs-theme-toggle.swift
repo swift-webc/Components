@@ -67,6 +67,17 @@ public struct DocsThemeToggle: SelectableComponent {
     public static func stylesheet() -> CSSStyleSheet {
         CSSStyleSheet(
             rules: [
+                // native controls and scrollbars follow the page's theme
+                CSS.rule(
+                    ":root",
+                    CSS.decl("color-scheme", "light")
+                ),
+
+                CSS.rule(
+                    ":root.dark-mode",
+                    CSS.decl("color-scheme", "dark")
+                ),
+
                 CSS.rule(
                     ".\(block)",
                     CSS.decl("appearance", "none"),
@@ -100,16 +111,34 @@ public struct DocsThemeToggle: SelectableComponent {
     }
 }
 
+/// The theme toggle's behaviour. The stored choice (`theme` in
+/// localStorage) wins; without one the page follows the OS
+/// (`prefers-color-scheme`), also when that changes. `head` holds what must
+/// run before the page paints: the `color-scheme` meta and a tiny
+/// synchronous script that sets `dark-mode` on `<html>`.
 public struct DocsThemeScript: ReusableComponent {
     public init() {}
 
     public var nodes: ReusableComponentNodes {
         .init(
+            head: Self.head,
             scripts: [
                 JSSource(Self.source).as_inline_script()
             ]
         )
     }
+
+    /// For the document's `<head>`, before the stylesheets.
+    public static var head: HTMLFragment {
+        [
+            HTML.meta(["name": "color-scheme", "content": "light dark"]),
+            HTML.el("script") {
+                HTMLRaw(headSource)
+            },
+        ]
+    }
+
+    static let headSource = #"(()=>{let t=null;try{t=localStorage.getItem('theme')}catch(_){}if(t!=='dark'&&t!=='light')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.classList.toggle('dark-mode',t==='dark')})();"#
 
     private static let source = #"""
     (() => {
@@ -149,11 +178,25 @@ public struct DocsThemeScript: ReusableComponent {
             });
         }
 
-        function apply(theme) {
+        const systemDark = window.matchMedia('(prefers-color-scheme: dark)');
+
+        function stored() {
+            try {
+                const value = localStorage.getItem(storageKey);
+                return value === 'dark' || value === 'light' ? value : null;
+            } catch (_) {
+                return null;
+            }
+        }
+
+        /// Shows `theme`; `persist` stores it as the visitor's choice.
+        function apply(theme, persist = true) {
             const isDark = theme === 'dark';
 
             document.documentElement.classList.toggle('dark-mode', isDark);
-            localStorage.setItem(storageKey, isDark ? 'dark' : 'light');
+            if (persist) {
+                try { localStorage.setItem(storageKey, isDark ? 'dark' : 'light'); } catch (_) {}
+            }
             setButtonLabels(isDark);
         }
 
@@ -166,13 +209,11 @@ public struct DocsThemeScript: ReusableComponent {
         }
 
         function init() {
-            const saved = localStorage.getItem(storageKey);
+            apply(stored() || (systemDark.matches ? 'dark' : 'light'), false);
 
-            if (saved === 'dark') {
-                apply('dark');
-            } else {
-                apply('light');
-            }
+            systemDark.addEventListener?.('change', (event) => {
+                if (!stored()) apply(event.matches ? 'dark' : 'light', false);
+            });
 
             document.addEventListener('click', (event) => {
                 const button = event.target.closest?.('#dark-mode-toggle, [data-docs-theme-toggle]');

@@ -18,7 +18,6 @@ extension StandardNavigationMenu {
                     "type": "button",
                     "class": "nested-navigation-menu__trigger",
                     "data-nested-navigation-menu": "trigger",
-                    "aria-haspopup": "true",
                     "aria-expanded": "false",
                     "aria-controls": "nested-navigation-menu-panel"
                 ]
@@ -45,7 +44,8 @@ extension StandardNavigationMenu {
 
     public func desktopRenderNodes(
         _ nodes: [NavigationNode],
-        level: Int
+        level: Int,
+        position: [Int] = []
     ) -> any HTMLNode {
         HTML.el(
             "ul",
@@ -53,16 +53,18 @@ extension StandardNavigationMenu {
                 "class": "nested-navigation-menu__list nested-navigation-menu__list--level-\(level)"
             ]
         ) {
-            for node in nodes {
-                desktopRenderNode(node, level: level)
+            for (index, node) in nodes.enumerated() {
+                desktopRenderNode(node, level: level, position: position + [index])
             }
         }
     }
 
     public func desktopRenderNode(
         _ node: NavigationNode,
-        level: Int
+        level: Int,
+        position: [Int] = []
     ) -> any HTMLNode {
+        let group = groupID("nested-navigation-menu", position)
         let baseClass = "nested-navigation-menu__item nested-navigation-menu__item--level-\(level)"
         let classValue = node.hasChildren
             ? baseClass + " nested-navigation-menu__item--has-children"
@@ -76,10 +78,13 @@ extension StandardNavigationMenu {
                 if let path = node.path {
                     HTML.a(
                         path,
-                        [
-                            "class": "nested-navigation-menu__link",
-                            "data-nested-navigation-menu": "link"
-                        ]
+                        linkAttributes(
+                            [
+                                "class": "nested-navigation-menu__link",
+                                "data-nested-navigation-menu": "link"
+                            ],
+                            path: path
+                        )
                     ) {
                         HTML.text(node.label)
                     }
@@ -95,10 +100,12 @@ extension StandardNavigationMenu {
                             "type": "button",
                             "class": "nested-navigation-menu__toggle",
                             "data-nested-navigation-menu": "toggle",
-                            "aria-expanded": "false"
+                            "aria-expanded": "false",
+                            "aria-controls": group,
+                            "aria-label": toggleLabel(node)
                         ]
                     ) {
-                        HTML.span(["class": "nested-navigation-menu__toggle-icon"]) {
+                        HTML.span(["class": "nested-navigation-menu__toggle-icon", "aria-hidden": "true"]) {
                             HTML.text("▸")
                         }
                     }
@@ -108,11 +115,12 @@ extension StandardNavigationMenu {
             if node.hasChildren {
                 HTML.div(
                     [
+                        "id": group,
                         "class": "nested-navigation-menu__children",
                         "data-nested-navigation-menu": "group"
                     ]
                 ) {
-                    desktopRenderNodes(node.children, level: level + 1)
+                    desktopRenderNodes(node.children, level: level + 1, position: position)
                 }
             }
         }
@@ -126,7 +134,8 @@ extension StandardNavigationMenu {
 
     public func mobileRenderNodes(
         _ nodes: [NavigationNode],
-        level: Int
+        level: Int,
+        position: [Int] = []
     ) -> any HTMLNode {
         HTML.el(
             "ul",
@@ -134,16 +143,18 @@ extension StandardNavigationMenu {
                 "class": "nested-navigation-menu-mobile nested-navigation-menu-mobile__list nested-navigation-menu-mobile__list--level-\(level)"
             ]
         ) {
-            for node in nodes {
-                mobileRenderNode(node, level: level)
+            for (index, node) in nodes.enumerated() {
+                mobileRenderNode(node, level: level, position: position + [index])
             }
         }
     }
 
     public func mobileRenderNode(
         _ node: NavigationNode,
-        level: Int
+        level: Int,
+        position: [Int] = []
     ) -> any HTMLNode {
+        let group = groupID("nested-navigation-menu-mobile", position)
         let baseClass = "nested-navigation-menu-mobile__item nested-navigation-menu-mobile__item--level-\(level)"
 
         return HTML.el(
@@ -156,7 +167,10 @@ extension StandardNavigationMenu {
                     // keep .mobile-nav-items so old JS continues to close overlay
                     HTML.a(
                         path,
-                        ["class": "mobile-nav-items nested-navigation-menu-mobile__link"]
+                        linkAttributes(
+                            ["class": "mobile-nav-items nested-navigation-menu-mobile__link"],
+                            path: path
+                        )
                     ) {
                         HTML.text(node.label)
                     }
@@ -174,10 +188,12 @@ extension StandardNavigationMenu {
                             "type": "button",
                             "class": "nested-navigation-menu-mobile__toggle",
                             "data-nested-navigation-menu-mobile": "toggle",
-                            "aria-expanded": "false"
+                            "aria-expanded": "false",
+                            "aria-controls": group,
+                            "aria-label": toggleLabel(node)
                         ]
                     ) {
-                        HTML.span(["class": "nested-navigation-menu-mobile__toggle-icon"]) {
+                        HTML.span(["class": "nested-navigation-menu-mobile__toggle-icon", "aria-hidden": "true"]) {
                             HTML.text("▸")
                         }
                     }
@@ -187,11 +203,12 @@ extension StandardNavigationMenu {
             if node.hasChildren {
                 HTML.div(
                     [
+                        "id": group,
                         "class": "nested-navigation-menu-mobile__children",
                         "data-nested-navigation-menu-mobile": "group"
                     ]
                 ) {
-                    mobileRenderNodes(node.children, level: level + 1)
+                    mobileRenderNodes(node.children, level: level + 1, position: position)
                 }
             }
         }

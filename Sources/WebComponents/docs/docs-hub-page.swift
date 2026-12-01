@@ -58,7 +58,7 @@ public struct DocsHubPage: SelectableComponent {
                         }
 
                         if let searchPlaceholder {
-                            HTML.div(["class": "docs-hub-search \(Self.block)__search"]) {
+                            HTML.el("search", ["class": "docs-hub-search \(Self.block)__search"]) {
                                 HTML.input([
                                     "type": "search",
                                     "placeholder": searchPlaceholder,

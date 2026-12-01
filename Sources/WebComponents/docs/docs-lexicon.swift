@@ -10,6 +10,8 @@ public struct DocsLexicon: Sendable {
     public let projects: String
 
     public let docsContextAriaLabel: String
+    /// The mobile navigation drawer's close button.
+    public let closeNavigationLabel: String
     public let categoryNavAriaLabel: String
     public let tocTitle: String
     public let contentKicker: String
@@ -45,6 +47,7 @@ public struct DocsLexicon: Sendable {
         projectHome: String,
         projects: String,
         docsContextAriaLabel: String,
+        closeNavigationLabel: String = "Close navigation",
         categoryNavAriaLabel: String,
         tocTitle: String,
         contentKicker: String,
@@ -75,6 +78,7 @@ public struct DocsLexicon: Sendable {
         self.projectHome = projectHome
         self.projects = projects
         self.docsContextAriaLabel = docsContextAriaLabel
+        self.closeNavigationLabel = closeNavigationLabel
         self.categoryNavAriaLabel = categoryNavAriaLabel
         self.tocTitle = tocTitle
         self.contentKicker = contentKicker
@@ -157,6 +161,7 @@ public struct DocsLexicon: Sendable {
         projectHome: "Project home",
         projects: "Projects",
         docsContextAriaLabel: "Docs context",
+        closeNavigationLabel: "Close navigation",
         categoryNavAriaLabel: "Knowledge base sections",
         tocTitle: "Contents",
         contentKicker: "Knowledge base",
@@ -189,6 +194,7 @@ public struct DocsLexicon: Sendable {
         projectHome: "Projectoverzicht",
         projects: "Onderdelen",
         docsContextAriaLabel: "Documentatiecontext",
+        closeNavigationLabel: "Sluit navigatie",
         categoryNavAriaLabel: "Kennisbankonderdelen",
         tocTitle: "Inhoud",
         contentKicker: "Kennisbank",

@@ -141,7 +141,8 @@ public struct ExampleCodeBlock:
                         }
                     }
 
-                    HTML.pre(.class(s.pre)) {
+                    // scrolls sideways, so it takes keyboard focus
+                    HTML.pre(HTML.attrs(.class(s.pre), ["tabindex": "0"])) {
                         HTML.code(codeAttrs) {
                             HTML.text(model.code)
                         }

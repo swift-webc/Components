@@ -110,7 +110,14 @@ public struct DocsMobileTOCMenuScript: ReusableComponent {
             return target.dataset.docsMobileMenuMobileDefaultOpen === 'true';
         }
 
+        function isDialog(target) {
+            return typeof HTMLDialogElement !== 'undefined' && target instanceof HTMLDialogElement;
+        }
+
         function preferredMobileOpen(target) {
+            // a modal drawer never reopens by itself on load
+            if (isDialog(target)) return false;
+
             const stored = readStoredState(target);
 
             if (stored !== null) {
@@ -125,9 +132,16 @@ public struct DocsMobileTOCMenuScript: ReusableComponent {
 
             const open = Boolean(isOpen);
 
+            if (isDialog(target)) {
+                // the dialog's own state; its `close` event syncs the rest
+                if (open && !target.open) target.showModal();
+                if (!open && target.open) target.close();
+            } else {
+                target.setAttribute('aria-hidden', open ? 'false' : 'true');
+            }
+
             target.classList.toggle('open', open);
             target.classList.toggle('is-open', open);
-            target.setAttribute('aria-hidden', open ? 'false' : 'true');
 
             const button = buttonForTarget(target);
 
@@ -196,8 +210,35 @@ public struct DocsMobileTOCMenuScript: ReusableComponent {
 
             setOpen(
                 target,
-                !target.classList.contains('open')
+                isDialog(target) ? !target.open : !target.classList.contains('open')
             );
+        }
+
+        /// Esc, a click outside or the close button close a dialog drawer;
+        /// its button then shows closed and takes the focus back.
+        function bindDialogs() {
+            for (const target of targets()) {
+                if (!isDialog(target) || target.dataset.docsMobileMenuBound) continue;
+                target.dataset.docsMobileMenuBound = '';
+
+                target.addEventListener('close', () => {
+                    setOpen(target, false);
+                    const button = buttonForTarget(target);
+                    if (button && !button.hidden) button.focus();
+                });
+
+                target.addEventListener('click', (event) => {
+                    if (event.target.closest?.('[data-docs-mobile-menu-close]')) {
+                        target.close();
+                        return;
+                    }
+                    if (event.target !== target) return;
+                    const box = target.getBoundingClientRect();
+                    const outside = event.clientX < box.left || event.clientX > box.right
+                        || event.clientY < box.top || event.clientY > box.bottom;
+                    if (outside) target.close();
+                });
+            }
         }
 
         function bind() {
@@ -229,6 +270,7 @@ public struct DocsMobileTOCMenuScript: ReusableComponent {
 
         function init() {
             bind();
+            bindDialogs();
             sync();
         }
 

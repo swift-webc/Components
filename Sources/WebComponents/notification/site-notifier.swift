@@ -186,6 +186,8 @@ public struct SiteNotifier: SelectableComponent, Sendable {
         public let closeText: String
         public let closeLabel: String
         public let historyCloseLabel: String
+        /// The history toggle's name; `{count}` is the number of notifications.
+        public let historyToggleLabel: String
 
         public let reportText: String
         public let reportHint: String
@@ -217,6 +219,7 @@ public struct SiteNotifier: SelectableComponent, Sendable {
             closeText: String = "Close",
             closeLabel: String = "Close notification",
             historyCloseLabel: String = "Close notifications",
+            historyToggleLabel: String = "Notifications ({count})",
             reportText: String = "Report issue",
             reportHint: String = "Reporting this helps us solve it.",
             historyReportCopy: String = "If you experience problems on the website, report your notification history so we can resolve it as quickly as possible.",
@@ -245,6 +248,7 @@ public struct SiteNotifier: SelectableComponent, Sendable {
             self.closeText = closeText
             self.closeLabel = closeLabel
             self.historyCloseLabel = historyCloseLabel
+            self.historyToggleLabel = historyToggleLabel
             self.reportText = reportText
             self.reportHint = reportHint
             self.historyReportCopy = historyReportCopy
@@ -275,6 +279,7 @@ public struct SiteNotifier: SelectableComponent, Sendable {
             closeText: "Sluit",
             closeLabel: "Sluit melding",
             historyCloseLabel: "Sluit meldingen",
+            historyToggleLabel: "Meldingen ({count})",
             reportText: "Probleem melden",
             reportHint: "Door dit te melden help je ons het op te lossen.",
             historyReportCopy: "Als je problemen ervaart op de website, rapporteer dan jouw melding-geschiedenis. Daarmee kunnen wij het zo snel mogelijk oplossen.",
@@ -388,10 +393,12 @@ public struct SiteNotifier: SelectableComponent, Sendable {
                         "type": "button",
                         "aria-expanded": "false",
                         "aria-controls": model.historyPanelID,
+                        "aria-label": model.copy.historyToggleLabel.replacingOccurrences(of: "{count}", with: "0"),
                         "data-notifier-history-toggle": ""
                     ]) {
                         HTML.span([
                             "class": s.historyToggleCount.rawValue,
+                            "aria-hidden": "true",
                             "data-notifier-history-count": ""
                         ]) {
                             HTML.text("0")
@@ -1428,6 +1435,7 @@ public extension SiteNotifier {
                     },
                     closeText: "\(copy.closeText)",
                     closeLabel: "\(copy.closeLabel)",
+                    historyToggleLabel: "\(copy.historyToggleLabel)",
                     reportText: "\(copy.reportText)",
                     reportHint: "\(copy.reportHint)",
                     reportIntro: "\(copy.reportIntro)",
@@ -2240,6 +2248,11 @@ public extension SiteNotifier {
                 countNodes.forEach(function (node) {
                     node.textContent = String(records.length);
                 });
+
+                const toggle = historyToggle();
+                if (toggle) {
+                    toggle.setAttribute("aria-label", settings.copy.historyToggleLabel.replace("{count}", String(records.length)));
+                }
 
                 if (json) {
                     json.textContent = historyJSON();

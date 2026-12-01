@@ -131,7 +131,7 @@ public extension FormFlow {
                 // without a link the data is the mock's (a specimen page), or empty
                 if (!link) return this.mock ? this.mock.data || {} : {};
 
-                this.token = new URLSearchParams(window.location.search).get(link.parameter || "data");
+                this.token = this.readToken(link.parameter || "data");
 
                 if (this.mock) {
                     await sleep(this.mock.delayMS || 0);
@@ -141,6 +141,22 @@ public extension FormFlow {
 
                 const json = await this.post(link.url, { [link.tokenField || "encrypted"]: this.token });
                 return get(json, link.dataPath || "data");
+            }
+
+            /// The link's token: from the URL, which then loses it (kept in
+            /// sessionStorage for a reload in this tab), else from storage.
+            readToken(parameter) {
+                const key = `wc-form-flow:${this.root.id || "flow"}:token`;
+                const url = new URL(window.location.href);
+                const token = url.searchParams.get(parameter);
+
+                if (token) {
+                    try { window.sessionStorage.setItem(key, token); } catch (_) {}
+                    url.searchParams.delete(parameter);
+                    try { window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash); } catch (_) {}
+                    return token;
+                }
+                try { return window.sessionStorage.getItem(key); } catch (_) { return null; }
             }
 
             render() {
@@ -165,24 +181,163 @@ public extension FormFlow {
             }
 
             changed() {
-                this.updateGate();
+                this.revalidate();
             }
 
-            gatesHold() {
-                return Array.from(this.root.querySelectorAll("[data-wc-gate]")).every((gate) => {
-                    if (gate.hasAttribute("data-wc-component")) {
-                        const entry = Array.from(this.components.values()).find((item) => item.element === gate);
-                        return !!(entry && typeof entry.component.valid === "function" && entry.component.valid());
-                    }
-                    if (gate instanceof HTMLFormElement) return gate.checkValidity();
-                    if (gate.type === "checkbox" || gate.type === "radio") return gate.checked;
-                    return typeof gate.checkValidity === "function" ? gate.checkValidity() : true;
+            /// The fields a gate covers: a gated checkbox itself, or the
+            /// visible fields inside a gated group; components check
+            /// themselves.
+            gatedFields() {
+                const fields = [];
+                this.root.querySelectorAll("[data-wc-gate]").forEach((gate) => {
+                    if (gate.hasAttribute("data-wc-component")) return;
+                    const list = gate.matches("input, select, textarea") ? [gate] : Array.from(gate.querySelectorAll("input, select, textarea"));
+                    list.forEach((field) => {
+                        if (!field.willValidate || field.closest("[hidden]") || field.closest("[data-wc-component]")) return;
+                        if (!fields.includes(field)) fields.push(field);
+                    });
+                });
+                return fields;
+            }
+
+            gatedComponents() {
+                return Array.from(this.root.querySelectorAll("[data-wc-gate][data-wc-component]"));
+            }
+
+            fieldValid(field) {
+                if (field.hasAttribute("data-wc-gate") && (field.type === "checkbox" || field.type === "radio")) return field.checked;
+                return field.checkValidity();
+            }
+
+            componentValid(element) {
+                const entry = Array.from(this.components.values()).find((item) => item.element === element);
+                return !!(entry && typeof entry.component.valid === "function" && entry.component.valid());
+            }
+
+            /// The button stays enabled; only a submit in flight disables it.
+            updateGate() {
+                const sending = this.root.dataset.state === "sending";
+                this.submitButtons.forEach((button) => { button.disabled = sending; });
+            }
+
+            messageFor(field) {
+                const copy = this.copy;
+                if (field.type === "checkbox") return copy.invalidConsent || "";
+                if (field.type === "radio" || field.tagName === "SELECT") return copy.invalidChoice || "";
+                if (field.validity && field.validity.valueMissing) return copy.invalidRequired || "";
+                if (field.type === "email") return copy.invalidEmail || "";
+                return copy.invalidValue || "";
+            }
+
+            /// Shows `text` under `anchor` in a message `targets` describe by.
+            markInvalid(targets, anchor, key, text) {
+                const id = `${key}-error`;
+                let message = document.getElementById(id);
+                if (!message) {
+                    message = document.createElement("p");
+                    message.id = id;
+                    message.className = "wc-form-flow__invalid";
+                    anchor.insertAdjacentElement("afterend", message);
+                }
+                message.textContent = text;
+
+                targets.forEach((target) => {
+                    // a component is no form control: it gets a data mark, not aria-invalid
+                    target.setAttribute(target.hasAttribute("data-wc-component") ? "data-wc-invalid" : "aria-invalid", "true");
+                    const ids = (target.getAttribute("aria-describedby") || "").split(/\s+/).filter(Boolean);
+                    if (!ids.includes(id)) target.setAttribute("aria-describedby", ids.concat(id).join(" "));
                 });
             }
 
-            updateGate() {
-                const open = this.root.dataset.state === "ready" && this.gatesHold();
-                this.submitButtons.forEach((button) => { button.disabled = !open; });
+            clearInvalid(targets, key) {
+                const id = `${key}-error`;
+                const message = document.getElementById(id);
+                if (message) message.remove();
+
+                targets.forEach((target) => {
+                    target.removeAttribute("aria-invalid");
+                    target.removeAttribute("data-wc-invalid");
+                    const ids = (target.getAttribute("aria-describedby") || "").split(/\s+/).filter((part) => part && part !== id);
+                    if (ids.length) target.setAttribute("aria-describedby", ids.join(" "));
+                    else target.removeAttribute("aria-describedby");
+                });
+            }
+
+            /// A field's group (a radio group shares one message), the
+            /// element its message follows, and the message's key.
+            fieldParts(field) {
+                const prefix = this.root.id || "wc-form-flow";
+                if (field.type === "radio") {
+                    const group = this.fields(field.name);
+                    return { targets: group, anchor: field.closest("fieldset") || group[group.length - 1], key: `${prefix}-${field.name}` };
+                }
+                return { targets: [field], anchor: field.closest("label") || field, key: field.id || `${prefix}-${field.name}` };
+            }
+
+            componentParts(element) {
+                const prefix = this.root.id || "wc-form-flow";
+                const name = element.getAttribute("data-wc-name") || element.getAttribute("data-wc-component");
+                return { targets: [element], anchor: element, key: `${prefix}-${name}` };
+            }
+
+            /// Marks every invalid field and component, focuses the first,
+            /// and says whether the flow can be sent.
+            validate() {
+                const invalid = [];
+                const seen = new Set();
+
+                this.gatedFields().forEach((field) => {
+                    const parts = this.fieldParts(field);
+                    if (seen.has(parts.key)) return;
+                    seen.add(parts.key);
+                    const valid = field.type === "radio" ? parts.targets.some((radio) => radio.checked) || !parts.targets.some((radio) => radio.required) : this.fieldValid(field);
+                    if (valid) {
+                        this.clearInvalid(parts.targets, parts.key);
+                    } else {
+                        this.markInvalid(parts.targets, parts.anchor, parts.key, this.messageFor(field));
+                        invalid.push(field);
+                    }
+                });
+
+                this.gatedComponents().forEach((element) => {
+                    const parts = this.componentParts(element);
+                    if (this.componentValid(element)) {
+                        this.clearInvalid(parts.targets, parts.key);
+                    } else {
+                        this.markInvalid(parts.targets, element.lastElementChild || element, parts.key, this.copy.invalidComponent || "");
+                        invalid.push(element);
+                    }
+                });
+
+                if (!invalid.length) return true;
+
+                invalid.sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
+                const first = invalid[0];
+                const target = first.matches("input, select, textarea")
+                    ? first
+                    : Array.from(first.querySelectorAll("button, input, select, textarea, [tabindex]"))
+                        .find((element) => !element.disabled && !element.closest("[hidden]") && element.getAttribute("tabindex") !== "-1");
+                if (target && typeof target.focus === "function") target.focus();
+                return false;
+            }
+
+            /// Clears the marks of fields and components that became valid.
+            revalidate() {
+                const seen = new Set();
+                this.root.querySelectorAll("[aria-invalid='true'], [data-wc-invalid]").forEach((target) => {
+                    if (target.hasAttribute("data-wc-component")) {
+                        if (this.componentValid(target)) {
+                            const parts = this.componentParts(target);
+                            this.clearInvalid(parts.targets, parts.key);
+                        }
+                        return;
+                    }
+                    const parts = this.fieldParts(target);
+                    if (seen.has(parts.key)) return;
+                    seen.add(parts.key);
+                    const valid = target.type === "radio" ? parts.targets.some((radio) => radio.checked) : this.fieldValid(target);
+                    if (valid) this.clearInvalid(parts.targets, parts.key);
+                });
             }
 
             updateConditions() {
@@ -224,17 +379,20 @@ public extension FormFlow {
                     }
                     this.updateConditions();
                     this.updateOutputs();
-                    this.updateGate();
+                    this.revalidate();
                 };
 
                 this.root.addEventListener("change", changed);
                 this.root.addEventListener("input", changed);
+                // the root is the form and the buttons are `type="submit"`
                 this.root.addEventListener("submit", (event) => {
                     event.preventDefault();
                     this.submit();
                 });
+                // a button outside any form (a root that is not one) submits by click
                 this.submitButtons.forEach((button) => {
                     button.addEventListener("click", (event) => {
+                        if (button.form) return;
                         event.preventDefault();
                         this.submit();
                     });
@@ -292,9 +450,14 @@ public extension FormFlow {
                 if (source === "$session") return this.session();
                 if (source === "$captcha") return this.captcha();
                 if (source === "$form") {
-                    const form = this.root.querySelector("form");
+                    // the `FormFields` group's fields, as a form submit would send them
+                    const scope = this.root.querySelector("[data-wc-fields]") || this.root;
                     const fields = {};
-                    if (form) new FormData(form).forEach((value, key) => { fields[key] = value; });
+                    scope.querySelectorAll("input[name], select[name], textarea[name]").forEach((field) => {
+                        if (field.disabled || ["submit", "button", "reset", "file"].includes(field.type)) return;
+                        if ((field.type === "checkbox" || field.type === "radio") && !field.checked) return;
+                        fields[field.name] = field.value;
+                    });
                     return fields;
                 }
                 if (source.startsWith("$field.")) {
@@ -347,7 +510,7 @@ public extension FormFlow {
             }
 
             async submit() {
-                if (this.root.dataset.state !== "ready" || !this.gatesHold()) return;
+                if (this.root.dataset.state !== "ready" || !this.validate()) return;
 
                 const error = this.root.querySelector("[data-wc-error]");
                 const success = this.root.querySelector("[data-wc-success]");

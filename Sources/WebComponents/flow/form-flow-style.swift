@@ -182,6 +182,31 @@ public extension FormFlow {
                     )
         )
 
+        // a field's message after a submit with invalid fields
+        rules.append(
+            CSS.rule(
+                        ".\(block)__invalid",
+                        CSS.decl("margin", .raw("\(token(.space(.xs))) 0 \(token(.space(.s)))")),
+                        CSS.decl("color", .raw(token(.color(.danger)))),
+                        CSS.decl("font-size", .raw(token(.size(.s))))
+                    )
+        )
+
+        rules.append(
+            CSS.rule(
+                        ".\(block) [aria-invalid=\"true\"]:is(input:not([type=checkbox], [type=radio]), select, textarea)",
+                        CSS.decl("border-color", .raw(token(.color(.danger))))
+                    )
+        )
+
+        rules.append(
+            CSS.rule(
+                        ".\(block) [aria-invalid=\"true\"]:is([type=checkbox], [type=radio])",
+                        CSS.decl("outline", .raw("2px solid \(token(.color(.danger)))")),
+                        CSS.decl("outline-offset", "2px")
+                    )
+        )
+
         rules.append(
             CSS.rule(
                         ".\(block)__sent",

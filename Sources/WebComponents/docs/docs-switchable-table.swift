@@ -201,6 +201,10 @@ public struct DocsSwitchableTable: SelectableComponent {
                         ]
                     ) {
                         HTML.table(["class": "\(Self.block)__table"]) {
+                            HTML.el("caption", ["class": "\(Self.block)__caption"]) {
+                                HTML.text(caption)
+                            }
+
                             HTML.thead {
                                 HTML.tr {
                                     for column in columns {
@@ -252,6 +256,14 @@ public struct DocsSwitchableTable: SelectableComponent {
             stylesheets: includeStyles ? [Self.stylesheet()] : [],
             scripts: includeScript ? DocsSwitchableTableScript().nodes.scripts : []
         )
+    }
+
+    /// The table's name for assistive technology, visually hidden (the
+    /// title shows above it): the title, else the note, else the columns.
+    var caption: String {
+        if let title, !title.isEmpty { return title }
+        if let note, !note.isEmpty { return note }
+        return columns.map(\.title).joined(separator: ", ")
     }
 
     private func toggleButton(
@@ -323,6 +335,19 @@ public struct DocsSwitchableTable: SelectableComponent {
                     CSS.decl("--switch-table-muted", "color-mix(in srgb, var(--text-color) 62%, transparent)"),
                     CSS.decl("margin", "22px 0 34px"),
                     CSS.decl("color", "var(--text-color)")
+                ),
+
+                CSS.rule(
+                    ".\(block)__caption",
+                    CSS.decl("position", "absolute"),
+                    CSS.decl("width", "1px"),
+                    CSS.decl("height", "1px"),
+                    CSS.decl("margin", "-1px"),
+                    CSS.decl("padding", "0"),
+                    CSS.decl("overflow", "hidden"),
+                    CSS.decl("clip-path", "inset(50%)"),
+                    CSS.decl("white-space", "nowrap"),
+                    CSS.decl("border", "0")
                 ),
 
                 CSS.rule(
