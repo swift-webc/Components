@@ -301,6 +301,11 @@ enum GuidePassDocsFlowSuite: TestFlowRegistry {
             try Expect.true(css.contains("overscroll-behavior:contain"), "catalog.overscroll")
             try Expect.true(css.contains("min-width:24px") && css.contains("height:24px"), "catalog.dot-target")
 
+            try Expect.true(html.contains("data-image-gallery=\"true\"") && html.contains("data-image-gallery-dot=\"1\""), "catalog.gallery")
+            let script = [ImageGallery.script()].snippet()
+            try Expect.true(script.contains("'data-image-gallery-slide'") && script.contains("window.__wcImageGallery"), "gallery.build")
+            try Expect.true(script.contains("wc-image-gallery__viewport"), "gallery.build-classes")
+
             return []
         },
     ]

@@ -47,7 +47,7 @@ public struct RecommendedProductDetail:
                 includeStyles
                     ? [
                         Self.stylesheet(),
-                        RecommendedProductGallery
+                        ImageGallery
                             .stylesheet()
                     ]
                     : []
@@ -141,13 +141,15 @@ public struct RecommendedProductDetail:
             ]
         ) {
             if !product.images.isEmpty {
-                RecommendedProductGallery(
+                ImageGallery(
                     id:
                         "\(product.id)-\(context.rawValue)-gallery",
                     label:
                         "Productafbeeldingen van \(product.name)",
                     images:
-                        product.images,
+                        product.images.map {
+                            .init(src: $0.url.absoluteString, alt: $0.alt)
+                        },
                     imageClass:
                         "\(Self.block)__image"
                 )

@@ -2,31 +2,59 @@ import Constructors
 import CSS
 import HTML
 
-struct RecommendedProductGallery:
+/// Swipeable images with dots: a scroll-snapping viewport, arrow keys when it
+/// has focus. `node()` renders it; pages that fill it in the browser include
+/// `script()` and `stylesheet()` and call `window.__wcImageGallery.build`.
+public struct ImageGallery:
     Sendable
 {
-    static let block =
-        "wc-product-gallery"
+    public static let block =
+        "wc-image-gallery"
+
+    public struct Image: Sendable {
+        public let src: String
+        public let alt: String
+
+        public init(
+            src: String,
+            alt: String
+        ) {
+            self.src = src
+            self.alt = alt
+        }
+    }
 
     let id: String
     let label: String
-    let images: [RecommendedProduct.Image]
+    let images: [Image]
     let imageClass: String
+
+    public init(
+        id: String,
+        label: String,
+        images: [Image],
+        imageClass: String = ""
+    ) {
+        self.id = id
+        self.label = label
+        self.images = images
+        self.imageClass = imageClass
+    }
 
     private var hasMultipleImages: Bool {
         images.count > 1
     }
 
-    func node() -> any HTMLNode {
+    public func node() -> any HTMLNode {
         HTML.div(
             [
                 "id": id,
                 "class": Self.block,
-                "data-product-gallery":
+                "data-image-gallery":
                     hasMultipleImages
                         ? "true"
                         : "false",
-                "data-product-gallery-index":
+                "data-image-gallery-index":
                     "0",
                 "aria-label":
                     label,
@@ -38,7 +66,7 @@ struct RecommendedProductGallery:
                 [
                     "class":
                         "\(Self.block)__viewport",
-                    "data-product-gallery-viewport":
+                    "data-image-gallery-viewport":
                         "true",
                     "tabindex":
                         hasMultipleImages
@@ -56,7 +84,7 @@ struct RecommendedProductGallery:
                                 "\(id)-slide-\(index)",
                             "class":
                                 "\(Self.block)__slide",
-                            "data-product-gallery-slide":
+                            "data-image-gallery-slide":
                                 "\(index)",
                             "role":
                                 "group",
@@ -68,9 +96,7 @@ struct RecommendedProductGallery:
                     ) {
                         HTML.img(
                             src:
-                                image
-                                    .url
-                                    .absoluteString,
+                                image.src,
                             alt:
                                 image.alt,
                             [
@@ -94,7 +120,7 @@ struct RecommendedProductGallery:
                         "class":
                             "\(Self.block)__dots",
                         "aria-label":
-                            "Productafbeeldingen"
+                            label
                     ]
                 ) {
                     for index in images.indices {
@@ -104,7 +130,7 @@ struct RecommendedProductGallery:
                                     "button",
                                 "class":
                                     "\(Self.block)__dot",
-                                "data-product-gallery-dot":
+                                "data-image-gallery-dot":
                                     "\(index)",
                                 "aria-controls":
                                     "\(id)-slide-\(index)",
@@ -121,28 +147,31 @@ struct RecommendedProductGallery:
             }
 
             if hasMultipleImages {
-                scriptNode()
+                Self.script()
             }
         }
     }
 
-    private func scriptNode() -> any HTMLNode {
+    /// The behaviour, once per page however often it is included. Starts
+    /// every gallery in the page; `window.__wcImageGallery.build({ id, label,
+    /// images: [{ src, alt }], imageClass })` returns a started one.
+    public static func script() -> any HTMLNode {
         HTML.scriptInline(
             """
             (() => {
-                if (!window.__wcProductGallery) {
+                if (!window.__wcImageGallery) {
                     const parts = root => ({
                         viewport: root.querySelector(
-                            '[data-product-gallery-viewport]'
+                            '[data-image-gallery-viewport]'
                         ),
                         slides: Array.from(
                             root.querySelectorAll(
-                                '[data-product-gallery-slide]'
+                                '[data-image-gallery-slide]'
                             )
                         ),
                         dots: Array.from(
                             root.querySelectorAll(
-                                '[data-product-gallery-dot]'
+                                '[data-image-gallery-dot]'
                             )
                         )
                     });
@@ -170,7 +199,7 @@ struct RecommendedProductGallery:
                             gallery.slides.length - 1
                         );
 
-                        root.dataset.productGalleryIndex =
+                        root.dataset.imageGalleryIndex =
                             String(index);
 
                         gallery.dots.forEach(
@@ -241,7 +270,7 @@ struct RecommendedProductGallery:
 
                     const initialise = root => {
                         if (
-                            root.dataset.productGalleryReady
+                            root.dataset.imageGalleryReady
                             === 'true'
                         ) {
                             return;
@@ -253,7 +282,7 @@ struct RecommendedProductGallery:
                             return;
                         }
 
-                        root.dataset.productGalleryReady =
+                        root.dataset.imageGalleryReady =
                             'true';
 
                         let animationFrame = 0;
@@ -293,7 +322,7 @@ struct RecommendedProductGallery:
                                 event
                                     .target
                                     .closest(
-                                        '[data-product-gallery-dot]'
+                                        '[data-image-gallery-dot]'
                                     );
 
                             if (!dot) {
@@ -302,7 +331,7 @@ struct RecommendedProductGallery:
 
                             const root =
                                 dot.closest(
-                                    '[data-product-gallery="true"]'
+                                    '[data-image-gallery="true"]'
                                 );
 
                             if (!root) {
@@ -316,7 +345,7 @@ struct RecommendedProductGallery:
                                 root,
                                 Number(
                                     dot.dataset
-                                        .productGalleryDot
+                                        .imageGalleryDot
                                 )
                             );
                         }
@@ -336,7 +365,7 @@ struct RecommendedProductGallery:
                                 event
                                     .target
                                     .closest(
-                                        '[data-product-gallery-viewport]'
+                                        '[data-image-gallery-viewport]'
                                     );
 
                             if (!viewport) {
@@ -345,7 +374,7 @@ struct RecommendedProductGallery:
 
                             const root =
                                 viewport.closest(
-                                    '[data-product-gallery="true"]'
+                                    '[data-image-gallery="true"]'
                                 );
 
                             if (!root) {
@@ -367,18 +396,110 @@ struct RecommendedProductGallery:
                         }
                     );
 
-                    window.__wcProductGallery = {
-                        initialise
+                    const element = (name, attributes, children = []) => {
+                        const node = document.createElement(name);
+
+                        Object.entries(attributes).forEach(
+                            ([key, value]) => node.setAttribute(key, value)
+                        );
+                        node.append(...children);
+
+                        return node;
+                    };
+
+                    // the same markup as `ImageGallery.node()`
+                    const build = ({ id, label, images, imageClass = '' }) => {
+                        const multiple = images.length > 1;
+                        const slides = images.map(
+                            (image, index) => element(
+                                'div',
+                                {
+                                    id: `${id}-slide-${index}`,
+                                    class: '\(block)__slide',
+                                    'data-image-gallery-slide': index,
+                                    role: 'group',
+                                    'aria-roledescription': 'afbeelding',
+                                    'aria-label': `${index + 1} van ${images.length}`
+                                },
+                                [
+                                    element('img', {
+                                        src: image.src,
+                                        alt: image.alt,
+                                        class: `\(block)__image ${imageClass}`,
+                                        loading: 'lazy',
+                                        decoding: 'async',
+                                        draggable: 'false'
+                                    })
+                                ]
+                            )
+                        );
+                        const children = [
+                            element(
+                                'div',
+                                {
+                                    class: '\(block)__viewport',
+                                    'data-image-gallery-viewport': 'true',
+                                    tabindex: multiple ? '0' : '-1'
+                                },
+                                slides
+                            )
+                        ];
+
+                        if (multiple) {
+                            children.push(
+                                element(
+                                    'div',
+                                    {
+                                        class: '\(block)__dots',
+                                        'aria-label': label
+                                    },
+                                    images.map(
+                                        (image, index) => element('button', {
+                                            type: 'button',
+                                            class: '\(block)__dot',
+                                            'data-image-gallery-dot': index,
+                                            'aria-controls': `${id}-slide-${index}`,
+                                            'aria-label': `Toon afbeelding ${index + 1}`,
+                                            'aria-current': index === 0 ? 'true' : 'false'
+                                        })
+                                    )
+                                )
+                            );
+                        }
+
+                        const root = element(
+                            'div',
+                            {
+                                id,
+                                class: '\(block)',
+                                'data-image-gallery': multiple ? 'true' : 'false',
+                                'data-image-gallery-index': '0',
+                                'aria-label': label,
+                                'aria-roledescription': 'carrousel'
+                            },
+                            children
+                        );
+
+                        if (multiple) {
+                            initialise(root);
+                        }
+
+                        return root;
+                    };
+
+                    window.__wcImageGallery = {
+                        initialise,
+                        build
                     };
                 }
 
                 document
                     .querySelectorAll(
-                        '[data-product-gallery="true"]'
+                        '[data-image-gallery="true"]'
                     )
                     .forEach(
                         window
-                            .__wcProductGallery
+                            .__wcImageGallery
                             .initialise
                     );
             })();
@@ -386,7 +507,7 @@ struct RecommendedProductGallery:
         )
     }
 
-    static func stylesheet() -> CSSStyleSheet {
+    public static func stylesheet() -> CSSStyleSheet {
         let root =
             ".\(block)"
 

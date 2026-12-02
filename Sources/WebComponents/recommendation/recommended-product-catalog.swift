@@ -130,7 +130,7 @@ public struct RecommendedProductCatalog:
             )
 
             stylesheets.append(
-                RecommendedProductGallery
+                ImageGallery
                     .stylesheet()
             )
 
@@ -1012,13 +1012,15 @@ public struct RecommendedProductCatalog:
             ]
         ) {
             if !product.images.isEmpty {
-                RecommendedProductGallery(
+                ImageGallery(
                     id:
                         "\(id)-\(product.id)-gallery",
                     label:
                         "Productafbeeldingen van \(product.name)",
                     images:
-                        product.images,
+                        product.images.map {
+                            .init(src: $0.url.absoluteString, alt: $0.alt)
+                        },
                     imageClass:
                         "\(Self.block)__image"
                 )
