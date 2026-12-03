@@ -79,7 +79,7 @@
       "location" : "https://github.com/swift-dsl/DSL.git",
       "state" : {
         "branch" : "master",
-        "revision" : "4d5aee923560685b5650527181182f8d079683b9"
+        "revision" : "2a4812c6c5f5033c7752eb3ee834297f8c7e1ae4"
       }
     },
     {
@@ -322,7 +322,7 @@
       "location" : "https://github.com/swift-lco/Reporting.git",
       "state" : {
         "branch" : "master",
-        "revision" : "073ae9021b5e606684bf35e1bfa1dd2ee393106c"
+        "revision" : "1d3ad3866ed01f8b8a8fd4b26c97172ce91dfa8e"
       }
     },
     {
