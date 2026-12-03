@@ -31,14 +31,14 @@ public struct FootnoteReference: HTMLNode, Sendable {
         indent: Int
     ) -> String {
         HTMLElement(
-            "li",
+            .li,
             attrs: [
                 "id": "footnote-\(number)",
                 "class": "footnote-item"
             ],
             children: [
                 HTMLElement(
-                    "a",
+                    .a,
                     attrs: [
                         "class": "footnote-backlink",
                         "href": "#footnote-ref-\(number)",
@@ -50,7 +50,7 @@ public struct FootnoteReference: HTMLNode, Sendable {
                 ),
                 HTMLText(" "),
                 HTMLElement(
-                    "span",
+                    .span,
                     attrs: [
                         "class": "footnote-text"
                     ],

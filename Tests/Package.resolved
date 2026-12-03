@@ -52,7 +52,7 @@
       "location" : "https://github.com/swift-webc/Constructors.git",
       "state" : {
         "branch" : "master",
-        "revision" : "a2812a84f32a34216baa21f7620616e34a004e50"
+        "revision" : "e8db4c5ed3e4c27ae0137cbdad1de3041111dc59"
       }
     },
     {
@@ -142,7 +142,7 @@
       "location" : "https://github.com/swift-dsl/HTML.git",
       "state" : {
         "branch" : "master",
-        "revision" : "f35bf786221edc7b949b6b7f949ca9c74c7ca4fa"
+        "revision" : "9a5d0d41b5eee98fffcf03134c6aa53f7ad9b91d"
       }
     },
     {
@@ -223,7 +223,7 @@
       "location" : "https://github.com/swift-lco/Milieu.git",
       "state" : {
         "branch" : "master",
-        "revision" : "577ab1caa1513151b6b1d2dcff5fa857533890cd"
+        "revision" : "e2a15e195a9c058804a6a809621b2bf346de5852"
       }
     },
     {

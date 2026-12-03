@@ -99,9 +99,9 @@ public struct DocsPreviewIndex:
             ? ["id": id, "class": block, "aria-labelledby": titleID]
             : ["id": id, "class": block]
 
-        return HTML.el(showsHeading ? "section" : "div", attributes) {
+        return HTML.el(showsHeading ? .section : .div, attributes) {
             if showsHeading {
-                HTML.el("h\(headingLevel)", ["id": titleID, "class": "\(block)__title"]) {
+                HTML.el(.heading(headingLevel), ["id": titleID, "class": "\(block)__title"]) {
                     HTML.text(labels.heading)
                 }
             }
@@ -139,7 +139,7 @@ public struct DocsPreviewIndex:
         let block = Self.block
 
         return HTML.li(["class": "\(block)__project"]) {
-            HTML.el("h\(headingLevel + 1)", ["class": "\(block)__project-title"]) {
+            HTML.el(.heading(headingLevel + 1), ["class": "\(block)__project-title"]) {
                 HTML.a(destinationHref(project.href), link("\(block)__project-link")) {
                     HTML.text(project.label)
                 }

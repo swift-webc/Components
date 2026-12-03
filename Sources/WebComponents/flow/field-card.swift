@@ -71,10 +71,10 @@ public struct FieldCard:
             HTML.dl(["class": "\(block)__rows"]) {
                 for row in rows {
                     HTML.div(["class": "\(block)__row"]) {
-                        HTML.el("dt", ["class": "\(block)__label"]) {
+                        HTML.el(.dt, ["class": "\(block)__label"]) {
                             HTML.text(row.label)
                         }
-                        HTML.el("dd", ["class": "\(block)__value"]) {
+                        HTML.el(.dd, ["class": "\(block)__value"]) {
                             switch row.value {
                             case .field(let path, let format, let template):
                                 FormFlow.field(path, format: format, template: template)

@@ -185,7 +185,7 @@ public struct ArticleAuthorSection: ReusableComponent, Sendable {
         switch disclosure {
         case .none:
             return HTML.el(
-                "section",
+                .section,
                 rootAttributes()
             ) {
                 headingNode()
@@ -194,10 +194,10 @@ public struct ArticleAuthorSection: ReusableComponent, Sendable {
 
         case .collapsed, .expanded:
             return HTML.el(
-                "details",
+                .details,
                 detailsAttributes()
             ) {
-                HTML.el("summary", ["class": ClassName.summary]) {
+                HTML.el(.summary, ["class": ClassName.summary]) {
                     headingNode()
                     HTML.span(
                         [
@@ -348,7 +348,7 @@ public struct ArticleAuthorSection: ReusableComponent, Sendable {
         _ author: Author
     ) -> any HTMLNode {
         HTML.el(
-            "nav",
+            .nav,
             [
                 "class": ClassName.links,
                 "aria-label": "Links van \(author.name)"
@@ -386,13 +386,13 @@ public struct ArticleAuthorSection: ReusableComponent, Sendable {
     private func factsNode(
         _ author: Author
     ) -> any HTMLNode {
-        HTML.el("dl", ["class": ClassName.facts]) {
+        HTML.el(.dl, ["class": ClassName.facts]) {
             for fact in author.facts {
-                HTML.el("dt", ["class": ClassName.factLabel]) {
+                HTML.el(.dt, ["class": ClassName.factLabel]) {
                     HTML.text(fact.label)
                 }
 
-                HTML.el("dd", ["class": ClassName.factValue]) {
+                HTML.el(.dd, ["class": ClassName.factValue]) {
                     HTML.text(fact.value)
                 }
             }

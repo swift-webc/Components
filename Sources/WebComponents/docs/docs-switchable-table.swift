@@ -201,7 +201,7 @@ public struct DocsSwitchableTable: SelectableComponent {
                         ]
                     ) {
                         HTML.table(["class": "\(Self.block)__table"]) {
-                            HTML.el("caption", ["class": "\(Self.block)__caption"]) {
+                            HTML.el(.caption, ["class": "\(Self.block)__caption"]) {
                                 HTML.text(caption)
                             }
 

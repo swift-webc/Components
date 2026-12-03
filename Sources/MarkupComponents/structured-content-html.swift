@@ -28,48 +28,48 @@ public struct StructuredContentHTML:
             return children.flatMap(nodes)
 
         case .paragraph(let inlines):
-            return [element("p", inline(inlines))]
+            return [element(.p, inline(inlines))]
 
         case .code(let language, let source):
             let attrs: HTMLAttribute = language.map { ["class": "language-" + $0] } ?? [:]
             // a code block scrolls sideways, so it takes keyboard focus
-            return [element("pre", attrs: ["tabindex": "0"], [element("code", attrs: attrs, [HTMLText(source)])])]
+            return [element(.pre, attrs: ["tabindex": "0"], [element(.code, attrs: attrs, [HTMLText(source)])])]
 
         case .quote(let inner, let attribution):
-            let quote = element("blockquote", nodes(inner))
+            let quote = element(.blockquote, nodes(inner))
             guard let attribution else { return [quote] }
             return [
                 element(
-                    "figure",
+                    .figure,
                     attrs: ["class": "quote"],
-                    [quote, element("figcaption", [HTMLText("— ")] + inline(attribution))]
+                    [quote, element(.figcaption, [HTMLText("— ")] + inline(attribution))]
                 ),
             ]
 
         case .list(let style, let items):
-            return [element(style == .ordered ? "ol" : "ul", items.map { element("li", nodes($0)) })]
+            return [element(style == .ordered ? .ol : .ul, items.map { element(.li, nodes($0)) })]
 
         case .group(let role, let title, let inner):
             var children: HTMLFragment = []
             if let title {
-                children.append(element("p", attrs: ["class": "group-title"], inline(title)))
+                children.append(element(.p, attrs: ["class": "group-title"], inline(title)))
             }
             children += nodes(inner)
-            let tag = role.map(Self.isAside) == true ? "aside" : "div"
+            let tag: HTMLTag = role.map(Self.isAside) == true ? .aside : .div
             let attrs: HTMLAttribute = role.map { ["data-role": $0.rawValue] } ?? [:]
             return [element(tag, attrs: attrs, children)]
 
         case .table(let header, let rows):
             return [
-                element("table", [
-                    element("thead", [element("tr", header.map { element("th", nodes($0)) })]),
-                    element("tbody", rows.map { row in element("tr", row.map { element("td", nodes($0)) }) }),
+                element(.table, [
+                    element(.thead, [element(.tr, header.map { element(.th, nodes($0)) })]),
+                    element(.tbody, rows.map { row in element(.tr, row.map { element(.td, nodes($0)) }) }),
                 ]),
             ]
 
         case .heading(let level, let anchor, let content):
             let attrs: HTMLAttribute = anchor.map { ["id": $0.rawValue] } ?? [:]
-            return [element("h\(StructuredContentFallback.headingLevel(level))", attrs: attrs, inline(content))]
+            return [element(.heading(StructuredContentFallback.headingLevel(level)), attrs: attrs, inline(content))]
 
         case .image(let source, let alt):
             return [image(source, alt: alt)]
@@ -77,26 +77,26 @@ public struct StructuredContentHTML:
         case .figure(let anchor, let content, let caption):
             var children = nodes(content)
             if let caption {
-                children.append(element("figcaption", inline(caption)))
+                children.append(element(.figcaption, inline(caption)))
             }
             let attrs: HTMLAttribute = anchor.map { ["id": $0.rawValue] } ?? [:]
-            return [element("figure", attrs: attrs, children)]
+            return [element(.figure, attrs: attrs, children)]
 
         case .verse(let lines):
             var children: HTMLFragment = []
             for (index, line) in lines.enumerated() {
-                if index > 0 { children.append(HTMLElement("br")) }
+                if index > 0 { children.append(HTMLElement(.br)) }
                 children += verseLine(line)
             }
-            return [element("p", attrs: ["class": "verse"], children)]
+            return [element(.p, attrs: ["class": "verse"], children)]
 
         case .rule:
-            return [HTMLElement("hr")]
+            return [HTMLElement(.hr)]
 
         case .definitions(let definitions):
             return [
-                element("dl", definitions.flatMap {
-                    [element("dt", inline($0.term)), element("dd", nodes($0.description))]
+                element(.dl, definitions.flatMap {
+                    [element(.dt, inline($0.term)), element(.dd, nodes($0.description))]
                 }),
             ]
 
@@ -105,8 +105,8 @@ public struct StructuredContentHTML:
 
         case .notes(let notes):
             return [
-                element("ul", attrs: ["class": "notes"], notes.map { note in
-                    var children: HTMLFragment = [element("span", attrs: ["class": "note-label"], [HTMLText(note.label)])]
+                element(.ul, attrs: ["class": "notes"], notes.map { note in
+                    var children: HTMLFragment = [element(.span, attrs: ["class": "note-label"], [HTMLText(note.label)])]
                     if case .paragraph(let inlines) = note.content {
                         children += [HTMLText(" ")] + inline(inlines)
                     } else {
@@ -114,12 +114,12 @@ public struct StructuredContentHTML:
                     }
                     if !note.uses.isEmpty {
                         children.append(
-                            element("span", attrs: ["class": "note-uses"], [
+                            element(.span, attrs: ["class": "note-uses"], [
                                 HTMLText(" " + note.uses.map(\.rendered).joined(separator: "; ")),
                             ])
                         )
                     }
-                    return element("li", attrs: ["id": note.anchor.rawValue], children)
+                    return element(.li, attrs: ["id": note.anchor.rawValue], children)
                 }),
             ]
 
@@ -141,15 +141,15 @@ public struct StructuredContentHTML:
         case .text(let text):
             return [HTMLText(text)]
         case .code(let code):
-            return [element("code", [HTMLText(code)])]
+            return [element(.code, [HTMLText(code)])]
         case .emphasis(let inner):
-            return [element("em", inline(inner))]
+            return [element(.em, inline(inner))]
         case .strong(let inner):
-            return [element("strong", inline(inner))]
+            return [element(.strong, inline(inner))]
         case .link(let target, let inner):
             switch capabilities.link(target, content: inner, resolver: resolver) {
             case .hyperlink(let url):
-                return [element("a", attrs: ["href": url], inline(inner))]
+                return [element(.a, attrs: ["href": url], inline(inner))]
             case .textWithURL(let url):
                 return inline(inner) + [HTMLText(" (\(url))")]
             case .text:
@@ -161,8 +161,8 @@ public struct StructuredContentHTML:
             return [HTMLText(" (" + content.plainText + ")")]
         case .noteReference(let number, let anchor):
             return [
-                element("sup", attrs: ["class": "note-ref"], [
-                    element("a", attrs: ["href": "#" + anchor.rawValue], [HTMLText("\(number)")]),
+                element(.sup, attrs: ["class": "note-ref"], [
+                    element(.a, attrs: ["href": "#" + anchor.rawValue], [HTMLText("\(number)")]),
                 ]),
             ]
         }
@@ -174,11 +174,11 @@ public struct StructuredContentHTML:
     ) -> any HTMLNode {
         switch capabilities.image(source, resolver: resolver) {
         case .image(let url):
-            return HTMLElement("img", attrs: ["src": url, "alt": alt])
+            return HTMLElement(.img, attrs: ["src": url, "alt": alt])
         case .link(let url):
-            return element("a", attrs: ["href": url], [HTMLText(alt)])
+            return element(.a, attrs: ["href": url], [HTMLText(alt)])
         case .alt:
-            return element("em", [HTMLText(alt)])
+            return element(.em, [HTMLText(alt)])
         }
     }
 
@@ -198,7 +198,7 @@ public struct StructuredContentHTML:
     }
 
     private func element(
-        _ tag: String,
+        _ tag: HTMLTag,
         attrs: HTMLAttribute = [:],
         _ children: HTMLFragment
     ) -> HTMLElement {

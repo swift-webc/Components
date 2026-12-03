@@ -102,7 +102,7 @@ public struct DocsScopedTOC: SelectableComponent {
         let titleID = "\(drawerID)-title"
 
         return HTML.el(
-            "dialog",
+            .dialog,
             [
                 "id": drawerID,
                 "class": block,
@@ -168,7 +168,7 @@ public struct DocsScopedTOC: SelectableComponent {
         }
 
         return HTML.el(
-            "li",
+            .li,
             attrs
         ) {
             // a group label, not a heading: the TOC comes before the `<h1>`
@@ -184,7 +184,7 @@ public struct DocsScopedTOC: SelectableComponent {
             }
 
             if hasChildren {
-                HTML.el("ul") {
+                HTML.el(.ul) {
                     renderNodes(node.children)
                 }
             }
@@ -206,7 +206,7 @@ public struct DocsScopedTOC: SelectableComponent {
         let expanded = hasChildren && nodeContainsSelected(node)
 
         return HTML.el(
-            "li",
+            .li,
             expanded ? ["class": "expanded"] : [:]
         ) {
             if let path = node.path {
@@ -221,7 +221,7 @@ public struct DocsScopedTOC: SelectableComponent {
             }
 
             if hasChildren {
-                HTML.el("ul", ["class": "submenu"]) {
+                HTML.el(.ul, ["class": "submenu"]) {
                     renderNodes(node.children)
                 }
             }

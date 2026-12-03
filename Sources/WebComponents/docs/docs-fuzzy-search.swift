@@ -27,7 +27,7 @@ public struct DocsFuzzySearchScript: ReusableComponent {
         button: String?,
         lexicon: DocsLexicon
     ) -> any HTMLNode {
-        HTML.el("search", ["class": "\(block) \(className)"]) {
+        HTML.el(.search, ["class": "\(block) \(className)"]) {
             HTML.label(["for": id, "class": "\(block)__label"]) {
                 HTML.text(label)
             }

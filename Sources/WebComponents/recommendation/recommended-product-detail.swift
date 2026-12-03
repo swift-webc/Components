@@ -337,7 +337,7 @@ public struct RecommendedProductDetail:
             }
 
             HTML.el(
-                "dl",
+                .dl,
                 [
                     "class":
                         "\(Self.block)__facts"
@@ -355,7 +355,7 @@ public struct RecommendedProductDetail:
                         ]
                     ) {
                         HTML.el(
-                            "dt"
+                            .dt
                         ) {
                             HTML.text(
                                 fact.label
@@ -363,7 +363,7 @@ public struct RecommendedProductDetail:
                         }
 
                         HTML.el(
-                            "dd"
+                            .dd
                         ) {
                             HTML.text(
                                 fact.value

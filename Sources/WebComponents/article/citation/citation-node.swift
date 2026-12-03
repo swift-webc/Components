@@ -53,13 +53,13 @@ public struct Citation: HTMLNode {
         }
 
         return HTMLElement(
-            "sup",
+            .sup,
             attrs: [
                 "class": "cite"
             ],
             children: [
                 HTMLElement(
-                    "a",
+                    .a,
                     attrs: anchorAttrs,
                     children: []
                 )

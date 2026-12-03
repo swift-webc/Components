@@ -54,7 +54,7 @@ public struct DocsMobileNavigationDrawer: SelectableComponent {
         return .body(
             [
                 HTML.el(
-                    "dialog",
+                    .dialog,
                     [
                         "id": targetID,
                         "class": "docs-mobile-navigation \(Self.block)",

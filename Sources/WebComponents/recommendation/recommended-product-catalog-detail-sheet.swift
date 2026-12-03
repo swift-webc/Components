@@ -23,7 +23,7 @@ extension RecommendedProductCatalog {
                 .detailSheetEnabled
             {
                 HTML.el(
-                    "dialog",
+                    .dialog,
                     [
                         "id":
                             "\(id)-product-dialog",

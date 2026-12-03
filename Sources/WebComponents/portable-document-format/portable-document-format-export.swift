@@ -149,7 +149,7 @@ extension PortableDocumentFormatExport {
             }
 
             HTML.el(
-                "script",
+                .script,
                 [
                     "type":
                         "application/json",

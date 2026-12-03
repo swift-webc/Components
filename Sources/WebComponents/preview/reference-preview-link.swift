@@ -131,7 +131,7 @@ public struct ReferencePreviewLink: ReusableComponent, Sendable {
 
             if let date = reference.dateISO8601, !date.isEmpty {
                 HTML.el(
-                    "time",
+                    .time,
                     [
                         "class": ClassName.metaItem,
                         "datetime": date

@@ -34,7 +34,7 @@
       "location" : "https://github.com/swift-webc/Constructors.git",
       "state" : {
         "branch" : "master",
-        "revision" : "2e25b849b19a32f67dbbc19269dde28f2dede7c3"
+        "revision" : "e8db4c5ed3e4c27ae0137cbdad1de3041111dc59"
       }
     },
     {
@@ -115,7 +115,7 @@
       "location" : "https://github.com/swift-dsl/HTML.git",
       "state" : {
         "branch" : "master",
-        "revision" : "b61e3bfbf68f17370ce556eba8b01b20477c1a85"
+        "revision" : "9a5d0d41b5eee98fffcf03134c6aa53f7ad9b91d"
       }
     },
     {
@@ -133,7 +133,7 @@
       "location" : "https://github.com/swift-lco/IO.git",
       "state" : {
         "branch" : "master",
-        "revision" : "41066378fe9f6a2593e02b6230f2f0c73b98f6a4"
+        "revision" : "78d43c8dde86d841a2caa34d1b3e636e579c28cf"
       }
     },
     {
@@ -178,7 +178,7 @@
       "location" : "https://github.com/swift-lco/Milieu.git",
       "state" : {
         "branch" : "master",
-        "revision" : "577ab1caa1513151b6b1d2dcff5fa857533890cd"
+        "revision" : "e2a15e195a9c058804a6a809621b2bf346de5852"
       }
     },
     {
@@ -259,7 +259,7 @@
       "location" : "https://github.com/swift-lco/References.git",
       "state" : {
         "branch" : "master",
-        "revision" : "48ed36525fdb9ad9a974544286155860dcba8226"
+        "revision" : "3ca4c99d9d3f897a0f17ac23a0984ac032fcb3e5"
       }
     },
     {

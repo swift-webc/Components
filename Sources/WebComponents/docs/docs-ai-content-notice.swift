@@ -127,23 +127,23 @@ public struct DocsAIContentNotice:
 
                 if !details.isEmpty {
                     HTMLElement(
-                        "details",
+                        .details,
                         attrs: [
                             "class": ClassName.details
                         ],
                         children: [
                             HTMLElement(
-                                "summary",
+                                .summary,
                                 children: [
                                     HTMLText(detailsLabel)
                                 ]
                             ),
                             HTMLElement(
-                                "dl",
+                                .dl,
                                 children: details.flatMap { detail -> [any HTMLNode] in
                                     [
-                                        HTMLElement("dt", children: [HTMLText(detail.term)]),
-                                        HTMLElement("dd", children: [HTMLText(detail.description)]),
+                                        HTMLElement(.dt, children: [HTMLText(detail.term)]),
+                                        HTMLElement(.dd, children: [HTMLText(detail.description)]),
                                     ]
                                 }
                             ),

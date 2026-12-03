@@ -328,7 +328,7 @@ public struct AvailabilityCalendar:
                 "data-wc-gate": "",
             ]
         ) {
-            HTML.el("script", ["type": "application/json", "data-wc-component-config": ""]) {
+            HTML.el(.script, ["type": "application/json", "data-wc-component-config": ""]) {
                 HTMLRaw(Self.configJSON(model))
             }
 

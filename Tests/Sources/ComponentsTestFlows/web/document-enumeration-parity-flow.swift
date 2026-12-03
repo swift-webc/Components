@@ -75,7 +75,7 @@ enum DocumentEnumerationParityFlowSuite: TestFlowRegistry {
 
             let html: HTMLFragment = [
                 HTMLElement(
-                    "p",
+                    .p,
                     children: [
                         HTMLText("Cortisol "),
                         Citation(_TestRefs.beyond_cortisol, at: page),
@@ -85,7 +85,7 @@ enum DocumentEnumerationParityFlowSuite: TestFlowRegistry {
                     ]
                 ),
                 HTMLElement(
-                    "p",
+                    .p,
                     children: [
                         HTMLText("Again "),
                         Citation(_TestRefs.beyond_cortisol, at: page),

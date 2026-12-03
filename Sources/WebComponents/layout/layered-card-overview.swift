@@ -176,17 +176,17 @@ public struct LayeredCardOverview: ReusableComponent, Sendable {
 
     private func header_nodes() -> HTMLFragment {
         let header = optional_text_node(
-            tag: "p",
+            tag: .p,
             className: ClassName.eyebrow,
             text: eyebrow
         )
         + optional_text_node(
-            tag: "h2",
+            tag: .h2,
             className: ClassName.title,
             text: title
         )
         + optional_text_node(
-            tag: "p",
+            tag: .p,
             className: ClassName.lead,
             text: lead
         )
@@ -222,12 +222,12 @@ public struct LayeredCardOverview: ReusableComponent, Sendable {
 
                         HTML.div([ "class": ClassName.groupCopy ]) {
                             optional_text_node(
-                                tag: "p",
+                                tag: .p,
                                 className: ClassName.groupEyebrow,
                                 text: group.eyebrow
                             )
                             + [
-                                HTML.el("h3", [ "class": ClassName.groupTitle ]) {
+                                HTML.el(.h3, [ "class": ClassName.groupTitle ]) {
                                     HTML.text(group.title)
                                 },
 
@@ -261,12 +261,12 @@ public struct LayeredCardOverview: ReusableComponent, Sendable {
             [
                 HTML.header([ "class": ClassName.cardHeader ]) {
                     optional_text_node(
-                        tag: "p",
+                        tag: .p,
                         className: ClassName.cardEyebrow,
                         text: card.eyebrow
                     )
                     + [
-                        HTML.el("h4", [ "class": ClassName.cardTitle ]) {
+                        HTML.el(.h4, [ "class": ClassName.cardTitle ]) {
                             HTML.text(card.title)
                         },
 
@@ -372,7 +372,7 @@ public struct LayeredCardOverview: ReusableComponent, Sendable {
     }
 
     private func optional_text_node(
-        tag: String,
+        tag: HTMLTag,
         className: String,
         text: String?
     ) -> HTMLFragment {

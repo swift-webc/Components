@@ -25,18 +25,18 @@ public struct ReferenceReviewNotes: HTMLNode {
         }
 
         return HTMLElement(
-            "details",
+            .details,
             attrs: ["class": "ref-reviews \(Self.block)"],
             children: [
                 HTMLElement(
-                    "summary",
+                    .summary,
                     attrs: ["class": "ref-reviews__summary"],
                     children: [
                         HTMLText("\(title) (\(reviews.count))")
                     ]
                 ),
                 HTMLElement(
-                    "div",
+                    .div,
                     attrs: ["class": "ref-reviews__body"],
                     children: reviews.map { reviewNode($0) }
                 )
@@ -49,7 +49,7 @@ public struct ReferenceReviewNotes: HTMLNode {
     ) -> any HTMLNode {
         var children: [any HTMLNode] = [
             HTMLElement(
-                "div",
+                .div,
                 attrs: ["class": "ref-review__header"],
                 children: reviewHeaderChildren(review)
             )
@@ -58,7 +58,7 @@ public struct ReferenceReviewNotes: HTMLNode {
         if let summary = review.summary, !summary.text.isEmpty {
             children.append(
                 HTMLElement(
-                    "p",
+                    .p,
                     attrs: ["class": "ref-review__summary"],
                     children: [
                         HTMLText(summary.text)
@@ -70,7 +70,7 @@ public struct ReferenceReviewNotes: HTMLNode {
         if !review.entries.isEmpty {
             children.append(
                 HTMLElement(
-                    "ul",
+                    .ul,
                     attrs: ["class": "ref-review__entries"],
                     children: review.entries.map { reviewEntryNode($0) }
                 )
@@ -78,7 +78,7 @@ public struct ReferenceReviewNotes: HTMLNode {
         }
 
         return HTMLElement(
-            "article",
+            .article,
             attrs: [
                 "class": "ref-review",
                 "data-ref-review-id": review.id
@@ -92,7 +92,7 @@ public struct ReferenceReviewNotes: HTMLNode {
     ) -> [any HTMLNode] {
         var children: [any HTMLNode] = [
             HTMLElement(
-                "strong",
+                .strong,
                 attrs: ["class": "ref-review__title"],
                 children: [
                     HTMLText(review.title)
@@ -103,7 +103,7 @@ public struct ReferenceReviewNotes: HTMLNode {
         if let date = review.date?.iso8601String {
             children.append(
                 HTMLElement(
-                    "time",
+                    .time,
                     attrs: [
                         "class": "ref-review__date",
                         "datetime": date
@@ -126,7 +126,7 @@ public struct ReferenceReviewNotes: HTMLNode {
         if let title = entry.title, !title.isEmpty {
             mainChildren.append(
                 HTMLElement(
-                    "strong",
+                    .strong,
                     attrs: ["class": "ref-review__entry-title"],
                     children: [
                         HTMLText(title)
@@ -137,7 +137,7 @@ public struct ReferenceReviewNotes: HTMLNode {
 
         mainChildren.append(
             HTMLElement(
-                "p",
+                .p,
                 attrs: ["class": "ref-review__entry-body"],
                 children: [
                     HTMLText(entry.body.text)
@@ -146,21 +146,21 @@ public struct ReferenceReviewNotes: HTMLNode {
         )
 
         return HTMLElement(
-            "li",
+            .li,
             attrs: [
                 "class": "ref-review__entry",
                 "data-ref-review-kind": entry.kind.rawValue
             ],
             children: [
                 HTMLElement(
-                    "span",
+                    .span,
                     attrs: ["class": "ref-review__entry-kind"],
                     children: [
                         HTMLText(entry.kind.dutch)
                     ]
                 ),
                 HTMLElement(
-                    "div",
+                    .div,
                     attrs: ["class": "ref-review__entry-main"],
                     children: mainChildren
                 )

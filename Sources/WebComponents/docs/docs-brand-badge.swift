@@ -67,7 +67,7 @@ public struct DocsBrandBadge: SelectableComponent, Sendable {
 
                         // right after the probe, so it sees it however the
                         // page ships its other scripts; no inline handlers
-                        HTML.el("script") {
+                        HTML.el(.script) {
                             HTMLRaw(Self.probeSource)
                         }
                     }

@@ -23,7 +23,7 @@ public struct QuizDataScript: ReusableComponent, Sendable {
         .body(
             [
                 HTML.el(
-                    "script",
+                    .script,
                     [
                         "type": "application/json",
                         "data-quiz-data": ""

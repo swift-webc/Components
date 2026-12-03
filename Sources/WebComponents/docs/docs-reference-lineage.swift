@@ -39,7 +39,7 @@ public struct DocsReferenceLineage: ReusableComponent, Sendable {
             return .body(
                 [
                     HTMLElement(
-                        "figure",
+                        .figure,
                         attrs: [
                             "class": Self.block,
                             "id": "lineage-\(lineage.id)",
@@ -47,7 +47,7 @@ public struct DocsReferenceLineage: ReusableComponent, Sendable {
                         children: [
                             caption(),
                             HTMLElement(
-                                "div",
+                                .div,
                                 attrs: ["class": "\(Self.block)__body"],
                                 children: [
                                     graph(layout),
@@ -67,7 +67,7 @@ public struct DocsReferenceLineage: ReusableComponent, Sendable {
     private func caption() -> any HTMLNode {
         var children: [any HTMLNode] = [
             HTMLElement(
-                "span",
+                .span,
                 attrs: ["class": "\(Self.block)__title"],
                 children: [HTML.text(lineage.title)]
             ),
@@ -76,7 +76,7 @@ public struct DocsReferenceLineage: ReusableComponent, Sendable {
         if let summary = lineage.summary {
             children.append(
                 HTMLElement(
-                    "span",
+                    .span,
                     attrs: ["class": "\(Self.block)__summary"],
                     children: [HTML.text(summary)]
                 )
@@ -84,7 +84,7 @@ public struct DocsReferenceLineage: ReusableComponent, Sendable {
         }
 
         return HTMLElement(
-            "figcaption",
+            .figcaption,
             attrs: ["class": "\(Self.block)__caption"],
             children: children
         )
@@ -106,7 +106,7 @@ public struct DocsReferenceLineage: ReusableComponent, Sendable {
             .joined(separator: " ")
 
             return HTMLElement(
-                "path",
+                .path,
                 attrs: [
                     "class": "\(Self.block)__route \(Self.block)__route--\(route.link.kind.rawValue) \(Self.block)__route--\(Self.basisClass(route.link.basis))",
                     "d": d,
@@ -116,7 +116,7 @@ public struct DocsReferenceLineage: ReusableComponent, Sendable {
 
         shapes += layout.rows.enumerated().map { row, entry in
             HTMLElement(
-                "circle",
+                .circle,
                 attrs: [
                     "class": "\(Self.block)__node",
                     "cx": "\(x(entry.lane))",
@@ -127,7 +127,7 @@ public struct DocsReferenceLineage: ReusableComponent, Sendable {
         }
 
         return HTMLElement(
-            "svg",
+            .svg,
             attrs: [
                 "class": "\(Self.block)__graph",
                 "viewBox": "0 0 \(width) \(height)",
@@ -144,7 +144,7 @@ public struct DocsReferenceLineage: ReusableComponent, Sendable {
         _ layout: ReferenceLineageLayout
     ) -> any HTMLNode {
         HTMLElement(
-            "ol",
+            .ol,
             attrs: ["class": "\(Self.block)__rows"],
             children: layout.rows.map(row)
         )
@@ -157,7 +157,7 @@ public struct DocsReferenceLineage: ReusableComponent, Sendable {
 
         var head: [any HTMLNode] = [
             HTMLElement(
-                "a",
+                .a,
                 attrs: [
                     "class": "\(Self.block)__cite",
                     "href": href(entry.reference),
@@ -177,7 +177,7 @@ public struct DocsReferenceLineage: ReusableComponent, Sendable {
             }
 
             return HTMLElement(
-                "a",
+                .a,
                 attrs: attrs,
                 children: [
                     HTML.text("\(label(link.kind)) \(link.earlier.data.shortCitation)"),
@@ -186,19 +186,19 @@ public struct DocsReferenceLineage: ReusableComponent, Sendable {
         }
 
         return HTMLElement(
-            "li",
+            .li,
             attrs: [
                 "class": "\(Self.block)__row",
                 "data-reference-id": entry.reference.public_name_or_id,
             ],
             children: [
                 HTMLElement(
-                    "span",
+                    .span,
                     attrs: ["class": "\(Self.block)__head"],
                     children: head
                 ),
                 HTMLElement(
-                    "span",
+                    .span,
                     attrs: [
                         "class": "\(Self.block)__work",
                         "title": data.title,

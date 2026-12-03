@@ -378,7 +378,7 @@ public struct FormFlow:
                         .bool("novalidate", true)
                     )
                 ) {
-                    HTML.el("script", ["type": "application/json", "data-wc-flow-config": ""]) {
+                    HTML.el(.script, ["type": "application/json", "data-wc-flow-config": ""]) {
                         HTMLRaw(Self.configJSON(model))
                     }
                     content
@@ -414,7 +414,7 @@ public struct FormFlow:
         _ path: String,
         format: Format? = nil,
         template: String? = nil,
-        tag: String = "strong"
+        tag: HTMLTag = .strong
     ) -> any HTMLNode {
         var attributes: HTMLAttribute = ["data-wc-field": path]
         if let format { attributes.merge(["data-wc-format": format.attribute]) }
@@ -452,7 +452,7 @@ public struct FormFlow:
             )
         ) {
             HTML.label(["for": id, "class": "\(block)__loading-label"]) { HTML.text(label) }
-            HTML.el("progress", ["id": id, "class": "\(block)__progress"]) {}
+            HTML.el(.progress, ["id": id, "class": "\(block)__progress"]) {}
         }
     }
 

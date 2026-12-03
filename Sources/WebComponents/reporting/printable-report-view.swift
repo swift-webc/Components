@@ -103,7 +103,7 @@ public struct PrintableReportView: ReusableComponent, Sendable {
         label: String
     ) -> any HTMLNode {
         HTML.el(
-            "button",
+            .button,
             [
                 "type": "button",
                 "class": ClassName.action,
@@ -140,7 +140,7 @@ public struct PrintableReportView: ReusableComponent, Sendable {
         }
 
         return HTML.el(
-            "section",
+            .section,
             attrs
         ) {
             HTML.div(

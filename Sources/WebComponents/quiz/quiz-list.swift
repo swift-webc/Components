@@ -68,7 +68,7 @@ public struct QuizList: ReusableComponent, Sendable {
         return .body(
             [
                 HTML.el(
-                    "main",
+                    .main,
                     [
                         "id": "content-area",
                         "class": "wc-quiz wc-quiz--list",

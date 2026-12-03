@@ -181,7 +181,7 @@ public struct ProcessTimeline:
                             width: indexWidth
                         )
 
-                        HTML.el("article", HTMLAttribute.class(ClassName.step)) {
+                        HTML.el(.article, HTMLAttribute.class(ClassName.step)) {
                             HTML.div(
                                 [
                                     "class": ClassName.rail,
@@ -306,7 +306,7 @@ public struct ProcessTimeline:
                                                                 !token.isEmpty
                                                             {
                                                                 HTML.el(
-                                                                    "code",
+                                                                    .code,
                                                                     HTMLAttribute.class(
                                                                         ClassName.annotationToken)
                                                                 ) {

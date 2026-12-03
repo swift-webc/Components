@@ -63,7 +63,7 @@ public struct QuizCardList:
                 ComponentContent(
                     body: [
                         HTML.el(
-                            "section",
+                            .section,
                             [
                                 "class": "wc-quiz-list",
                                 "aria-label": "Vragen",

@@ -13,7 +13,7 @@ public struct ArticleHeading: HTMLNode, Sendable {
 
     public func render(options: HTMLRenderOptions, indent: Int) -> String {
         HTMLElement(
-            "h\(level)",
+            .heading(level),
             attrs: ["id": id, "class": "article-heading article-heading--h\(level)"],
             children: label
         ).render(options: options, indent: indent)

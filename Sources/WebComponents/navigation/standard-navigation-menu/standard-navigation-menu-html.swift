@@ -48,7 +48,7 @@ extension StandardNavigationMenu {
         position: [Int] = []
     ) -> any HTMLNode {
         HTML.el(
-            "ul",
+            .ul,
             [
                 "class": "nested-navigation-menu__list nested-navigation-menu__list--level-\(level)"
             ]
@@ -71,7 +71,7 @@ extension StandardNavigationMenu {
             : baseClass
 
         return HTML.el(
-            "li",
+            .li,
             ["class": classValue]
         ) {
             HTML.div(["class": "nested-navigation-menu__row"]) {
@@ -138,7 +138,7 @@ extension StandardNavigationMenu {
         position: [Int] = []
     ) -> any HTMLNode {
         HTML.el(
-            "ul",
+            .ul,
             [
                 "class": "nested-navigation-menu-mobile nested-navigation-menu-mobile__list nested-navigation-menu-mobile__list--level-\(level)"
             ]
@@ -158,7 +158,7 @@ extension StandardNavigationMenu {
         let baseClass = "nested-navigation-menu-mobile__item nested-navigation-menu-mobile__item--level-\(level)"
 
         return HTML.el(
-            "li",
+            .li,
             ["class": baseClass]
         ) {
             // row with label/link + optional toggle

@@ -141,7 +141,7 @@ public struct DocsReadableBodyRenderer: Sendable {
 
             return [
                 HTMLElement(
-                    "h\(level.rawValue)",
+                    .heading(level.rawValue),
                     attrs: attrs,
                     children: body()
                 )
@@ -150,14 +150,14 @@ public struct DocsReadableBodyRenderer: Sendable {
         case .unorderedList(let items):
             previousWasParagraph = false
             return renderList(
-                tag: "ul",
+                tag: .ul,
                 items: items
             )
 
         case .orderedList(let items):
             previousWasParagraph = false
             return renderList(
-                tag: "ol",
+                tag: .ol,
                 items: items
             )
 
@@ -169,7 +169,7 @@ public struct DocsReadableBodyRenderer: Sendable {
             if let citation, !citation.isEmpty {
                 children.append(
                     HTMLElement(
-                        "footer",
+                        .footer,
                         children: [
                             HTMLText(citation)
                         ]
@@ -179,7 +179,7 @@ public struct DocsReadableBodyRenderer: Sendable {
 
             return [
                 HTMLElement(
-                    "blockquote",
+                    .blockquote,
                     attrs: [
                         "data-docs-readable-quote": ""
                     ],
@@ -196,7 +196,7 @@ public struct DocsReadableBodyRenderer: Sendable {
 
             return [
                 HTMLElement(
-                    "aside",
+                    .aside,
                     attrs: [
                         "class": "docs-readable-aside docs-readable-aside--\(kind.rawValue)",
                         "data-docs-readable-aside": kind.rawValue
@@ -237,7 +237,7 @@ public struct DocsReadableBodyRenderer: Sendable {
 
         return [
             HTMLElement(
-                "p",
+                .p,
                 attrs: attrs,
                 children: body()
             )
@@ -245,7 +245,7 @@ public struct DocsReadableBodyRenderer: Sendable {
     }
 
     private func renderList(
-        tag: String,
+        tag: HTMLTag,
         items: [DocsReadableListItem]
     ) -> HTMLFragment {
         [
@@ -253,7 +253,7 @@ public struct DocsReadableBodyRenderer: Sendable {
                 tag,
                 children: items.map { item in
                     HTMLElement(
-                        "li",
+                        .li,
                         children: item.content()
                     )
                 }

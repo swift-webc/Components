@@ -46,14 +46,14 @@ public struct DocsCopyrightBanner: ReusableComponent, Sendable {
         .body(
             [
                 HTML.el(
-                    "footer",
+                    .footer,
                     [
                         "class": Self.block,
                         "aria-label": "Copyright"
                     ]
                 ) {
                     HTML.div([ "class": "\(Self.block)__inner" ]) {
-                        HTML.el("small", [ "class": "\(Self.block)__notice" ]) {
+                        HTML.el(.small, [ "class": "\(Self.block)__notice" ]) {
                             HTML.span([ "class": "\(Self.block)__copyright" ]) {
                                 HTML.text("© \(year) \(owner).")
                             }
@@ -67,7 +67,7 @@ public struct DocsCopyrightBanner: ReusableComponent, Sendable {
 
                         if !links.isEmpty {
                             HTML.el(
-                                "nav",
+                                .nav,
                                 [
                                     "class": "\(Self.block)__links",
                                     "aria-label": "Footerlinks"

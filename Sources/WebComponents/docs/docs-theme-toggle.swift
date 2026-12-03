@@ -150,7 +150,7 @@ public struct DocsThemeScript: ReusableComponent {
     public static var head: HTMLFragment {
         [
             HTML.meta(["name": "color-scheme", "content": "light dark"]),
-            HTML.el("script") {
+            HTML.el(.script) {
                 HTMLRaw(headSource)
             },
         ]

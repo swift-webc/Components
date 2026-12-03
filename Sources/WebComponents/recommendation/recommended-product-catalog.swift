@@ -475,7 +475,7 @@ public struct RecommendedProductCatalog:
         _ category: Category,
         inSummary: Bool = false
     ) -> any HTMLNode {
-        let box = inSummary ? "span" : "div"
+        let box: HTMLTag = inSummary ? .span : .div
 
         return HTML.el(
             box,
@@ -485,7 +485,7 @@ public struct RecommendedProductCatalog:
         ) {
             HTML.el(box) {
                 HTML.el(
-                    inSummary ? "span" : "h3",
+                    inSummary ? .span : .h3,
                     [
                         "class": "\(Self.block)__category-title"
                     ]
@@ -497,7 +497,7 @@ public struct RecommendedProductCatalog:
                    !summary.isEmpty
                 {
                     HTML.el(
-                        inSummary ? "span" : "p",
+                        inSummary ? .span : .p,
                         [
                             "class": "\(Self.block)__category-description"
                         ]
@@ -736,7 +736,7 @@ public struct RecommendedProductCatalog:
                                     */
 
                                     HTML.el(
-                                        "svg",
+                                        .svg,
                                         [
                                             "class":
                                                 "\(Self.block)__share-icon",
@@ -763,7 +763,7 @@ public struct RecommendedProductCatalog:
                                         ]
                                     ) {
                                         HTML.el(
-                                            "path",
+                                            .path,
                                             [
                                                 "d":
                                                     "M12 15.5V3"
@@ -771,7 +771,7 @@ public struct RecommendedProductCatalog:
                                         ) {}
 
                                         HTML.el(
-                                            "path",
+                                            .path,
                                             [
                                                 "d":
                                                     "M7.5 7.5 12 3l4.5 4.5"
@@ -779,7 +779,7 @@ public struct RecommendedProductCatalog:
                                         ) {}
 
                                         HTML.el(
-                                            "path",
+                                            .path,
                                             [
                                                 "d":
                                                     "M5 11.5v7A2.5 2.5 0 0 0 7.5 21h9a2.5 2.5 0 0 0 2.5-2.5v-7"
@@ -863,7 +863,7 @@ public struct RecommendedProductCatalog:
                     }
 
                     HTML.el(
-                        "dl",
+                        .dl,
                         [
                             "class":
                                 "\(Self.block)__facts"
@@ -876,13 +876,13 @@ public struct RecommendedProductCatalog:
                                         "\(Self.block)__fact"
                                 ]
                             ) {
-                                HTML.el("dt") {
+                                HTML.el(.dt) {
                                     HTML.text(
                                         row.label
                                     )
                                 }
 
-                                HTML.el("dd") {
+                                HTML.el(.dd) {
                                     HTML.text(
                                         row.value
                                     )

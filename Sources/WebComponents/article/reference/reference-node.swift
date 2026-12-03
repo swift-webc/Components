@@ -52,7 +52,7 @@ public struct Reference: HTMLNode {
         if let author = ref.authorLine, !author.isEmpty {
             meta.append(
                 HTMLElement(
-                    "div",
+                    .div,
                     attrs: ["class": "ref-author"],
                     children: [HTMLText(author)]
                 )
@@ -62,7 +62,7 @@ public struct Reference: HTMLNode {
         if let date = ref.dateISO8601, !date.isEmpty {
             meta.append(
                 HTMLElement(
-                    "div",
+                    .div,
                     attrs: ["class": "ref-date"],
                     children: [HTMLText(date)]
                 )
@@ -72,7 +72,7 @@ public struct Reference: HTMLNode {
         if let doi = ref.doi, !doi.isEmpty {
             meta.append(
                 HTMLElement(
-                    "div",
+                    .div,
                     attrs: ["class": "ref-doi"],
                     children: [
                         HTMLText(doi)
@@ -86,7 +86,7 @@ public struct Reference: HTMLNode {
         if let label, !label.isEmpty {
             children.append(
                 HTMLElement(
-                    "div",
+                    .div,
                     attrs: ["class": "ref-label"],
                     children: [HTMLText(label)]
                 )
@@ -95,14 +95,14 @@ public struct Reference: HTMLNode {
 
         children += [
             HTMLElement(
-                "div",
+                .div,
                 attrs: ["class": "ref-title"],
                 children: pointerBacklinks(
                     pointers,
                     indexClass: "ref-index"
                 ) + [
                     HTMLElement(
-                        "a",
+                        .a,
                         attrs: [
                             "href": ref.url,
                             "target": "_blank",
@@ -117,7 +117,7 @@ public struct Reference: HTMLNode {
         if !meta.isEmpty {
             children.append(
                 HTMLElement(
-                    "div",
+                    .div,
                     attrs: ["class": "ref-meta"],
                     children: meta
                 )
@@ -132,7 +132,7 @@ public struct Reference: HTMLNode {
             if !renderedComments.isEmpty {
                 children.append(
                     HTMLElement(
-                        "div",
+                        .div,
                         attrs: ["class": "ref-comment"],
                         children: renderedComments
                     )
@@ -162,7 +162,7 @@ public struct Reference: HTMLNode {
         .lowercased()
 
         return HTMLElement(
-            "li",
+            .li,
             attrs: [
                 "class": "ref-item",
                 "id": "ref-\(ref.public_name_or_id)",
@@ -189,7 +189,7 @@ public struct Reference: HTMLNode {
         guard !values.isEmpty else {
             return [
                 HTMLElement(
-                    "span",
+                    .span,
                     attrs: [
                         "class": "\(indexClass) ref-backlink ref-backlink--empty"
                     ],
@@ -212,7 +212,7 @@ public struct Reference: HTMLNode {
 
             children.append(
                 HTMLElement(
-                    "a",
+                    .a,
                     attrs: [
                         "class": "\(indexClass) ref-backlink",
                         "href": "#cite-\(pointer)",
@@ -239,7 +239,7 @@ public struct Reference: HTMLNode {
             if index > 0 {
                 nodes.append(
                     HTMLElement(
-                        "div",
+                        .div,
                         attrs: ["class": "ref-comment-sep"],
                         children: []
                     )
@@ -260,7 +260,7 @@ public struct Reference: HTMLNode {
         if !item.pointers.isEmpty {
             children.append(
                 HTMLElement(
-                    "span",
+                    .span,
                     attrs: ["class": "ref-comment-pointers"],
                     children: pointerBacklinks(
                         item.pointers,
@@ -278,7 +278,7 @@ public struct Reference: HTMLNode {
             if !locatorText.isEmpty {
                 children.append(
                     HTMLElement(
-                        "span",
+                        .span,
                         attrs: ["class": "ref-comment-locator"],
                         children: [
                             HTMLText(locatorText)

@@ -103,7 +103,7 @@ public extension HTML {
         padded: Bool
     ) -> any HTMLNode {
         HTMLElement(
-            "span",
+            .span,
             attrs: [
                 "class": padded
                     ? "\(CitationCluster.className) \(CitationCluster.paddedClassName)"

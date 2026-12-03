@@ -36,7 +36,7 @@ public struct DocsDisclosurePurposeCard: Sendable {
             }
 
             HTML.div(["class": "\(block)__purpose-copy"]) {
-                HTML.el("h4", ["class": "\(block)__purpose-title"]) {
+                HTML.el(.h4, ["class": "\(block)__purpose-title"]) {
                     HTML.text(title)
                 }
 

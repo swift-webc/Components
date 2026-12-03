@@ -705,7 +705,7 @@ public struct LegalDocument:
             -> any HTMLNode
         {
             HTML.el(
-                "dl",
+                .dl,
                 [
                     "class":
                         "\(LegalDocument.block)__definitions"
@@ -736,14 +736,14 @@ public struct LegalDocument:
                         ]
                     ) {
                         HTML.el(
-                            "dt",
+                            .dt,
                             [
                                 "class":
                                     "\(LegalDocument.block)__definition-term"
                             ]
                         ) {
                             HTML.el(
-                                "dfn"
+                                .dfn
                             ) {
                                 HTML.text(
                                     definition.term
@@ -752,7 +752,7 @@ public struct LegalDocument:
                         }
 
                         HTML.el(
-                            "dd",
+                            .dd,
                             [
                                 "class":
                                     "\(LegalDocument.block)__definition-body"
@@ -1083,7 +1083,7 @@ public struct LegalDocument:
             ReferenceContext
     ) -> any HTMLNode {
         HTML.el(
-            "article",
+            .article,
             [
                 "class":
                     Self.block,
@@ -1151,7 +1151,7 @@ public struct LegalDocument:
             }
 
             HTML.el(
-                "dl",
+                .dl,
                 [
                     "class":
                         "\(Self.block)__revision"
@@ -1164,7 +1164,7 @@ public struct LegalDocument:
                     ]
                 ) {
                     HTML.el(
-                        "dt"
+                        .dt
                     ) {
                         HTML.text(
                             labels.version
@@ -1172,7 +1172,7 @@ public struct LegalDocument:
                     }
 
                     HTML.el(
-                        "dd"
+                        .dd
                     ) {
                         HTML.text(
                             revision
@@ -1188,7 +1188,7 @@ public struct LegalDocument:
                     ]
                 ) {
                     HTML.el(
-                        "dt"
+                        .dt
                     ) {
                         HTML.text(
                             labels
@@ -1197,10 +1197,10 @@ public struct LegalDocument:
                     }
 
                     HTML.el(
-                        "dd"
+                        .dd
                     ) {
                         HTML.el(
-                            "time",
+                            .time,
                             [
                                 "datetime":
                                     revision
@@ -1223,7 +1223,7 @@ public struct LegalDocument:
             [ResolvedSection]
     ) -> any HTMLNode {
         HTML.el(
-            "nav",
+            .nav,
             [
                 "class":
                     "\(Self.block)__contents",

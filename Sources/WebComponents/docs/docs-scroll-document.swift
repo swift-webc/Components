@@ -98,11 +98,11 @@ public struct DocsScrollDocument: SelectableComponent {
         let body: HTMLFragment = [
             HTML.comment("Docs Scroll Document"),
             HTMLElement(
-                "main",
+                .main,
                 attrs: rootAttributes(),
                 children: [
                     HTMLElement(
-                        "div",
+                        .div,
                         attrs: contentContainerAttributes(),
                         children: contentChildren
                     )
@@ -370,7 +370,7 @@ public struct DocsScrollDocument: SelectableComponent {
         if !notice.isEmpty {
             children.append(
                 HTMLElement(
-                    "div",
+                    .div,
                     attrs: [
                         "class": "\(Self.block)__page-notice"
                     ],
@@ -383,7 +383,7 @@ public struct DocsScrollDocument: SelectableComponent {
 
         children.append(
             HTMLElement(
-                "div",
+                .div,
                 attrs: [
                     "class": "docs-scroll-sections \(Self.block)__body"
                 ],
@@ -397,7 +397,7 @@ public struct DocsScrollDocument: SelectableComponent {
     private func heroNode() -> any HTMLNode {
         var children: HTMLFragment = [
             HTMLElement(
-                "p",
+                .p,
                 attrs: [
                     "class": "docs-scroll-kicker \(Self.block)__kicker"
                 ],
@@ -406,13 +406,13 @@ public struct DocsScrollDocument: SelectableComponent {
                 ]
             ),
             HTMLElement(
-                "h1",
+                .h1,
                 children: [
                     HTMLText(category.label)
                 ]
             ),
             HTMLElement(
-                "p",
+                .p,
                 attrs: [
                     "class": "docs-scroll-lead \(Self.block)__lead"
                 ],
@@ -441,7 +441,7 @@ public struct DocsScrollDocument: SelectableComponent {
         }
 
         return HTMLElement(
-            "header",
+            .header,
             attrs: [
                 "class": category.articleAuthors.isEmpty
                     ? "docs-scroll-hero \(Self.block)__hero"
@@ -478,7 +478,7 @@ public struct DocsScrollDocument: SelectableComponent {
         }
 
         return HTMLElement(
-            "section",
+            .section,
             attrs: sectionAttrs(section),
             children: children
         )
@@ -552,7 +552,7 @@ public struct DocsScrollDocument: SelectableComponent {
     ) -> any HTMLNode {
         var children: [any HTMLNode] = [
             HTMLElement(
-                "h2",
+                .h2,
                 children: [
                     HTMLText(section.title)
                 ]
@@ -562,7 +562,7 @@ public struct DocsScrollDocument: SelectableComponent {
         if let summary = section.summary, !summary.isEmpty {
             children.append(
                 HTMLElement(
-                    "p",
+                    .p,
                     children: [
                         HTMLText(summary)
                     ]
@@ -571,7 +571,7 @@ public struct DocsScrollDocument: SelectableComponent {
         }
 
         return HTMLElement(
-            "header",
+            .header,
             attrs: [
                 "class": "\(Self.block)__section-header"
             ],
@@ -600,7 +600,7 @@ public struct DocsScrollDocument: SelectableComponent {
         if !notice.isEmpty {
             children.append(
                 HTMLElement(
-                    "div",
+                    .div,
                     attrs: [
                         "class": "\(Self.block)__item-notice"
                     ],
@@ -611,7 +611,7 @@ public struct DocsScrollDocument: SelectableComponent {
 
         children.append(
             HTMLElement(
-                "div",
+                .div,
                 attrs: [
                     "class": "\(Self.block)__item-body"
                 ],
@@ -649,19 +649,19 @@ public struct DocsScrollDocument: SelectableComponent {
         headingLevel: Int
     ) -> any HTMLNode {
         HTMLElement(
-            "header",
+            .header,
             attrs: [
                 "class": "\(Self.block)__item-header"
             ],
             children: [
                 HTMLElement(
-                    "h\(headingLevel)",
+                    .heading(headingLevel),
                     children: [
                         HTMLText(item.title)
                     ]
                 ),
                 HTMLElement(
-                    "p",
+                    .p,
                     attrs: [
                         "class": "\(Self.block)__item-summary"
                     ],
@@ -931,7 +931,7 @@ private extension Array where Element == any HTMLNode {
         className: String
     ) -> any HTMLNode {
         HTMLElement(
-            "article",
+            .article,
             attrs: [
                 "id": id,
                 "class": className,

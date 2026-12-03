@@ -373,7 +373,7 @@ public struct DocsReleaseNotesPage: ReusableComponent, Sendable {
         let current = isCurrent(entry)
 
         return HTML.el(
-            "article",
+            .article,
             [
                 "class": current
                     ? "\(Self.block)__entry \(Self.block)__entry--current"
@@ -415,7 +415,7 @@ public struct DocsReleaseNotesPage: ReusableComponent, Sendable {
                     }
 
                     HTML.el(
-                        "time",
+                        .time,
                         [
                             "class": "\(Self.block)__date",
                             "datetime": entry.dateValue
@@ -483,7 +483,7 @@ public struct DocsReleaseNotesPage: ReusableComponent, Sendable {
         _ change: Change
     ) -> any HTMLNode {
         HTML.el(
-            "li",
+            .li,
             [
                 "class": "\(Self.block)__change \(Self.block)__change--\(change.mutation.rawValue)",
                 "aria-label": "\(change.mutation.label): \(change.text)"
@@ -536,12 +536,12 @@ public struct DocsReleaseNotesPage: ReusableComponent, Sendable {
         body: String
     ) -> any HTMLNode {
         HTML.el(
-            "details",
+            .details,
             [
                 "class": "\(Self.block)__annotation \(Self.block)__annotation--note"
             ]
         ) {
-            HTML.el("summary", ["class": "\(Self.block)__annotation-summary"]) {
+            HTML.el(.summary, ["class": "\(Self.block)__annotation-summary"]) {
                 HTML.span(["class": "\(Self.block)__annotation-title"]) {
                     HTML.text(title)
                 }
@@ -560,12 +560,12 @@ public struct DocsReleaseNotesPage: ReusableComponent, Sendable {
         layout: DifferenceLayout
     ) -> any HTMLNode {
         HTML.el(
-            "details",
+            .details,
             [
                 "class": "\(Self.block)__annotation \(Self.block)__annotation--diff"
             ]
         ) {
-            HTML.el("summary", ["class": "\(Self.block)__annotation-summary"]) {
+            HTML.el(.summary, ["class": "\(Self.block)__annotation-summary"]) {
                 HTML.span(["class": "\(Self.block)__annotation-title"]) {
                     HTML.text(title)
                 }
@@ -606,7 +606,7 @@ public struct DocsReleaseNotesPage: ReusableComponent, Sendable {
                 HTML.text(diff_prefix(line.role))
             }
 
-            HTML.el("code", ["class": "\(Self.block)__diff-code"]) {
+            HTML.el(.code, ["class": "\(Self.block)__diff-code"]) {
                 HTML.text(line.text)
             }
         }

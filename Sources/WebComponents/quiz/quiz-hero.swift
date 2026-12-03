@@ -21,7 +21,7 @@ public struct QuizHero: ReusableComponent, Sendable {
         .body(
             [
                 HTML.el(
-                    "section",
+                    .section,
                     [
                         "class": "wc-quiz__hero"
                     ]

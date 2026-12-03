@@ -238,12 +238,12 @@ public struct DocsBibliographyBrowser: ReusableComponent {
         memberships.map { membership in
             var children: [any HTMLNode] = [
                 HTMLElement(
-                    "span",
+                    .span,
                     attrs: ["class": "\(Self.block)__lineage-caption"],
                     children: [HTMLText(lineageCaption)]
                 ),
                 HTMLElement(
-                    "a",
+                    .a,
                     attrs: [
                         "class": "\(Self.block)__lineage-name",
                         "href": "\(lineagePage)#lineage-\(membership.lineage.id)",
@@ -271,7 +271,7 @@ public struct DocsBibliographyBrowser: ReusableComponent {
             }
 
             return HTMLElement(
-                "div",
+                .div,
                 attrs: [
                     "class": "\(Self.block)__lineage",
                     "data-lineage-id": membership.lineage.id,
@@ -297,7 +297,7 @@ public struct DocsBibliographyBrowser: ReusableComponent {
         }
 
         return HTMLElement(
-            "a",
+            .a,
             attrs: attrs,
             children: [HTMLText(text)]
         )
@@ -330,12 +330,12 @@ public struct DocsBibliographyBrowser: ReusableComponent {
 
             return [
                 HTMLElement(
-                    "p",
+                    .p,
                     attrs: ["class": "\(Self.block)__citations-caption"],
                     children: [HTMLText(caption)]
                 ),
                 HTMLElement(
-                    "ol",
+                    .ol,
                     attrs: ["class": "\(Self.block)__related-list \(Self.block)__citations-list--\(modifier)"],
                     children: works.map(workRow)
                 ),
@@ -351,11 +351,11 @@ public struct DocsBibliographyBrowser: ReusableComponent {
 
         return [
             HTMLElement(
-                "details",
+                .details,
                 attrs: ["class": "\(Self.block)__related \(Self.block)__citations"],
                 children: [
                     HTMLElement(
-                        "summary",
+                        .summary,
                         attrs: ["class": "\(Self.block)__related-summary"],
                         children: [HTMLText("\(citationsCaption) (\(counts))")]
                     ),
@@ -370,24 +370,24 @@ public struct DocsBibliographyBrowser: ReusableComponent {
         _ target: any ReferenceProviding
     ) -> any HTMLNode {
         HTMLElement(
-            "li",
+            .li,
             attrs: ["class": "\(Self.block)__related-item"],
             children: [
                 HTMLElement(
-                    "a",
+                    .a,
                     attrs: [
                         "class": "\(Self.block)__related-link",
                         "href": "#ref-\(target.public_name_or_id)",
                     ],
                     children: [
                         HTMLElement(
-                            "span",
+                            .span,
                             attrs: ["class": "\(Self.block)__related-cite"],
                             children: [HTMLText(target.data.shortCitation)]
                         ),
                         HTMLText(" "),
                         HTMLElement(
-                            "span",
+                            .span,
                             attrs: ["class": "\(Self.block)__related-title"],
                             children: [HTMLText(target.data.title)]
                         ),
@@ -445,31 +445,31 @@ public struct DocsBibliographyBrowser: ReusableComponent {
                 .joined(separator: " · ")
 
             return HTMLElement(
-                "li",
+                .li,
                 attrs: ["class": "\(Self.block)__related-item"],
                 children: [
                     HTMLElement(
-                        "a",
+                        .a,
                         attrs: [
                             "class": "\(Self.block)__related-link",
                             "href": "#ref-\(target.public_name_or_id)",
                         ],
                         children: [
                             HTMLElement(
-                                "span",
+                                .span,
                                 attrs: ["class": "\(Self.block)__related-cite"],
                                 children: [HTMLText(target.data.shortCitation)]
                             ),
                             HTMLText(" "),
                             HTMLElement(
-                                "span",
+                                .span,
                                 attrs: ["class": "\(Self.block)__related-title"],
                                 children: [HTMLText(target.data.title)]
                             ),
                         ]
                     ),
                     HTMLElement(
-                        "span",
+                        .span,
                         attrs: ["class": "\(Self.block)__related-why"],
                         children: [HTMLText(shared)]
                     ),
@@ -479,16 +479,16 @@ public struct DocsBibliographyBrowser: ReusableComponent {
 
         return [
             HTMLElement(
-                "details",
+                .details,
                 attrs: ["class": "\(Self.block)__related"],
                 children: [
                     HTMLElement(
-                        "summary",
+                        .summary,
                         attrs: ["class": "\(Self.block)__related-summary"],
                         children: [HTMLText("\(relatedCaption) (\(matches.count))")]
                     ),
                     HTMLElement(
-                        "ol",
+                        .ol,
                         attrs: ["class": "\(Self.block)__related-list"],
                         children: rows
                     ),

@@ -91,7 +91,7 @@ public struct DocsActionCard: ReusableComponent, Sendable {
             ]
         ) {
             HTML.el(
-                "svg",
+                .svg,
                 [
                     "viewBox": "0 0 24 24",
                     "focusable": "false"
@@ -109,19 +109,19 @@ public struct DocsActionCard: ReusableComponent, Sendable {
         case .document:
             return [
                 HTML.el(
-                    "path",
+                    .path,
                     [
                         "d": "M7 3.75h7.25L18 7.5v12.75H7z"
                     ]
                 ) {},
                 HTML.el(
-                    "path",
+                    .path,
                     [
                         "d": "M14.25 3.75V7.5H18"
                     ]
                 ) {},
                 HTML.el(
-                    "path",
+                    .path,
                     [
                         "d": "M9.25 11.25h5.5M9.25 14.25h5.5M9.25 17.25h3.75"
                     ]
@@ -131,7 +131,7 @@ public struct DocsActionCard: ReusableComponent, Sendable {
         case .quiz:
             return [
                 HTML.el(
-                    "circle",
+                    .circle,
                     [
                         "cx": "12",
                         "cy": "12",
@@ -139,13 +139,13 @@ public struct DocsActionCard: ReusableComponent, Sendable {
                     ]
                 ) {},
                 HTML.el(
-                    "path",
+                    .path,
                     [
                         "d": "M9.75 9.8c.28-1.28 1.34-2.05 2.72-2.05 1.58 0 2.8.98 2.8 2.44 0 1.02-.56 1.63-1.42 2.2-.82.54-1.23.95-1.23 1.86"
                     ]
                 ) {},
                 HTML.el(
-                    "path",
+                    .path,
                     [
                         "d": "M12.62 16.8h.01"
                     ]
@@ -155,13 +155,13 @@ public struct DocsActionCard: ReusableComponent, Sendable {
         case .resource:
             return [
                 HTML.el(
-                    "path",
+                    .path,
                     [
                         "d": "M5 7h14M5 12h14M5 17h14"
                     ]
                 ) {},
                 HTML.el(
-                    "circle",
+                    .circle,
                     [
                         "cx": "9",
                         "cy": "7",
@@ -169,7 +169,7 @@ public struct DocsActionCard: ReusableComponent, Sendable {
                     ]
                 ) {},
                 HTML.el(
-                    "circle",
+                    .circle,
                     [
                         "cx": "15",
                         "cy": "12",
@@ -177,7 +177,7 @@ public struct DocsActionCard: ReusableComponent, Sendable {
                     ]
                 ) {},
                 HTML.el(
-                    "circle",
+                    .circle,
                     [
                         "cx": "11",
                         "cy": "17",
@@ -189,31 +189,31 @@ public struct DocsActionCard: ReusableComponent, Sendable {
         case .bibliography:
             return [
                 HTML.el(
-                    "path",
+                    .path,
                     [
                         "d": "M5.25 19.25h13.5"
                     ]
                 ) {},
                 HTML.el(
-                    "path",
+                    .path,
                     [
                         "d": "M6.25 5.25h3.15v14H6.25z"
                     ]
                 ) {},
                 HTML.el(
-                    "path",
+                    .path,
                     [
                         "d": "M10.45 4.75h3.15v14.5h-3.15z"
                     ]
                 ) {},
                 HTML.el(
-                    "path",
+                    .path,
                     [
                         "d": "M15.15 6.05l2.55-.42 2.08 12.95-2.55.42z"
                     ]
                 ) {},
                 HTML.el(
-                    "path",
+                    .path,
                     [
                         "d": "M7.15 8.25h1.35M7.15 15.9h1.35M11.35 8.25h1.35M11.35 15.9h1.35M16.15 9.1l1.15-.2M17.15 15.35l1.15-.2"
                     ]

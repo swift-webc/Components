@@ -62,7 +62,7 @@ extension StandardDocsTOC {
     public func tocRenderCategory(
         _ node: NavigationNode
     ) -> any HTMLNode {
-        return HTML.el("li", 
+        return HTML.el(.li, 
             [
                 "class": "toc-category",
                 "data-toc-category": node.label.lowercased()
@@ -73,7 +73,7 @@ extension StandardDocsTOC {
                     HTML.text(node.label)
                 // }
             }
-            HTML.el("ul") {
+            HTML.el(.ul) {
                 tocRenderNodes(node.children, level: 0)
             }
         }
@@ -103,7 +103,7 @@ extension StandardDocsTOC {
         let shouldExpand = hasChildren && nodeContainsSelected(node)
         let liClass = shouldExpand ? "expanded" : ""
 
-        return HTML.el("li", liClass.isEmpty ? [:] : ["class": liClass]) {
+        return HTML.el(.li, liClass.isEmpty ? [:] : ["class": liClass]) {
             if let path = node.path {
                 let aClass = isSelected(path: path) ? "selected-item" : ""
 
@@ -118,7 +118,7 @@ extension StandardDocsTOC {
 
             if hasChildren {
                 // No inline display style; CSS/JS controls it
-                HTML.el("ul", ["class": "submenu"]) {
+                HTML.el(.ul, ["class": "submenu"]) {
                     tocRenderNodes(node.children, level: level + 1)
                 }
             }

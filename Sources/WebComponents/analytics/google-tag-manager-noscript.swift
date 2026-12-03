@@ -30,9 +30,9 @@ public struct GoogleTagManagerNoScript: ReusableComponent {
         }
 
         body.append(
-            HTML.el("noscript") {
+            HTML.el(.noscript) {
                 HTML.el(
-                    "iframe",
+                    .iframe,
                     [
                         "src": "https://www.googletagmanager.com/ns.html?id=\(trimmed)",
                         "height": "0",

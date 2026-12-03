@@ -418,7 +418,7 @@ public struct SiteNotifier: SelectableComponent, Sendable {
 
                     // a native modal: focus moves in and returns, the page is
                     // inert, Esc and a click outside close it
-                    HTML.el("dialog", [
+                    HTML.el(.dialog, [
                         "id": model.historyBackdropID,
                         "class": s.historyBackdrop.rawValue,
                         "aria-labelledby": model.historyTitleID,

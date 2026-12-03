@@ -390,7 +390,7 @@ public struct DocsArticleMetaSummary: ReusableComponent, Sendable {
         return .body(
             [
                 HTMLElement(
-                    "div",
+                    .div,
                     attrs: [
                         "class": Self.block,
                         "aria-label": labels.ariaLabel
@@ -451,7 +451,7 @@ public struct DocsArticleMetaSummary: ReusableComponent, Sendable {
 
     private func kindNode() -> any HTMLNode {
         HTMLElement(
-            "span",
+            .span,
             attrs: [
                 "class": "\(Self.block)__kind"
             ],
@@ -469,7 +469,7 @@ public struct DocsArticleMetaSummary: ReusableComponent, Sendable {
 
         guard let formattedDate else {
             return HTMLElement(
-                "span",
+                .span,
                 attrs: [
                     "class": "\(Self.block)__history \(Self.block)__history--undated"
                 ],
@@ -480,13 +480,13 @@ public struct DocsArticleMetaSummary: ReusableComponent, Sendable {
         }
 
         return HTMLElement(
-            "span",
+            .span,
             attrs: [
                 "class": "\(Self.block)__history"
             ],
             children: [
                 HTMLElement(
-                    "span",
+                    .span,
                     attrs: [
                         "class": "\(Self.block)__history-label"
                     ],
@@ -496,7 +496,7 @@ public struct DocsArticleMetaSummary: ReusableComponent, Sendable {
                 ),
                 HTMLText(" "),
                 HTMLElement(
-                    "time",
+                    .time,
                     attrs: timeAttributes(event.date),
                     children: [
                         HTMLText(formattedDate)
@@ -508,7 +508,7 @@ public struct DocsArticleMetaSummary: ReusableComponent, Sendable {
 
     private func subjectsNode() -> any HTMLNode {
         HTMLElement(
-            "span",
+            .span,
             attrs: [
                 "class": "\(Self.block)__subjects",
                 "aria-label": labels.subjectsLabel
@@ -523,7 +523,7 @@ public struct DocsArticleMetaSummary: ReusableComponent, Sendable {
         _ subject: DocsArticleSubject
     ) -> any HTMLNode {
         HTMLElement(
-            "span",
+            .span,
             attrs: [
                 "class": "\(Self.block)__subject",
                 "data-docs-article-subject": subject.id.rawValue

@@ -132,7 +132,7 @@ public struct ReviewQuoteStrip: SelectableComponent, Sendable {
                             }
 
                             if let author = quote.author, !author.isEmpty {
-                                HTML.el("footer", .class(s.author)) {
+                                HTML.el(.footer, .class(s.author)) {
                                     HTML.text(author)
                                 }
                             }

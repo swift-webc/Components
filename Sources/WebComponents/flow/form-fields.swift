@@ -242,8 +242,8 @@ public struct FormFields:
 
         case .choice(let name, let label, let options, let required):
             return [
-                HTML.el("fieldset", ["class": "\(block)__field \(block)__choice"]) {
-                    HTML.el("legend", ["class": "\(block)__label"]) { HTML.text(label) }
+                HTML.el(.fieldset, ["class": "\(block)__field \(block)__choice"]) {
+                    HTML.el(.legend, ["class": "\(block)__label"]) { HTML.text(label) }
                     HTML.div(["class": "\(block)__options"]) {
                         for option in options {
                             HTML.label(["class": "\(block)__option"]) {
@@ -259,8 +259,8 @@ public struct FormFields:
 
         case .chips(let name, let label, let options):
             return [
-                HTML.el("fieldset", ["class": "\(block)__field \(block)__chips"]) {
-                    HTML.el("legend", ["class": "\(block)__label"]) { HTML.text(label) }
+                HTML.el(.fieldset, ["class": "\(block)__field \(block)__chips"]) {
+                    HTML.el(.legend, ["class": "\(block)__label"]) { HTML.text(label) }
                     HTML.div(["class": "\(block)__chip-row"]) {
                         for option in options {
                             HTML.label(["class": "\(block)__chip"]) {
@@ -312,7 +312,7 @@ public struct FormFields:
                     HTML.div(["class": "\(block)__range-row"]) {
                         HTML.input(attributes)
                         if let output {
-                            HTML.el("output", ["id": "\(id)-output", "for": id, "class": "\(block)__range-output"]) {
+                            HTML.el(.output, ["id": "\(id)-output", "for": id, "class": "\(block)__range-output"]) {
                                 HTML.text(output.replacingOccurrences(of: "{}", with: "\(value)"))
                             }
                         }
