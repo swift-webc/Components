@@ -212,6 +212,7 @@ extension MarkupComponentsFlowSuite {
                 HTML.a("mailto:a@lift.example", ["class": "x"]) { HTML.text("mail") }
             },
             HTML.img(src: "/assets/cat.png", alt: "Cat"),
+            HTML.img(src: "/assets/swirl.png", alt: ""),
         ]
 
         let lifted = HTMLStructuredContent.lift(page, links: links)

@@ -87,12 +87,19 @@ public enum HTMLStructuredContent {
         )
     }
 
-    /// A page's content: its `<main>` when it has one, else its body.
+    /// A page's content region: its `<main>` when it has one, else its body.
+    public static func region(
+        _ document: HTMLDocument
+    ) -> HTMLFragment {
+        Walker.main(in: document.body) ?? document.body
+    }
+
+    /// A page's content: its `region`.
     public static func lift(
         _ document: HTMLDocument,
         links: Links? = nil
     ) -> Lifted {
-        lift(Walker.main(in: document.body) ?? document.body, links: links)
+        lift(region(document), links: links)
     }
 }
 
@@ -190,8 +197,11 @@ private struct Walker {
 
         func flush(_ walker: inout Walker) {
             defer { run = [] }
-            if let image = Self.loneImage(run) {
-                result.append(walker.image(image.src, alt: image.alt))
+            if let images = Self.images(run) {
+                // `alt=""` marks a decorative image: no content
+                for image in images where !image.alt.isEmpty {
+                    result.append(walker.image(image.src, alt: image.alt))
+                }
                 return
             }
             let inlines = Self.trimmed(walker.inlines(run))
@@ -638,21 +648,23 @@ private struct Walker {
         }
     }
 
-    /// An inline run that is only an image (and whitespace) is an image block.
-    static func loneImage(
+    /// An inline run of only images (and whitespace) is image blocks, one
+    /// per image; `picture` counts as its `img`.
+    static func images(
         _ run: HTMLFragment
-    ) -> (src: String, alt: String)? {
+    ) -> [(src: String, alt: String)]? {
         let meaningful = run.filter { !isWhitespace($0) }
-        guard meaningful.count == 1,
-              var image = meaningful[0] as? HTMLElement
-        else { return nil }
-        if image.tag == .picture, let inner = child(image.children, .img) {
-            image = inner
+        guard !meaningful.isEmpty else { return nil }
+        var result: [(src: String, alt: String)] = []
+        for node in meaningful {
+            guard var image = node as? HTMLElement else { return nil }
+            if image.tag == .picture, let inner = child(image.children, .img) {
+                image = inner
+            }
+            guard image.tag == .img, let src = image.attrs.value(for: "src") else { return nil }
+            result.append((src, image.attrs.value(for: "alt") ?? ""))
         }
-        guard image.tag == .img,
-              let src = image.attrs.value(for: "src")
-        else { return nil }
-        return (src, image.attrs.value(for: "alt") ?? "")
+        return result
     }
 
     /// Text exactly as written, for code.
