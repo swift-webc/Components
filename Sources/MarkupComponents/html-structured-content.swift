@@ -46,6 +46,9 @@ public enum HTMLStructuredContent {
             /// An element marked `hidden` (shown later by script, or never);
             /// left out.
             case hidden(HTMLTag)
+            /// A same-site link or image the site doesn't serve; kept as
+            /// written.
+            case unresolved(String)
         }
 
         public let kind: Kind
@@ -56,6 +59,7 @@ public enum HTMLStructuredContent {
             case .raw: return "raw HTML kept as text"
             case .opaque(let type): return "\(type) kept as text"
             case .hidden(let tag): return "hidden <\(tag.name)> left out"
+            case .unresolved(let url): return "unresolved \(url)"
             }
         }
     }
@@ -68,10 +72,14 @@ public enum HTMLStructuredContent {
         public let diagnostics: [Diagnostic]
     }
 
+    /// With `links`, URLs to declared pages become page links and same-site
+    /// URLs the site doesn't serve are reported; without, every URL stays
+    /// as written.
     public static func lift(
-        _ nodes: HTMLFragment
+        _ nodes: HTMLFragment,
+        links: Links? = nil
     ) -> Lifted {
-        var walker = Walker()
+        var walker = Walker(links: links)
         let blocks = walker.blocks(nodes)
         return Lifted(
             content: Walker.single(blocks),
@@ -81,14 +89,39 @@ public enum HTMLStructuredContent {
 
     /// A page's content: its `<main>` when it has one, else its body.
     public static func lift(
-        _ document: HTMLDocument
+        _ document: HTMLDocument,
+        links: Links? = nil
     ) -> Lifted {
-        lift(Walker.main(in: document.body) ?? document.body)
+        lift(Walker.main(in: document.body) ?? document.body, links: links)
     }
 }
 
 private struct Walker {
+    let links: HTMLStructuredContent.Links?
     var diagnostics: [HTMLStructuredContent.Diagnostic] = []
+
+    mutating func target(
+        _ href: String
+    ) -> StructuredContent.LinkTarget {
+        guard let links else {
+            return href.hasPrefix("#") ? .anchor(.init(rawValue: String(href.dropFirst()))) : .external(href)
+        }
+        let resolution = links.link(href)
+        if case .unresolved = resolution {
+            diagnostics.append(.init(kind: .unresolved(href)))
+        }
+        return resolution.target
+    }
+
+    mutating func image(
+        _ src: String,
+        alt: String
+    ) -> StructuredContent {
+        if let links, !links.serves(image: src) {
+            diagnostics.append(.init(kind: .unresolved(src)))
+        }
+        return .image(source: .external(src), alt: alt)
+    }
 
     // MARK: - Blocks
 
@@ -158,7 +191,7 @@ private struct Walker {
         func flush(_ walker: inout Walker) {
             defer { run = [] }
             if let image = Self.loneImage(run) {
-                result.append(image)
+                result.append(walker.image(image.src, alt: image.alt))
                 return
             }
             let inlines = Self.trimmed(walker.inlines(run))
@@ -513,9 +546,7 @@ private struct Walker {
             guard let href = element.attrs.value(for: "href"), !href.isEmpty else {
                 return inlines(children, collapsing: collapsing)
             }
-            let target: StructuredContent.LinkTarget = href.hasPrefix("#")
-                ? .anchor(.init(rawValue: String(href.dropFirst())))
-                : .external(href)
+            let target = target(href)
 
             // a card: its first box is the link, the rest describes it
             if let (head, rest) = Self.card(children) {
@@ -610,7 +641,7 @@ private struct Walker {
     /// An inline run that is only an image (and whitespace) is an image block.
     static func loneImage(
         _ run: HTMLFragment
-    ) -> StructuredContent? {
+    ) -> (src: String, alt: String)? {
         let meaningful = run.filter { !isWhitespace($0) }
         guard meaningful.count == 1,
               var image = meaningful[0] as? HTMLElement
@@ -621,7 +652,7 @@ private struct Walker {
         guard image.tag == .img,
               let src = image.attrs.value(for: "src")
         else { return nil }
-        return .image(source: .external(src), alt: image.attrs.value(for: "alt") ?? "")
+        return (src, image.attrs.value(for: "alt") ?? "")
     }
 
     /// Text exactly as written, for code.

@@ -1,3 +1,4 @@
+import Constructors
 import DSL
 import HTML
 import MarkupComponents
@@ -186,4 +187,78 @@ extension MarkupComponentsFlowSuite {
         try Expect.equal(lifted.diagnostics.map(\.kind), [.hidden(.p)], "lift.page.diagnostics")
         return []
     }
+
+    static let liftLinksFlow = TestFlow(
+        "markup.lift.links",
+        title: "Links to declared pages lift as page links; the writer spells them per output; unserved same-site URLs are reported",
+        tags: ["markup", "structured-content", "lift", "markdown"]
+    ) {
+        let directory = Site.Directory([LiftFixtureHome.self, LiftFixtureDocs.self])
+        let links = HTMLStructuredContent.Links(
+            directory: directory,
+            host: LiftFixtureHome.host,
+            served: ["/", "/offer/", "/brochure.pdf", "/assets/dog.png"]
+        )
+        let page: HTMLFragment = [
+            HTML.p {
+                HTML.a("/offer/#prices", ["class": "x"]) { HTML.text("offer") }
+                HTML.text(", ")
+                HTML.a("https://docs.lift.example/basics/", ["class": "x"]) { HTML.text("basics") }
+                HTML.text(", ")
+                HTML.a("/brochure.pdf", ["class": "x"]) { HTML.text("brochure") }
+                HTML.text(", ")
+                HTML.a("/gone/", ["class": "x"]) { HTML.text("gone") }
+                HTML.text(", ")
+                HTML.a("mailto:a@lift.example", ["class": "x"]) { HTML.text("mail") }
+            },
+            HTML.img(src: "/assets/cat.png", alt: "Cat"),
+        ]
+
+        let lifted = HTMLStructuredContent.lift(page, links: links)
+        try Expect.equal(
+            lifted.diagnostics.map(\.kind),
+            [.unresolved("/gone/"), .unresolved("/assets/cat.png")],
+            "lift.links.diagnostics"
+        )
+
+        let local = StructuredContentMarkdown(resolver: directory.resolver(from: LiftFixtureHome.host))
+        try Expect.equal(
+            local.markdown(lifted.content),
+            """
+            [offer](/offer/#prices), [basics](https://docs.lift.example/basics/), [brochure](/brochure.pdf), [gone](/gone/), [mail](mailto:a@lift.example)
+
+            ![Cat](/assets/cat.png)
+            """,
+            "lift.links.local"
+        )
+
+        let away = StructuredContentMarkdown(
+            resolver: directory.resolver(from: LiftFixtureHome.host),
+            base: LiftFixtureHome.canonicalBase.absoluteString
+        )
+        try Expect.equal(
+            away.markdown(lifted.content),
+            """
+            [offer](https://lift.example/offer/#prices), [basics](https://docs.lift.example/basics/), [brochure](https://lift.example/brochure.pdf), [gone](https://lift.example/gone/), [mail](mailto:a@lift.example)
+
+            ![Cat](https://lift.example/assets/cat.png)
+            """,
+            "lift.links.absolute"
+        )
+        return []
+    }
+}
+
+private enum LiftFixtureHome: Site.Declaring {
+    static let host = "lift.example"
+    static let home = Site.Page(LiftFixtureHome.self, path: [], title: "Home")
+    static let offer = Site.Page(LiftFixtureHome.self, path: ["offer"], title: "Offer")
+    static var pages: [Site.Page] { [home, offer] }
+}
+
+private enum LiftFixtureDocs: Site.Declaring {
+    static let host = "docs.lift.example"
+    static let home = Site.Page(LiftFixtureDocs.self, path: [], title: "Docs")
+    static let basics = Site.Page(LiftFixtureDocs.self, path: ["basics"], title: "Basics")
+    static var pages: [Site.Page] { [home, basics] }
 }
