@@ -121,4 +121,69 @@ extension MarkupComponentsFlowSuite {
         )
         return []
     }
+
+    static let liftPageFlow = TestFlow(
+        "markup.lift.page",
+        title: "A page lifts its <main> only; boxes stay separate words; hidden and supplementary content stays out",
+        tags: ["markup", "structured-content", "lift", "markdown"]
+    ) {
+        let document = HTMLDocument(attributes: .empty, head: [], body: [
+            HTML.div(["class": "cookie-banner"]) { HTML.text("We use cookies.") },
+            HTML.nav { HTML.a("/", ["class": "home"]) { HTML.text("Home") } },
+            HTML.main(["id": "content"]) {
+                HTML.nav(["class": "toc"]) { HTML.a("#a", ["class": "toc"]) { HTML.text("A") } }
+                HTML.h1 { HTML.text("Page") }
+                HTML.p {
+                    HTML.span(["class": "version"]) { HTML.text("v1.0") }
+                    HTML.span(["class": "badge"]) { HTML.text("Beta") }
+                }
+                HTML.ul {
+                    HTML.li {
+                        HTML.a("/train", ["class": "tile"]) {
+                            HTML.span(["class": "tile__name"]) { HTML.text("Training") }
+                            HTML.span(["class": "tile__summary"]) { HTML.text("One to one.") }
+                        }
+                    }
+                }
+                HTML.span(["class": "step"]) {
+                    HTML.h2 { HTML.text("Understand") }
+                    HTML.p { HTML.text("Causes first.") }
+                }
+                HTML.p {
+                    HTML.text("Behaviour has causes")
+                    HTML.sup(["class": "ref"]) {
+                        HTML.button(["type": "button", "aria-describedby": "ref-1"]) { HTML.text("[1]") }
+                        HTML.span(["id": "ref-1", "role": "note", "data-supplement": ""]) {
+                            HTML.text("Lindsay 2000, Handbook")
+                        }
+                    }
+                    HTML.text(".")
+                }
+                HTML.p(["hidden": ""]) { HTML.text("Results:") }
+            },
+            HTML.div(["class": "footer"]) { HTML.text("Postal address") },
+        ])
+
+        let lifted = HTMLStructuredContent.lift(document)
+
+        try Expect.equal(
+            StructuredContentMarkdown().markdown(lifted.content),
+            """
+            # Page
+
+            v1.0 Beta
+
+            - [Training](/train) — One to one.
+
+            ## Understand
+
+            Causes first.
+
+            Behaviour has causes[1].
+            """,
+            "lift.page.markdown"
+        )
+        try Expect.equal(lifted.diagnostics.map(\.kind), [.hidden(.p)], "lift.page.diagnostics")
+        return []
+    }
 }

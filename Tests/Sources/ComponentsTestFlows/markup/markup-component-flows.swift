@@ -16,6 +16,7 @@ enum MarkupComponentsFlowSuite:
         structuredContentFlow,
         liftRoundTripFlow,
         liftAuthoredHTMLFlow,
+        liftPageFlow,
     ]
 
     static let structuredContentFlow = TestFlow(

@@ -68,7 +68,8 @@ public struct ReferencePreviewLink: ReusableComponent, Sendable {
                         [
                             "class": ClassName.card,
                             "id": cardID,
-                            "role": "note"
+                            "role": "note",
+                            "data-supplement": ""
                         ]
                     ) {
                         HTML.span([ "class": ClassName.eyebrow ]) {

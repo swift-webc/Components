@@ -50,7 +50,7 @@ public struct HoverPreviewLink: SelectableComponent {
                         label
                     }
 
-                    HTML.span(["class": "\(Self.block)__card"]) {
+                    HTML.span(["class": "\(Self.block)__card", "data-supplement": ""]) {
                         media_nodes()
 
                         HTML.span(["class": "\(Self.block)__meta"]) {

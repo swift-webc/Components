@@ -15,9 +15,13 @@ public protocol HTMLStructuredContentProviding:
 /// meaning comes from the tag (and the `data-role`, `group-title`, `quote`,
 /// `verse` and `language-*` conventions `StructuredContentHTML` writes);
 /// presentation (classes, layout containers) is dropped. Content the lift
-/// can't read (scripts, forms, raw HTML, custom nodes) is reported in
-/// `diagnostics`, so a page's Markdown or llms.txt projection never loses
-/// content silently.
+/// can't read (scripts, forms, raw HTML, custom nodes) or that is hidden is
+/// reported in `diagnostics`, so a page's Markdown or llms.txt projection
+/// never loses content silently.
+///
+/// Left out without a diagnostic, because they are not the page's content:
+/// navigation (`nav`), and supplements (`data-supplement`: hover and
+/// reference cards that repeat what is linked or listed elsewhere).
 ///
 /// This is a bridge for migration and parity: new content is authored as
 /// StructuredContent and lowered, never lifted.
@@ -38,6 +42,8 @@ public enum HTMLStructuredContent {
             /// A custom node without `HTMLStructuredContentProviding`; kept
             /// as its rendered text.
             case opaque(String)
+            /// An element marked `hidden` or `aria-hidden="true"`; left out.
+            case hidden(HTMLTag)
         }
 
         public let kind: Kind
@@ -47,6 +53,7 @@ public enum HTMLStructuredContent {
             case .dropped(let tag): return "dropped <\(tag.name)>"
             case .raw: return "raw HTML kept as text"
             case .opaque(let type): return "\(type) kept as text"
+            case .hidden(let tag): return "hidden <\(tag.name)> left out"
             }
         }
     }
@@ -70,10 +77,11 @@ public enum HTMLStructuredContent {
         )
     }
 
+    /// A page's content: its `<main>` when it has one, else its body.
     public static func lift(
         _ document: HTMLDocument
     ) -> Lifted {
-        lift(document.body)
+        lift(Walker.main(in: document.body) ?? document.body)
     }
 }
 
@@ -81,6 +89,59 @@ private struct Walker {
     var diagnostics: [HTMLStructuredContent.Diagnostic] = []
 
     // MARK: - Blocks
+
+    /// The content region of a document: its `<main>`, so site chrome
+    /// (header, navigation, banners, footer) stays out.
+    static func main(
+        in nodes: HTMLFragment
+    ) -> HTMLFragment? {
+        for node in nodes {
+            switch node {
+            case let element as HTMLElement:
+                if element.tag == .main { return element.children }
+                if let found = main(in: element.children) { return found }
+            case let region as HTMLBundledRegion:
+                if let found = main(in: region.children) { return found }
+            default:
+                break
+            }
+        }
+        return nil
+    }
+
+    enum Omission {
+        /// Not content: navigation, supplements.
+        case silent
+        /// Hidden: reported.
+        case hidden
+    }
+
+    static func omission(
+        _ element: HTMLElement
+    ) -> Omission? {
+        let attrs = element.attrs
+        if element.tag == .nav || attrs.value(for: "data-supplement") != nil {
+            return .silent
+        }
+        if attrs.value(for: "hidden") != nil || attrs.value(for: "aria-hidden") == "true" {
+            return .hidden
+        }
+        return nil
+    }
+
+    /// Whether the walk goes on into `element`; records a diagnostic when
+    /// it doesn't and the omission is reported.
+    mutating func admits(
+        _ element: HTMLElement
+    ) -> Bool {
+        switch Self.omission(element) {
+        case nil: return true
+        case .silent: return false
+        case .hidden:
+            diagnostics.append(.init(kind: .hidden(element.tag)))
+            return false
+        }
+    }
 
     /// Inline runs between blocks become paragraphs.
     mutating func blocks(
@@ -118,7 +179,9 @@ private struct Walker {
     ) -> Bool {
         switch node {
         case let element as HTMLElement:
-            return Self.blockTags.contains(element.tag) || Self.droppedTags.contains(element.tag)
+            return Self.blockTags.contains(element.tag)
+                || Self.droppedTags.contains(element.tag)
+                || (element.tag != .a && Self.containsBlock(element.children))
         case is HTMLRaw, is HTMLBundledRegion, is any HTMLStructuredContentProviding:
             return true
         default:
@@ -161,6 +224,8 @@ private struct Walker {
         let tag = element.tag
         let children = element.children
         let classes = element.attrs.classList
+
+        guard admits(element) else { return [] }
 
         if Self.droppedTags.contains(tag) {
             if !Self.silentTags.contains(tag) {
@@ -350,11 +415,26 @@ private struct Walker {
 
     // MARK: - Inlines
 
+    /// Adjacent boxes (`span`, `a`, `div`, …) are separated by a space:
+    /// their gap came from CSS, and without it `<span>v1</span><span>Beta
+    /// </span>` reads `v1Beta`.
     mutating func inlines(
         _ nodes: HTMLFragment,
         collapsing: Bool = true
     ) -> [StructuredContent.Inline] {
-        Self.merged(nodes.flatMap { inline($0, collapsing: collapsing) })
+        var result: [StructuredContent.Inline] = []
+        var previousBox = false
+        for node in nodes {
+            let part = inline(node, collapsing: collapsing)
+            guard !part.isEmpty else { continue }
+            let box = Self.isBox(node)
+            if box && previousBox {
+                result.append(.text(" "))
+            }
+            result += part
+            previousBox = box
+        }
+        return Self.merged(result)
     }
 
     mutating func inline(
@@ -399,6 +479,14 @@ private struct Walker {
         collapsing: Bool
     ) -> [StructuredContent.Inline] {
         let children = element.children
+        guard admits(element) else { return [] }
+
+        // a control that points to a description (a citation's `[1]`):
+        // its label is a mark in the text
+        if element.tag == .button, element.attrs.value(for: "aria-describedby") != nil {
+            return inlines(children, collapsing: collapsing)
+        }
+
         if Self.droppedTags.contains(element.tag) {
             if !Self.silentTags.contains(element.tag) {
                 diagnostics.append(.init(kind: .dropped(element.tag)))
@@ -417,14 +505,22 @@ private struct Walker {
             return [.code(Self.text(children))]
 
         case .a:
-            let content = inlines(children, collapsing: collapsing)
             guard let href = element.attrs.value(for: "href"), !href.isEmpty else {
-                return content
+                return inlines(children, collapsing: collapsing)
             }
             let target: StructuredContent.LinkTarget = href.hasPrefix("#")
                 ? .anchor(.init(rawValue: String(href.dropFirst())))
                 : .external(href)
-            return [.link(target: target, content: content)]
+
+            // a card: its first box is the link, the rest describes it
+            if let (head, rest) = Self.card(children) {
+                let title = Self.trimmed(inlines(head, collapsing: collapsing))
+                let description = Self.trimmed(inlines(rest, collapsing: collapsing))
+                if !title.isEmpty && !description.isEmpty {
+                    return [.link(target: target, content: title), .text(" — ")] + description
+                }
+            }
+            return [.link(target: target, content: inlines(children, collapsing: collapsing))]
 
         case .q:
             return [.text("“")] + inlines(children, collapsing: collapsing) + [.text("”")]
@@ -462,17 +558,62 @@ private struct Walker {
         nodes.lazy.compactMap { $0 as? HTMLElement }.first { $0.tag == tag }
     }
 
+    /// Elements laid out as boxes: adjacent ones are separate words.
+    static func isBox(
+        _ node: any HTMLNode
+    ) -> Bool {
+        guard let element = node as? HTMLElement else { return false }
+        return boxTags.contains(element.tag) || blockTags.contains(element.tag)
+    }
+
+    static func isWhitespace(
+        _ node: any HTMLNode
+    ) -> Bool {
+        if let text = node as? HTMLText { return text.text.allSatisfy(\.isWhitespace) }
+        return node is HTMLComment || node is HTMLNewline
+    }
+
+    /// A link's content made of two or more boxes and no loose text:
+    /// the first box and the rest.
+    static func card(
+        _ children: HTMLFragment
+    ) -> (HTMLFragment, HTMLFragment)? {
+        let meaningful = children.filter { !isWhitespace($0) }
+        guard meaningful.count >= 2, meaningful.allSatisfy(isBox) else { return nil }
+        return ([meaningful[0]], Array(meaningful.dropFirst()))
+    }
+
+    /// Whether a block element sits anywhere below: an inline element that
+    /// holds one (`span` around a heading) is laid out as a block.
+    static func containsBlock(
+        _ nodes: HTMLFragment
+    ) -> Bool {
+        nodes.contains { node in
+            switch node {
+            case let element as HTMLElement:
+                return blockTags.contains(element.tag) || containsBlock(element.children)
+            case let region as HTMLBundledRegion:
+                return containsBlock(region.children)
+            case let group as HTMLInlineGroup:
+                return containsBlock(group.children)
+            default:
+                return false
+            }
+        }
+    }
+
     /// An inline run that is only an image (and whitespace) is an image block.
     static func loneImage(
         _ run: HTMLFragment
     ) -> StructuredContent? {
-        let meaningful = run.filter { node in
-            if let text = node as? HTMLText { return !text.text.allSatisfy(\.isWhitespace) }
-            return !(node is HTMLComment || node is HTMLNewline)
-        }
+        let meaningful = run.filter { !isWhitespace($0) }
         guard meaningful.count == 1,
-              let image = meaningful[0] as? HTMLElement,
-              image.tag == .img,
+              var image = meaningful[0] as? HTMLElement
+        else { return nil }
+        if image.tag == .picture, let inner = child(image.children, .img) {
+            image = inner
+        }
+        guard image.tag == .img,
               let src = image.attrs.value(for: "src")
         else { return nil }
         return .image(source: .external(src), alt: image.attrs.value(for: "alt") ?? "")
@@ -557,6 +698,11 @@ private struct Walker {
         .blockquote, .pre, .hr, .figure, .figcaption,
         .table, .caption, .thead, .tbody, .tfoot, .tr, .th, .td,
         .fieldset, .legend,
+    ]
+
+    /// Inline elements laid out as boxes (see `isBox`).
+    static let boxTags: Set<HTMLTag> = [
+        .span, .a, .time, .data, .img, .picture,
     ]
 
     /// Elements with no content form.

@@ -64,7 +64,8 @@ public struct InlinePreviewLink: ReusableComponent, Sendable {
                         [
                             "class": "wc-reference-preview__card wc-inline-preview__card",
                             "id": cardID,
-                            "role": "note"
+                            "role": "note",
+                            "data-supplement": ""
                         ]
                     ) {
                         cardContent()
