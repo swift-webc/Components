@@ -20,8 +20,9 @@ public protocol HTMLStructuredContentProviding:
 /// never loses content silently.
 ///
 /// Left out without a diagnostic, because they are not the page's content:
-/// navigation (`nav`), and supplements (`data-supplement`: hover and
-/// reference cards that repeat what is linked or listed elsewhere).
+/// navigation (`nav`), decoration (`aria-hidden="true"`), and supplements
+/// (`data-supplement`: hover and reference cards that repeat what is linked
+/// or listed elsewhere).
 ///
 /// This is a bridge for migration and parity: new content is authored as
 /// StructuredContent and lowered, never lifted.
@@ -42,7 +43,8 @@ public enum HTMLStructuredContent {
             /// A custom node without `HTMLStructuredContentProviding`; kept
             /// as its rendered text.
             case opaque(String)
-            /// An element marked `hidden` or `aria-hidden="true"`; left out.
+            /// An element marked `hidden` (shown later by script, or never);
+            /// left out.
             case hidden(HTMLTag)
         }
 
@@ -110,7 +112,7 @@ private struct Walker {
     }
 
     enum Omission {
-        /// Not content: navigation, supplements.
+        /// Not content: navigation, decoration, supplements.
         case silent
         /// Hidden: reported.
         case hidden
@@ -120,10 +122,13 @@ private struct Walker {
         _ element: HTMLElement
     ) -> Omission? {
         let attrs = element.attrs
-        if element.tag == .nav || attrs.value(for: "data-supplement") != nil {
+        if element.tag == .nav
+            || attrs.value(for: "data-supplement") != nil
+            || attrs.value(for: "aria-hidden") == "true"
+        {
             return .silent
         }
-        if attrs.value(for: "hidden") != nil || attrs.value(for: "aria-hidden") == "true" {
+        if attrs.value(for: "hidden") != nil {
             return .hidden
         }
         return nil
