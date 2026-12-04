@@ -308,7 +308,9 @@ public struct DocsSwitchableTable: SelectableComponent {
             : [
                 "class": "\(Self.block)__cell-mode",
                 "data-docs-switchable-table-content": mode.id,
-                "hidden": ""
+                "hidden": "",
+                // another view of the default mode's content
+                "data-supplement": ""
             ]
 
         return HTML.span(attrs) {
