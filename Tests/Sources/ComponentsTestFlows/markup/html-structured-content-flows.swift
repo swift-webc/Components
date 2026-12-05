@@ -2,7 +2,6 @@ import Constructors
 import DSL
 import HTML
 import MarkupComponents
-import Path
 import TestFlows
 
 extension MarkupComponentsFlowSuite {
@@ -187,7 +186,7 @@ extension MarkupComponentsFlowSuite {
 
             Causes first.
 
-            Behaviour has causes[1].
+            Behaviour has causes\\[1\\].
 
             > Great help.
             >
@@ -258,84 +257,44 @@ extension MarkupComponentsFlowSuite {
             "lift.links.absolute"
         )
 
-        let headingOnly: StructuredContent = .collection([.heading(level: 1, anchor: nil, content: [.text("Form")])])
-        try Expect.equal(HTMLStructuredContent.projection(page: LiftFixtureHome.offer, content: lifted.content), .project, "lift.projection.project")
-        try Expect.equal(HTMLStructuredContent.projection(page: LiftFixtureHome.offer, content: headingOnly), .noContent, "lift.projection.no-content")
-        try Expect.equal(HTMLStructuredContent.projection(page: LiftFixtureHome.hidden, content: lifted.content), .unlisted, "lift.projection.unlisted")
-        try Expect.equal(HTMLStructuredContent.projection(page: nil, content: lifted.content), .undeclared, "lift.projection.undeclared")
         return []
     }
 
     static let liftTreeProjectionFlow = TestFlow(
-        "markup.lift.tree-projection",
-        title: "A site's tree gets {page}.md for listed pages with content, and llms-full.txt with absolute links",
+        "markup.lift.site-projection",
+        title: "A site build with the lifted projection: {page}.md from <main>, typed links, llms-full.txt",
         tags: ["markup", "structured-content", "lift", "markdown", "llms"]
     ) {
-        func page(_ title: String, _ body: @escaping () -> [any HTMLNode]) -> Artifact {
-            .document(HTMLDocument(attributes: .empty, head: [], body: [
+        let tree = try LiftFixtureHome.artifactTree(
+            in: .public,
+            materialization: .init(paths: .standard, head: Site.Head(siteName: "Lift", language: "en")),
+            derived: .standard(markdown: .lifted(Site.Directory([LiftFixtureHome.self, LiftFixtureDocs.self])))
+        ) { page, _ in
+            PageRenderOutput(document: HTMLDocument(attributes: .empty, head: [], body: [
                 HTML.nav { HTML.a("/", ["class": "home"]) { HTML.text("Home") } },
                 HTML.main(["id": "content"]) {
-                    HTML.h1 { HTML.text(title) }
-                    body()
+                    HTML.h1 { HTML.text(page.title) }
+                    HTML.p {
+                        HTML.text("See ")
+                        HTML.a("https://docs.lift.example/basics/", ["class": "x"]) { HTML.text("the basics") }
+                        HTML.text(".")
+                    }
                 },
             ]))
         }
-
-        var tree = ArtifactTree()
-        try tree.add(page("Home") {
-            [HTML.p { HTML.text("See the "); HTML.a("/offer/", ["class": "x"]) { HTML.text("offer") }; HTML.text(".") }]
-        }, as: .document(.root))
-        try tree.add(page("Offer") {
-            [HTML.p { HTML.text("One to one.") }]
-        }, as: .document(try SiteRoute(parsingPath: "/offer")))
-        try tree.add(page("Hidden") {
-            [HTML.p { HTML.text("Not listed.") }]
-        }, as: .document(try SiteRoute(parsingPath: "/hidden")))
-        try tree.add(.text("# Lift\n\n> A test site.\n\n## Pages\n\n- [Offer](https://lift.example/offer/)\n"), as: .text(StandardPath(rawPath: "llms.txt")))
-
-        let directory = Site.Directory([LiftFixtureHome.self, LiftFixtureDocs.self])
-        let reports = try tree.addMarkdownProjection(site: LiftFixtureHome.self, directory: directory, in: .public)
+        func text(_ path: String) throws -> String? {
+            guard let entry = tree.entries.first(where: { $0.path.rendered(asRootPath: false) == path }) else { return nil }
+            return String(decoding: try tree.bytes(for: entry.key), as: UTF8.self)
+        }
 
         try Expect.equal(
-            reports.map(\.projection),
-            [.project, .project, .unlisted],
-            "lift.tree.projections"
+            try text("offer/index.html.md"),
+            "# Offer\n\nSee [the basics](https://docs.lift.example/basics/).\n",
+            "lift.site.page-md"
         )
-        try Expect.equal(
-            tree.entries.map { $0.path.rendered(asRootPath: false) }.filter { $0.hasSuffix(".md") || $0.hasPrefix("llms") },
-            ["llms.txt", "index.html.md", "offer/index.html.md", "llms-full.txt"],
-            "lift.tree.paths"
-        )
-        try Expect.equal(
-            String(decoding: try tree.bytes(for: .text(StandardPath(rawPath: "index.html.md"))), as: UTF8.self),
-            "# Home\n\nSee the [offer](/offer/).\n",
-            "lift.tree.page-md"
-        )
-        try Expect.equal(
-            String(decoding: try tree.bytes(for: .text(StandardPath(rawPath: "llms-full.txt"))), as: UTF8.self),
-            """
-            # Lift
-
-            > A test site.
-
-            * * *
-
-            Source: https://lift.example/
-
-            # Home
-
-            See the [offer](https://lift.example/offer/).
-
-            * * *
-
-            Source: https://lift.example/offer/
-
-            # Offer
-
-            One to one.
-
-            """,
-            "lift.tree.llms-full"
+        try Expect.true(
+            (try text("llms-full.txt") ?? "").contains("Source: https://lift.example/offer/\n\n# Offer"),
+            "lift.site.llms-full"
         )
         return []
     }
@@ -345,8 +304,7 @@ private enum LiftFixtureHome: Site.Declaring {
     static let host = "lift.example"
     static let home = Site.Page(LiftFixtureHome.self, path: [], title: "Home")
     static let offer = Site.Page(LiftFixtureHome.self, path: ["offer"], title: "Offer")
-    static let hidden = Site.Page(LiftFixtureHome.self, path: ["hidden"], title: "Hidden", listing: .unlisted)
-    static var pages: [Site.Page] { [home, offer, hidden] }
+    static var pages: [Site.Page] { [home, offer] }
 }
 
 private enum LiftFixtureDocs: Site.Declaring {

@@ -52,7 +52,7 @@
       "location" : "https://github.com/swift-webc/Constructors.git",
       "state" : {
         "branch" : "master",
-        "revision" : "e8db4c5ed3e4c27ae0137cbdad1de3041111dc59"
+        "revision" : "162c827fa11e581dee81cb9199bde0c294766b49"
       }
     },
     {
@@ -79,7 +79,7 @@
       "location" : "https://github.com/swift-dsl/DSL.git",
       "state" : {
         "branch" : "master",
-        "revision" : "ce68308b50818ca10a506c5f4001f0a98a8a6d34"
+        "revision" : "d1373419b85606d3b1ab8200bb07687fc66a56ea"
       }
     },
     {
@@ -259,7 +259,7 @@
       "location" : "https://github.com/swift-lco/Path.git",
       "state" : {
         "branch" : "master",
-        "revision" : "6a16acf58b1eb03d0277899c014beadd5bf3b2e3"
+        "revision" : "932de351206e4f57651b1321934deb67f3a095bf"
       }
     },
     {
