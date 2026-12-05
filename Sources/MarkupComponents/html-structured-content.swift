@@ -10,6 +10,38 @@ public protocol HTMLStructuredContentProviding:
     var structuredContent: StructuredContent { get }
 }
 
+/// HTML whose content form is given rather than read: a widget whose HTML
+/// is a shell that script fills (reviews from JSON, a search), or an
+/// interactive control with no content form (`.collection([])`). Renders
+/// its HTML unchanged; the lift takes `content` instead of walking it.
+public struct HTMLContentProjection:
+    HTMLStructuredContentProviding
+{
+    public let content: StructuredContent
+    public let children: HTMLFragment
+
+    public init(
+        _ content: StructuredContent,
+        @HTMLBuilder html: () -> [any HTMLNode]
+    ) {
+        self.content = content
+        self.children = html()
+    }
+
+    public var structuredContent: StructuredContent {
+        content
+    }
+
+    public func render(
+        options: HTMLRenderOptions,
+        indent: Int
+    ) -> String {
+        children
+            .map { $0.render(options: options, indent: indent) }
+            .joined()
+    }
+}
+
 /// HTML nodes lifted back to StructuredContent: the inverse of
 /// `StructuredContentHTML`, for pages still authored in the HTML DSL. Element
 /// meaning comes from the tag (and the `data-role`, `group-title`, `quote`,
@@ -242,6 +274,9 @@ private struct Walker {
     ) -> [StructuredContent] {
         switch node {
         case let provider as any HTMLStructuredContentProviding:
+            if case .collection(let items) = provider.structuredContent, items.isEmpty {
+                return []
+            }
             return [provider.structuredContent]
 
         case let region as HTMLBundledRegion:

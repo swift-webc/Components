@@ -161,6 +161,12 @@ extension MarkupComponentsFlowSuite {
                     HTML.text(".")
                 }
                 HTML.p(["hidden": ""]) { HTML.text("Results:") }
+                HTMLContentProjection(.collection([])) {
+                    HTML.p { HTML.text("Your selection:") }
+                }
+                HTMLContentProjection(.quote(.paragraph([.text("Great help.")]), attribution: [.text("Ann")])) {
+                    HTML.div(["id": "reviews"]) { HTML.comment("filled by script") }
+                }
             },
             HTML.div(["class": "footer"]) { HTML.text("Postal address") },
         ])
@@ -181,6 +187,10 @@ extension MarkupComponentsFlowSuite {
             Causes first.
 
             Behaviour has causes[1].
+
+            > Great help.
+            >
+            > — Ann
             """,
             "lift.page.markdown"
         )
