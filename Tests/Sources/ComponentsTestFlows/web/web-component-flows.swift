@@ -20,6 +20,7 @@ enum WebComponentsFlowSuite: TestFlowRegistry {
         + FormFlowFlowSuite.flows
         + PlatformGuidanceFlowSuite.flows
         + GuidePassDocsFlowSuite.flows
+        + SiteNavigationFlowSuite.flows
 }
 
 enum WebComponentsPDFImageFlowSuite: TestFlowRegistry {
