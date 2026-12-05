@@ -529,6 +529,14 @@ public extension SiteNotifier {
 
         return CSSStyleSheet(
             rules: [
+                // the corner dock: the history toggle takes the bottom-left
+                // corner while it shows, so other docked elements (the build
+                // inspector) sit beside it
+                CSS.rule(
+                    CSSSelector.raw(":root:has(.\(s.historyToggle.rawValue):not([hidden]))"),
+                    CSS.decl("--wc-dock-bottom-left", "calc(2.55rem + .5rem)")
+                ),
+
                 CSS.rule(
                     s.root,
                     CSS.decl("display", "contents"),

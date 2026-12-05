@@ -132,7 +132,9 @@ enum SiteNavigationFlowSuite: TestFlowRegistry {
             try Expect.true(panel.contains("Over ons › Nieuws"), "inspector.menu-trail")
             try Expect.true(panel.contains("niet gelijst"), "inspector.unlisted-badge")
             try Expect.true(panel.contains("nav.orphan") == false && panel.contains("graph.orphan"), "inspector.finding")
-            try Expect.true(!panel.contains("<script"), "inspector.no-script")
+            try Expect.true(panel.contains("data-inspector-copy=\"report\"") && panel.contains("data-inspector-copy=\"page\""), "inspector.copy-buttons")
+            try Expect.true(panel.contains("type=\"application/json\"") && panel.contains("wc-inspector-report"), "inspector.embedded-report")
+            try Expect.true(Site.Inspection.standard.script?.contains("clipboard") == true, "inspector.copy-script")
 
             let page = Site.Inspection.standard.page(report).render()
             try Expect.true(page.contains("noindex") && page.contains("Publieke build"), "inspector.page")

@@ -1,5 +1,6 @@
 import Constructors
 import CSS
+import Foundation
 import HTML
 import Primitives
 
@@ -7,8 +8,11 @@ import Primitives
 /// with `.inspection` (test, local) opening a panel: this page (audience,
 /// listing, index, place in the menu, its findings in this build and in the
 /// public build), the whole site tree with hidden pages as links, and every
-/// finding. `/_build/` shows the same for the site as a whole. No script: a
-/// popover and `<details>`. Its own styles, outside the site's theme.
+/// finding. `/_build/` shows the same for the site as a whole. Opening is a
+/// popover and `<details>`; the one script copies the report (whole, or this
+/// page's part) as JSON. Its own styles, outside the site's theme. It sits in
+/// the bottom-left corner beside whatever else docks there
+/// (`--wc-dock-bottom-left`, which the notifier sets while it shows).
 public extension Site.Inspection {
     static var standard: Self {
         .init(
@@ -18,7 +22,8 @@ public extension Site.Inspection {
             page: { report in
                 BuildInspector.page(report)
             },
-            stylesheet: BuildInspector.stylesheet
+            stylesheet: BuildInspector.stylesheet,
+            script: BuildInspector.script
         )
     }
 }
@@ -52,11 +57,15 @@ enum BuildInspector {
                 }
             }
             HTML.div(["id": panelID, "class": "wc-inspector__panel", "popover": "auto", "aria-label": "Build-inspector"]) {
+                embedded(report)
                 head(report, closable: true)
                 HTML.details(["class": "wc-inspector__section", "open": ""]) {
                     HTML.summary { HTML.text("Deze pagina") }
                     if let entry {
                         pageFacts(entry)
+                        HTML.p(["class": "wc-inspector__actions"]) {
+                            copyButton("Deze pagina kopiëren", scope: "page", href: page.href)
+                        }
                         findingsList("Deze build", report.findings(for: page.href), empty: "Geen bevindingen.")
                         if report.publicFindings != nil {
                             findingsList("Publieke build", report.publicFindings(for: page.href), empty: "Geen bevindingen.")
@@ -86,10 +95,12 @@ enum BuildInspector {
                 HTML.meta(["name": "robots", "content": "noindex, nofollow"]),
                 HTML.title("Build \(report.environment) · \(report.host)"),
                 HTML.link(.stylesheet(href: Site.Inspection.stylesheetHref)),
+                HTML.script(src: Site.Inspection.scriptHref, defer: true),
             ],
             body: [
                 HTML.main([Site.Inspection.marker: "", "class": "wc-inspector wc-inspector--page"]) {
                     HTML.h1 { HTML.text("Build \(report.environment) · \(report.host)") }
+                    embedded(report)
                     head(report, closable: false)
                     HTML.section(["class": "wc-inspector__section"]) {
                         HTML.h2 { HTML.text("Bevindingen \(summary(report.publicFindings ?? report.findings))") }
@@ -106,6 +117,34 @@ enum BuildInspector {
 
     // MARK: - Parts
 
+    static let reportID = "wc-inspector-report"
+
+    /// The report as a JSON data block, so a copy needs no request (a
+    /// clipboard write must happen in the click itself). `<` is escaped so
+    /// nothing in it can close the element.
+    static func embedded(
+        _ report: Report
+    ) -> any HTMLNode {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        let json = (try? encoder.encode(report)).map { String(decoding: $0, as: UTF8.self) } ?? "{}"
+        return HTML.el(.script, ["type": "application/json", "id": reportID]) {
+            [HTML.raw(json.replacingOccurrences(of: "<", with: "\\u003c"))]
+        }
+    }
+
+    static func copyButton(
+        _ label: String,
+        scope: String,
+        href: String? = nil
+    ) -> any HTMLNode {
+        var attributes: HTMLAttribute = ["type": "button", "class": "wc-inspector__copy", "data-inspector-copy": scope]
+        if let href {
+            attributes.merge(["data-href": href])
+        }
+        return HTML.button(attributes) { HTML.text(label) }
+    }
+
     static func head(
         _ report: Report,
         closable: Bool
@@ -118,6 +157,7 @@ enum BuildInspector {
             HTML.p(["class": "wc-inspector__links"]) {
                 HTML.a(Site.Inspection.pageHref) { HTML.text("Rapport") }
                 HTML.a(Site.Inspection.reportHref) { HTML.text("JSON") }
+                copyButton("JSON kopiëren", scope: "report")
             }
             if closable {
                 HTML.button(
@@ -291,8 +331,9 @@ enum BuildInspector {
                 CSS.rule(
                     ".wc-inspector__button",
                     CSS.decl("position", "fixed"),
-                    CSS.decl("left", "12px"),
-                    CSS.decl("bottom", "12px"),
+                    // beside whatever docks in the corner (the notifier's toggle)
+                    CSS.decl("left", "calc(max(1rem, env(safe-area-inset-left)) + var(--wc-dock-bottom-left, 0px))"),
+                    CSS.decl("bottom", "max(1rem, env(safe-area-inset-bottom))"),
                     CSS.decl("z-index", "2147483000"),
                     CSS.decl("display", "inline-flex"),
                     CSS.decl("align-items", "center"),
@@ -321,7 +362,7 @@ enum BuildInspector {
                 CSS.rule(
                     ".wc-inspector__panel",
                     CSS.decl("position", "fixed"),
-                    CSS.decl("inset", "auto auto 52px 12px"),
+                    CSS.decl("inset", "auto auto calc(max(1rem, env(safe-area-inset-bottom)) + 40px) calc(max(1rem, env(safe-area-inset-left)) + var(--wc-dock-bottom-left, 0px))"),
                     CSS.decl("width", "min(460px, calc(100vw - 24px))"),
                     CSS.decl("max-height", "min(78vh, 720px)"),
                     CSS.decl("margin", "0"),
@@ -369,6 +410,24 @@ enum BuildInspector {
                 CSS.rule(
                     ".wc-inspector a",
                     CSS.decl("color", "#0969da")
+                ),
+                CSS.rule(
+                    ".wc-inspector__copy",
+                    CSS.decl("padding", "2px 8px"),
+                    CSS.decl("border", "1px solid #d0d7de"),
+                    CSS.decl("border-radius", "6px"),
+                    CSS.decl("background", "#ffffff"),
+                    CSS.decl("color", "#1f2328"),
+                    CSS.decl("font", "inherit"),
+                    CSS.decl("cursor", "pointer")
+                ),
+                CSS.rule(
+                    ".wc-inspector__copy:hover",
+                    CSS.decl("background", "#f3f4f6")
+                ),
+                CSS.rule(
+                    ".wc-inspector__actions",
+                    CSS.decl("margin", "6px 0")
                 ),
                 CSS.rule(
                     ".wc-inspector__close",
@@ -473,4 +532,68 @@ enum BuildInspector {
             ]
         )
     }
+
+    // MARK: - Script
+
+    /// Copies the embedded report, or this page's part of it (the page and
+    /// its findings in both builds), as pretty JSON. The Clipboard API in a
+    /// secure context, a hidden textarea otherwise (a `.lan` host over
+    /// plain http).
+    static let script = """
+    (function () {
+        "use strict";
+
+        function report() {
+            var node = document.getElementById("\(reportID)");
+            return node ? JSON.parse(node.textContent) : null;
+        }
+
+        function part(data, button) {
+            if (button.getAttribute("data-inspector-copy") !== "page") return data;
+            var href = button.getAttribute("data-href");
+            function only(list) {
+                return (list || []).filter(function (finding) { return finding.page === href; });
+            }
+            return {
+                host: data.host,
+                environment: data.environment,
+                page: (data.pages || []).filter(function (page) { return page.href === href; })[0] || null,
+                findings: only(data.findings),
+                publicFindings: data.publicFindings ? only(data.publicFindings) : null
+            };
+        }
+
+        function copy(text) {
+            if (navigator.clipboard && window.isSecureContext) {
+                return navigator.clipboard.writeText(text);
+            }
+            var area = document.createElement("textarea");
+            area.value = text;
+            area.setAttribute("readonly", "");
+            area.style.position = "fixed";
+            area.style.opacity = "0";
+            document.body.appendChild(area);
+            area.select();
+            var done = false;
+            try { done = document.execCommand("copy"); } catch (error) { done = false; }
+            area.remove();
+            return done ? Promise.resolve() : Promise.reject(new Error("copy failed"));
+        }
+
+        document.addEventListener("click", function (event) {
+            var button = event.target instanceof Element ? event.target.closest("[data-inspector-copy]") : null;
+            if (!button) return;
+            var data = report();
+            if (!data) return;
+            var label = button.getAttribute("data-label") || button.textContent;
+            button.setAttribute("data-label", label);
+            copy(JSON.stringify(part(data, button), null, 2) + "\\n").then(
+                function () { button.textContent = "Gekopieerd"; },
+                function () { button.textContent = "Kopiëren mislukt"; }
+            ).then(function () {
+                setTimeout(function () { button.textContent = label; }, 1600);
+            });
+        });
+    }());
+    """
 }
