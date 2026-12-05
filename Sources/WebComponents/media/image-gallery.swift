@@ -14,13 +14,20 @@ public struct ImageGallery:
     public struct Image: Sendable {
         public let src: String
         public let alt: String
+        /// Intrinsic size, when known: rendered as `width`/`height`.
+        public let width: Int?
+        public let height: Int?
 
         public init(
             src: String,
-            alt: String
+            alt: String,
+            width: Int? = nil,
+            height: Int? = nil
         ) {
             self.src = src
             self.alt = alt
+            self.width = width
+            self.height = height
         }
     }
 
@@ -99,16 +106,7 @@ public struct ImageGallery:
                                 image.src,
                             alt:
                                 image.alt,
-                            [
-                                "class":
-                                    "\(Self.block)__image \(imageClass)",
-                                "loading":
-                                    "lazy",
-                                "decoding":
-                                    "async",
-                                "draggable":
-                                    "false"
-                            ]
+                            Self.attributes(image, imageClass: imageClass)
                         )
                     }
                 }
@@ -789,5 +787,24 @@ public struct ImageGallery:
                 )
             ]
         )
+    }
+}
+
+extension ImageGallery {
+    /// An image's attributes: lazy, async, and its size when known.
+    static func attributes(
+        _ image: Image,
+        imageClass: String
+    ) -> HTMLAttribute {
+        var attributes: HTMLAttribute = [
+            "class": "\(block)__image \(imageClass)",
+            "loading": "lazy",
+            "decoding": "async",
+            "draggable": "false",
+        ]
+        if let width = image.width, let height = image.height {
+            attributes.merge(["width": String(width), "height": String(height)])
+        }
+        return attributes
     }
 }

@@ -91,13 +91,21 @@ public struct RecommendedProduct: Sendable {
     public struct Image: Sendable {
         public let url: URL
         public let alt: String
+        /// Intrinsic size, when known: the browser reserves the image's box
+        /// before it loads.
+        public let width: Int?
+        public let height: Int?
 
         public init(
             url: URL,
-            alt: String
+            alt: String,
+            width: Int? = nil,
+            height: Int? = nil
         ) {
             self.url = url
             self.alt = alt
+            self.width = width
+            self.height = height
         }
     }
 

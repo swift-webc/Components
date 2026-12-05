@@ -148,7 +148,7 @@ public struct RecommendedProductDetail:
                         "Productafbeeldingen van \(product.name)",
                     images:
                         product.images.map {
-                            .init(src: $0.url.absoluteString, alt: $0.alt)
+                            .init(src: $0.url.absoluteString, alt: $0.alt, width: $0.width, height: $0.height)
                         },
                     imageClass:
                         "\(Self.block)__image"
