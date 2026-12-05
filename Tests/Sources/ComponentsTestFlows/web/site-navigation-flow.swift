@@ -118,5 +118,25 @@ enum SiteNavigationFlowSuite: TestFlowRegistry {
             try Expect.true(docs.contains(".wc-docs-mobile-menu-button__line:nth-child(3)") && docs.contains("rotate(-45deg)"), "icon.docs-uses-it")
             return []
         },
+        TestFlow(
+            "build-inspector",
+            title: "The inspector panel: this page, the site tree with hidden pages, findings of both builds; no script",
+            tags: ["inspection", "a11y"]
+        ) {
+            let finding = Site.Diagnostic(rule: .orphan, severity: .warning, page: "/nieuws/", message: "no other page in this build links here")
+            let report = FixtureNavigated.buildReport(in: .test, findings: [finding], publicFindings: [finding], tree: ArtifactTree())
+            let panel = Site.Inspection.standard.panel(report, FixtureNavigated.news).snippet()
+
+            try Expect.true(panel.contains(Site.Inspection.marker), "inspector.marker")
+            try Expect.true(panel.contains("popover=\"auto\"") && panel.contains("popovertarget=\"wc-inspector-panel\""), "inspector.popover")
+            try Expect.true(panel.contains("Over ons › Nieuws"), "inspector.menu-trail")
+            try Expect.true(panel.contains("niet gelijst"), "inspector.unlisted-badge")
+            try Expect.true(panel.contains("nav.orphan") == false && panel.contains("graph.orphan"), "inspector.finding")
+            try Expect.true(!panel.contains("<script"), "inspector.no-script")
+
+            let page = Site.Inspection.standard.page(report).render()
+            try Expect.true(page.contains("noindex") && page.contains("Publieke build"), "inspector.page")
+            return []
+        },
     ]
 }
