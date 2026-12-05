@@ -256,6 +256,12 @@ extension MarkupComponentsFlowSuite {
             """,
             "lift.links.absolute"
         )
+
+        let headingOnly: StructuredContent = .collection([.heading(level: 1, anchor: nil, content: [.text("Form")])])
+        try Expect.equal(HTMLStructuredContent.projection(page: LiftFixtureHome.offer, content: lifted.content), .project, "lift.projection.project")
+        try Expect.equal(HTMLStructuredContent.projection(page: LiftFixtureHome.offer, content: headingOnly), .noContent, "lift.projection.no-content")
+        try Expect.equal(HTMLStructuredContent.projection(page: LiftFixtureHome.hidden, content: lifted.content), .unlisted, "lift.projection.unlisted")
+        try Expect.equal(HTMLStructuredContent.projection(page: nil, content: lifted.content), .undeclared, "lift.projection.undeclared")
         return []
     }
 }
@@ -264,7 +270,8 @@ private enum LiftFixtureHome: Site.Declaring {
     static let host = "lift.example"
     static let home = Site.Page(LiftFixtureHome.self, path: [], title: "Home")
     static let offer = Site.Page(LiftFixtureHome.self, path: ["offer"], title: "Offer")
-    static var pages: [Site.Page] { [home, offer] }
+    static let hidden = Site.Page(LiftFixtureHome.self, path: ["hidden"], title: "Hidden", listing: .unlisted)
+    static var pages: [Site.Page] { [home, offer, hidden] }
 }
 
 private enum LiftFixtureDocs: Site.Declaring {
