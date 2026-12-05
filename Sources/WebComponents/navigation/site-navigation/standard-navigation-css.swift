@@ -28,6 +28,8 @@ extension StandardNavigation {
                 CSS.rule(
                     ".site-nav",
                     CSS.decl("display", "none"),
+                    // the bar keeps its width; the logo side gives way
+                    CSS.decl("flex", "0 0 auto"),
                     CSS.decl("font-size", "0.95rem")
                 ),
                 CSS.rule(
@@ -53,6 +55,7 @@ extension StandardNavigation {
                     CSS.decl("border-radius", "999px"),
                     CSS.decl("color", Self.ink),
                     CSS.decl("font-weight", "600"),
+                    CSS.decl("white-space", "nowrap"),
                     CSS.decl("text-decoration", "none"),
                     CSS.decl("transition", "background-color 0.15s ease")
                 ),
@@ -82,6 +85,7 @@ extension StandardNavigation {
                     CSS.decl("color", Self.ink),
                     CSS.decl("font", "inherit"),
                     CSS.decl("font-weight", "600"),
+                    CSS.decl("white-space", "nowrap"),
                     CSS.decl("cursor", "pointer")
                 ),
                 CSS.rule(
