@@ -88,6 +88,17 @@ extension StandardNavigation {
                     CSS.decl("white-space", "nowrap"),
                     CSS.decl("cursor", "pointer")
                 ),
+                // the dots: a round icon button, the bar's height
+                CSS.rule(
+                    ".site-nav__more-trigger--dots",
+                    CSS.decl("justify-content", "center"),
+                    CSS.decl("width", "40px"),
+                    CSS.decl("padding", "0")
+                ),
+                CSS.rule(
+                    ".site-nav__more-trigger:hover, .site-nav__more-trigger[aria-expanded=\"true\"]",
+                    CSS.decl("background", Self.soft)
+                ),
                 CSS.rule(
                     ".site-nav__more-icon",
                     CSS.decl("transform", "rotate(90deg)"),

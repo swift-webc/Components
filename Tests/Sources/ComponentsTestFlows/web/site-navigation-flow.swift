@@ -57,6 +57,10 @@ enum SiteNavigationFlowSuite: TestFlowRegistry {
             try Expect.true(html.contains("aria-expanded=\"true\""), "bar.trail-open")
             try Expect.true(!html.contains("/voorwaarden"), "bar.no-unlisted")
             try Expect.true(!html.contains("aria-haspopup"), "bar.no-haspopup")
+
+            let dots = [StandardNavigation(more: .dots).bar(context(FixtureNavigated.news))].snippet()
+            try Expect.true(dots.contains("site-nav__more-trigger--dots") && dots.contains("aria-label=\"Meer\""), "bar.dots-named")
+            try Expect.true(dots.contains("href=\"/werkgebied/\""), "bar.dots-panel-links")
             return []
         },
         TestFlow(

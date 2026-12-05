@@ -99,17 +99,32 @@ public struct StandardNavigation:
     /// Whether a child page shows its section row too (by default only the
     /// page that has children; a child has its breadcrumbs).
     public var sectionLinksOnChildren: Bool
+    public var more: More
+
+    /// How the bar's "more" control looks: its label with a chevron, or
+    /// three horizontal dots (the convention for "more of this row";
+    /// vertical dots mean actions), named by the label (`aria-label`, and
+    /// `title` on hover). Search engines follow the panel's links either way.
+    public enum More:
+        Sendable,
+        Hashable
+    {
+        case label
+        case dots
+    }
 
     public init(
         copy: Copy = .dutch,
         breakpoints: Breakpoints = .init(),
         menuID: String = "site-menu",
-        sectionLinksOnChildren: Bool = false
+        sectionLinksOnChildren: Bool = false,
+        more: More = .label
     ) {
         self.copy = copy
         self.breakpoints = breakpoints
         self.menuID = menuID
         self.sectionLinksOnChildren = sectionLinksOnChildren
+        self.more = more
     }
 
     static let panelID = "site-nav-panel"
@@ -133,17 +148,14 @@ extension StandardNavigation {
                     }
                 }
                 HTML.li(["class": "site-nav__more"]) {
-                    HTML.button(
-                        [
-                            "type": "button",
-                            "class": "site-nav__more-trigger",
-                            "data-site-nav": "more",
-                            "aria-expanded": "false",
-                            "aria-controls": Self.panelID,
-                        ]
-                    ) {
-                        HTML.span { HTML.text(copy.more) }
-                        Self.chevron("site-nav__more-icon")
+                    HTML.button(moreAttributes) {
+                        switch more {
+                        case .label:
+                            HTML.span { HTML.text(copy.more) }
+                            Self.chevron("site-nav__more-icon")
+                        case .dots:
+                            Self.dots()
+                        }
                     }
                     HTML.div(["id": Self.panelID, "class": "site-nav__panel", "data-site-nav": "panel"]) {
                         tree(context.tree.structureItems, context, prefix: "site-nav-panel", level: 0)
@@ -151,6 +163,20 @@ extension StandardNavigation {
                 }
             }
         }
+    }
+
+    var moreAttributes: HTMLAttribute {
+        var attributes: HTMLAttribute = [
+            "type": "button",
+            "class": more == .dots ? "site-nav__more-trigger site-nav__more-trigger--dots" : "site-nav__more-trigger",
+            "data-site-nav": "more",
+            "aria-expanded": "false",
+            "aria-controls": Self.panelID,
+        ]
+        if more == .dots {
+            attributes.merge(["aria-label": copy.more, "title": copy.more])
+        }
+        return attributes
     }
 
     public func menuButton() -> any HTMLNode {
@@ -325,6 +351,12 @@ extension StandardNavigation {
             attributes.merge(["rel": "noopener"])
         }
         return attributes
+    }
+
+    static func dots() -> any HTMLNode {
+        HTML.svg(["class": "site-nav__more-dots", "width": "20", "height": "20", "viewBox": "0 0 24 24", "aria-hidden": "true"]) {
+            HTML.path(["d": "M5 13.75a1.75 1.75 0 1 0 0-3.5 1.75 1.75 0 0 0 0 3.5zm7 0a1.75 1.75 0 1 0 0-3.5 1.75 1.75 0 0 0 0 3.5zm7 0a1.75 1.75 0 1 0 0-3.5 1.75 1.75 0 0 0 0 3.5z", "fill": "currentColor"])
+        }
     }
 
     static func chevron(
