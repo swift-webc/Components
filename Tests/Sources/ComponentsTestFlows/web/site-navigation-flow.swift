@@ -140,7 +140,8 @@ enum SiteNavigationFlowSuite: TestFlowRegistry {
             try Expect.true(panel.contains("n/a"), "inspector.not-applicable")
             try Expect.true(panel.contains("Site graph") && panel.contains("Accessibility"), "inspector.areas")
             try Expect.true(panel.contains("data-inspector-copy=\"report\"") && panel.contains("data-inspector-copy=\"page\""), "inspector.copy-buttons")
-            try Expect.true(panel.contains("type=\"application/json\"") && panel.contains("wc-inspector-report"), "inspector.embedded-report")
+            try Expect.true(!panel.contains("type=\"application/json\""), "inspector.no-embedded-report")
+            try Expect.true(Site.Inspection.standard.script?.contains("/_build/report.json") == true, "inspector.copy-fetches")
             try Expect.true(Site.Inspection.standard.script?.contains("clipboard") == true, "inspector.copy-script")
 
             let page = Site.Inspection.standard.page(report).render()

@@ -1,3 +1,4 @@
+import Constructors
 import CSS
 
 extension BuildInspector {
@@ -505,18 +506,14 @@ extension BuildInspector {
 
     // MARK: - Script
 
-    /// Copies the embedded report, or this page's part of it (the page and
-    /// its findings in both builds), as pretty JSON. The Clipboard API in a
-    /// secure context, a hidden textarea otherwise (a `.lan` host over
-    /// plain http).
+    /// Copies the report (`/_build/report.json`), or this page's part of it
+    /// (the page and its findings in both builds), as pretty JSON. The
+    /// clipboard gets a pending item in the click itself (Safari allows a
+    /// write only there) that the request then fills; without that API, the
+    /// text is written once it arrives, or a hidden textarea copies it.
     static let script = """
     (function () {
         "use strict";
-
-        function report() {
-            var node = document.getElementById("\(reportID)");
-            return node ? JSON.parse(node.textContent) : null;
-        }
 
         function part(data, button) {
             if (button.getAttribute("data-inspector-copy") !== "page") return data;
@@ -533,10 +530,7 @@ extension BuildInspector {
             };
         }
 
-        function copy(text) {
-            if (navigator.clipboard && window.isSecureContext) {
-                return navigator.clipboard.writeText(text);
-            }
+        function fallback(text) {
             var area = document.createElement("textarea");
             area.value = text;
             area.setAttribute("readonly", "");
@@ -547,23 +541,38 @@ extension BuildInspector {
             var done = false;
             try { done = document.execCommand("copy"); } catch (error) { done = false; }
             area.remove();
-            return done ? Promise.resolve() : Promise.reject(new Error("copy failed"));
+            if (!done) throw new Error("copy failed");
+        }
+
+        function copy(text) {
+            if (navigator.clipboard && window.isSecureContext) {
+                if (window.ClipboardItem && navigator.clipboard.write) {
+                    return navigator.clipboard.write([
+                        new ClipboardItem({
+                            "text/plain": text.then(function (value) { return new Blob([value], { type: "text/plain" }); })
+                        })
+                    ]);
+                }
+                return text.then(function (value) { return navigator.clipboard.writeText(value); });
+            }
+            return text.then(fallback);
         }
 
         document.addEventListener("click", function (event) {
             var button = event.target instanceof Element ? event.target.closest("[data-inspector-copy]") : null;
             if (!button) return;
-            var data = report();
-            if (!data) return;
             var label = button.querySelector(".wc-inspector__copy-label") || button;
-            var text = label.getAttribute("data-label") || label.textContent;
-            label.setAttribute("data-label", text);
-            copy(JSON.stringify(part(data, button), null, 2) + "\\n").then(
+            var original = label.getAttribute("data-label") || label.textContent;
+            label.setAttribute("data-label", original);
+            var text = fetch("\(Site.Inspection.reportHref)", { cache: "no-store" })
+                .then(function (response) { return response.json(); })
+                .then(function (data) { return JSON.stringify(part(data, button), null, 2) + "\\n"; });
+            copy(text).then(
                 function () { label.textContent = "Copied"; button.classList.add("is-copied"); },
                 function () { label.textContent = "Copy failed"; }
             ).then(function () {
                 setTimeout(function () {
-                    label.textContent = text;
+                    label.textContent = original;
                     button.classList.remove("is-copied");
                 }, 1600);
             });

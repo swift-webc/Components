@@ -36,7 +36,6 @@ enum BuildInspector {
     typealias Rule = Site.DiagnosticRule
 
     static let panelID = "wc-inspector-panel"
-    static let reportID = "wc-inspector-report"
 
     // MARK: - Checks
 
@@ -162,7 +161,6 @@ enum BuildInspector {
                 }
             }
             HTML.div(["id": panelID, "class": "wc-inspector__panel", "popover": "auto", "aria-label": "Build inspector"]) {
-                embedded(report)
                 head(report, closable: true)
                 HTML.div(["class": "wc-inspector__body"]) {
                     overview(report)
@@ -172,7 +170,12 @@ enum BuildInspector {
                     }
                     HTML.details(["class": "wc-inspector__section"]) {
                         HTML.summary { HTML.text("Checks (\(rules(report).count))") }
-                        checks(report)
+                        HTML.p(["class": "wc-inspector__muted"]) {
+                            HTML.text("Findings on this page; every finding is on the ")
+                            HTML.a(Site.Inspection.pageHref) { HTML.text("dashboard") }
+                            HTML.text(".")
+                        }
+                        checks(report, page: page.href)
                     }
                     HTML.details(["class": "wc-inspector__section"]) {
                         HTML.summary { HTML.text("Site (\(report.pages.count) pages)") }
@@ -198,7 +201,6 @@ enum BuildInspector {
             ],
             body: [
                 HTML.main([Site.Inspection.marker: "", "class": "wc-inspector wc-inspector--page"]) {
-                    embedded(report)
                     head(report, closable: false)
                     HTML.div(["class": "wc-inspector__body"]) {
                         overview(report)
@@ -394,8 +396,11 @@ enum BuildInspector {
 
     // MARK: - Checks list
 
+    /// Every check with its results; with `page`, the findings listed under
+    /// each are that page's only (the panel), the counts stay the build's.
     static func checks(
-        _ report: Report
+        _ report: Report,
+        page: String? = nil
     ) -> any HTMLNode {
         let builds = builds(report)
         let rules = rules(report)
@@ -408,14 +413,15 @@ enum BuildInspector {
         return HTML.div(["class": "wc-inspector__areas"]) {
             for name in areas {
                 HTML.p(["class": "wc-inspector__area"]) { HTML.text(name) }
-                checkList(rules.filter { area($0) == name }, builds)
+                checkList(rules.filter { area($0) == name }, builds, page: page)
             }
         }
     }
 
     static func checkList(
         _ rules: [Rule],
-        _ builds: [Build]
+        _ builds: [Build],
+        page: String?
     ) -> any HTMLNode {
         HTML.ul(["class": "wc-inspector__checks", "role": "list"]) {
             for rule in rules {
@@ -424,7 +430,8 @@ enum BuildInspector {
                 let worst: Status = statuses.contains(.failed) ? .failed
                     : statuses.contains(.warning) ? .warning
                     : statuses.allSatisfy({ $0 == .skipped }) ? .skipped : .passed
-                let any = results.contains { !$0.findings.isEmpty }
+                let shown = results.map { result in result.findings.filter { page == nil || $0.page == page } }
+                let any = shown.contains { !$0.isEmpty }
 
                 HTML.li(["class": "wc-inspector__check"]) {
                     HTML.details {
@@ -447,15 +454,19 @@ enum BuildInspector {
                         HTML.div(["class": "wc-inspector__check-detail"]) {
                             if !any {
                                 HTML.p(["class": "wc-inspector__muted"]) {
-                                    HTML.text(worst == .skipped ? "Applies to nothing in these builds." : "Passes in every build.")
+                                    HTML.text(
+                                        worst == .skipped ? "Applies to nothing in these builds."
+                                            : page != nil && results.contains(where: { !$0.findings.isEmpty }) ? "Nothing on this page."
+                                            : "Passes in every build."
+                                    )
                                 }
                             }
-                            for index in builds.indices where !results[index].findings.isEmpty {
+                            for index in builds.indices where !shown[index].isEmpty {
                                 HTML.p(["class": "wc-inspector__group-title"]) {
                                     HTML.text(builds[index].title)
-                                    HTML.span(["class": "wc-inspector__muted"]) { HTML.text(" · " + count(results[index].findings)) }
+                                    HTML.span(["class": "wc-inspector__muted"]) { HTML.text(" · " + count(shown[index])) }
                                 }
-                                findingList(results[index].findings, showPage: true)
+                                findingList(shown[index], showPage: page == nil)
                             }
                         }
                     }
@@ -611,20 +622,6 @@ enum BuildInspector {
     }
 
     // MARK: - Small parts
-
-    /// The report as a JSON data block, so a copy needs no request (a
-    /// clipboard write must happen in the click itself). `<` is escaped so
-    /// nothing in it can close the element.
-    static func embedded(
-        _ report: Report
-    ) -> any HTMLNode {
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.sortedKeys]
-        let json = (try? encoder.encode(report)).map { String(decoding: $0, as: UTF8.self) } ?? "{}"
-        return HTML.el(.script, ["type": "application/json", "id": reportID]) {
-            [HTML.raw(json.replacingOccurrences(of: "<", with: "\\u003c"))]
-        }
-    }
 
     static func copyButton(
         _ label: String,
