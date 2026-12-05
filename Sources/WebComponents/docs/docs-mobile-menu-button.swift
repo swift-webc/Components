@@ -8,6 +8,9 @@ public struct DocsMobileMenuButton: SelectableComponent {
 
     public static let block = "wc-docs-mobile-menu-button"
 
+    /// The lines that morph into an ✕ when the drawer opens.
+    static let icon = MenuToggleIcon(block: block)
+
     public let id: String
     public let targetID: String
     public let ariaLabel: String
@@ -42,9 +45,7 @@ public struct DocsMobileMenuButton: SelectableComponent {
                         "data-docs-mobile-menu-button": ""
                     ]
                 ) {
-                    HTML.span(["class": "\(Self.block)__line"]) {}
-                    HTML.span(["class": "\(Self.block)__line"]) {}
-                    HTML.span(["class": "\(Self.block)__line"]) {}
+                    Self.icon.lines
                 }
             ],
             stylesheets: includeStyles ? [Self.stylesheet()] : []
@@ -73,49 +74,7 @@ public struct DocsMobileMenuButton: SelectableComponent {
                     ".\(block)[hidden]",
                     CSS.decl("display", "none")
                 ),
-
-                CSS.rule(
-                    ".\(block)__line",
-                    CSS.decl("position", "absolute"),
-                    CSS.decl("left", "10px"),
-                    CSS.decl("right", "10px"),
-                    CSS.decl("height", "1.5px"),
-                    CSS.decl("border-radius", "999px"),
-                    CSS.decl("background", "currentColor"),
-                    CSS.decl("transform-origin", "center"),
-                    CSS.decl("transition", "transform 160ms ease, opacity 120ms ease")
-                ),
-
-                CSS.rule(
-                    ".\(block)__line:nth-child(1)",
-                    CSS.decl("transform", "translateY(-6px)")
-                ),
-
-                CSS.rule(
-                    ".\(block)__line:nth-child(2)",
-                    CSS.decl("transform", "translateY(0)")
-                ),
-
-                CSS.rule(
-                    ".\(block)__line:nth-child(3)",
-                    CSS.decl("transform", "translateY(6px)")
-                ),
-
-                CSS.rule(
-                    ".\(block).open .\(block)__line:nth-child(1), .\(block)[aria-expanded=\"true\"] .\(block)__line:nth-child(1)",
-                    CSS.decl("transform", "translateY(0) rotate(45deg)")
-                ),
-
-                CSS.rule(
-                    ".\(block).open .\(block)__line:nth-child(2), .\(block)[aria-expanded=\"true\"] .\(block)__line:nth-child(2)",
-                    CSS.decl("opacity", "0")
-                ),
-
-                CSS.rule(
-                    ".\(block).open .\(block)__line:nth-child(3), .\(block)[aria-expanded=\"true\"] .\(block)__line:nth-child(3)",
-                    CSS.decl("transform", "translateY(0) rotate(-45deg)")
-                )
-            ],
+            ] + icon.rules,
             media: [
                 CSS.media(
                     "(max-width: 1200px)",

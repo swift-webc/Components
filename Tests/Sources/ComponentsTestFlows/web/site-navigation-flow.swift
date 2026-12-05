@@ -100,17 +100,18 @@ enum SiteNavigationFlowSuite: TestFlowRegistry {
             return []
         },
         TestFlow(
-            "popover-blur-entrance",
-            title: "The kept menu entrance: blur, scale and fade in, the backdrop dims and blurs, none without motion",
-            tags: ["motion", "overlays"]
+            "menu-toggle-icon",
+            title: "The menu icon's three lines morph into an ✕ when its button is expanded; the docs button uses it",
+            tags: ["motion", "navigation"]
         ) {
-            let css = PopoverBlurEntrance(selector: ".site-menu", name: "menu").stylesheet.render()
-            let compact = css.filter { !$0.isWhitespace }
-            try Expect.true(compact.contains(".site-menu:popover-open"), "entrance.open-state")
-            try Expect.true(compact.contains("blur(7px)") && compact.contains("scale:1.2"), "entrance.from")
-            try Expect.true(compact.contains("menu-in") && compact.contains("menu-backdrop-in"), "entrance.keyframes")
-            try Expect.true(compact.contains("backdrop-filter:blur(6px)"), "entrance.backdrop")
-            try Expect.true(compact.contains("prefers-reduced-motion"), "entrance.reduced-motion")
+            let icon = MenuToggleIcon(block: "menu-button")
+            try Expect.equal(icon.lines.count, 3, "icon.three-lines")
+            let css = CSSStyleSheet(rules: icon.rules).render().filter { !$0.isWhitespace }
+            try Expect.true(css.contains(".menu-button[aria-expanded=\"true\"].menu-button__line:nth-child(1)"), "icon.open-state")
+            try Expect.true(css.contains("rotate(45deg)") && css.contains("rotate(-45deg)"), "icon.cross")
+
+            let docs = DocsMobileMenuButton.stylesheet().render().filter { !$0.isWhitespace }
+            try Expect.true(docs.contains(".wc-docs-mobile-menu-button__line:nth-child(3)") && docs.contains("rotate(-45deg)"), "icon.docs-uses-it")
             return []
         },
     ]
