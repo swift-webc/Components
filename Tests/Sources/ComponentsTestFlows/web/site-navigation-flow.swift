@@ -99,5 +99,19 @@ enum SiteNavigationFlowSuite: TestFlowRegistry {
             try Expect.equal(rendering.scripts.count, 1, "menu.script")
             return []
         },
+        TestFlow(
+            "popover-blur-entrance",
+            title: "The kept menu entrance: blur, scale and fade in, the backdrop dims and blurs, none without motion",
+            tags: ["motion", "overlays"]
+        ) {
+            let css = PopoverBlurEntrance(selector: ".site-menu", name: "menu").stylesheet.render()
+            let compact = css.filter { !$0.isWhitespace }
+            try Expect.true(compact.contains(".site-menu:popover-open"), "entrance.open-state")
+            try Expect.true(compact.contains("blur(7px)") && compact.contains("scale:1.2"), "entrance.from")
+            try Expect.true(compact.contains("menu-in") && compact.contains("menu-backdrop-in"), "entrance.keyframes")
+            try Expect.true(compact.contains("backdrop-filter:blur(6px)"), "entrance.backdrop")
+            try Expect.true(compact.contains("prefers-reduced-motion"), "entrance.reduced-motion")
+            return []
+        },
     ]
 }
