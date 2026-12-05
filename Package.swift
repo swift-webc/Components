@@ -77,6 +77,10 @@ let package = Package(
             url: "https://github.com/swift-lco/Assets.git",
             branch: "master"
         ),
+        .package(
+            url: "https://github.com/swift-lco/Path.git",
+            branch: "master"
+        ),
     ],
     targets: [
         .target(
@@ -117,6 +121,14 @@ let package = Package(
         .target(
             name: "MarkupComponents",
             dependencies: [
+                .product(
+                    name: "Primitives",
+                    package: "Primitives"
+                ),
+                .product(
+                    name: "Path",
+                    package: "Path"
+                ),
                 .product(
                     name: "Macros",
                     package: "Macros"

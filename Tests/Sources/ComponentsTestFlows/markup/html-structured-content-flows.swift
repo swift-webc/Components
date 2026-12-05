@@ -2,6 +2,7 @@ import Constructors
 import DSL
 import HTML
 import MarkupComponents
+import Path
 import TestFlows
 
 extension MarkupComponentsFlowSuite {
@@ -262,6 +263,80 @@ extension MarkupComponentsFlowSuite {
         try Expect.equal(HTMLStructuredContent.projection(page: LiftFixtureHome.offer, content: headingOnly), .noContent, "lift.projection.no-content")
         try Expect.equal(HTMLStructuredContent.projection(page: LiftFixtureHome.hidden, content: lifted.content), .unlisted, "lift.projection.unlisted")
         try Expect.equal(HTMLStructuredContent.projection(page: nil, content: lifted.content), .undeclared, "lift.projection.undeclared")
+        return []
+    }
+
+    static let liftTreeProjectionFlow = TestFlow(
+        "markup.lift.tree-projection",
+        title: "A site's tree gets {page}.md for listed pages with content, and llms-full.txt with absolute links",
+        tags: ["markup", "structured-content", "lift", "markdown", "llms"]
+    ) {
+        func page(_ title: String, _ body: @escaping () -> [any HTMLNode]) -> Artifact {
+            .document(HTMLDocument(attributes: .empty, head: [], body: [
+                HTML.nav { HTML.a("/", ["class": "home"]) { HTML.text("Home") } },
+                HTML.main(["id": "content"]) {
+                    HTML.h1 { HTML.text(title) }
+                    body()
+                },
+            ]))
+        }
+
+        var tree = ArtifactTree()
+        try tree.add(page("Home") {
+            [HTML.p { HTML.text("See the "); HTML.a("/offer/", ["class": "x"]) { HTML.text("offer") }; HTML.text(".") }]
+        }, as: .document(.root))
+        try tree.add(page("Offer") {
+            [HTML.p { HTML.text("One to one.") }]
+        }, as: .document(try SiteRoute(parsingPath: "/offer")))
+        try tree.add(page("Hidden") {
+            [HTML.p { HTML.text("Not listed.") }]
+        }, as: .document(try SiteRoute(parsingPath: "/hidden")))
+        try tree.add(.text("# Lift\n\n> A test site.\n\n## Pages\n\n- [Offer](https://lift.example/offer/)\n"), as: .text(StandardPath(rawPath: "llms.txt")))
+
+        let directory = Site.Directory([LiftFixtureHome.self, LiftFixtureDocs.self])
+        let reports = try tree.addMarkdownProjection(site: LiftFixtureHome.self, directory: directory, in: .public)
+
+        try Expect.equal(
+            reports.map(\.projection),
+            [.project, .project, .unlisted],
+            "lift.tree.projections"
+        )
+        try Expect.equal(
+            tree.entries.map { $0.path.rendered(asRootPath: false) }.filter { $0.hasSuffix(".md") || $0.hasPrefix("llms") },
+            ["llms.txt", "index.html.md", "offer/index.html.md", "llms-full.txt"],
+            "lift.tree.paths"
+        )
+        try Expect.equal(
+            String(decoding: try tree.bytes(for: .text(StandardPath(rawPath: "index.html.md"))), as: UTF8.self),
+            "# Home\n\nSee the [offer](/offer/).\n",
+            "lift.tree.page-md"
+        )
+        try Expect.equal(
+            String(decoding: try tree.bytes(for: .text(StandardPath(rawPath: "llms-full.txt"))), as: UTF8.self),
+            """
+            # Lift
+
+            > A test site.
+
+            * * *
+
+            Source: https://lift.example/
+
+            # Home
+
+            See the [offer](https://lift.example/offer/).
+
+            * * *
+
+            Source: https://lift.example/offer/
+
+            # Offer
+
+            One to one.
+
+            """,
+            "lift.tree.llms-full"
+        )
         return []
     }
 }
