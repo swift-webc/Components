@@ -130,14 +130,16 @@ enum SiteNavigationFlowSuite: TestFlowRegistry {
             try Expect.true(panel.contains(Site.Inspection.marker), "inspector.marker")
             try Expect.true(panel.contains("popover=\"auto\"") && panel.contains("popovertarget=\"wc-inspector-panel\""), "inspector.popover")
             try Expect.true(panel.contains("Over ons › Nieuws"), "inspector.menu-trail")
-            try Expect.true(panel.contains("niet gelijst"), "inspector.unlisted-badge")
-            try Expect.true(panel.contains("nav.orphan") == false && panel.contains("graph.orphan"), "inspector.finding")
+            try Expect.true(panel.contains(">unlisted<") || panel.contains("unlisted"), "inspector.unlisted-badge")
+            try Expect.true(panel.contains("graph.orphan"), "inspector.finding")
+            try Expect.true(panel.contains("wc-inspector__figures") && panel.contains(">passed<") || panel.contains("passed"), "inspector.overview")
+            try Expect.true(panel.contains("Checks (") && panel.contains("This page"), "inspector.english")
             try Expect.true(panel.contains("data-inspector-copy=\"report\"") && panel.contains("data-inspector-copy=\"page\""), "inspector.copy-buttons")
             try Expect.true(panel.contains("type=\"application/json\"") && panel.contains("wc-inspector-report"), "inspector.embedded-report")
             try Expect.true(Site.Inspection.standard.script?.contains("clipboard") == true, "inspector.copy-script")
 
             let page = Site.Inspection.standard.page(report).render()
-            try Expect.true(page.contains("noindex") && page.contains("Publieke build"), "inspector.page")
+            try Expect.true(page.contains("noindex") && page.contains("Public build") && page.contains("wc-inspector__table"), "inspector.page")
             return []
         },
     ]

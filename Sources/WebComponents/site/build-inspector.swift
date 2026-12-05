@@ -4,15 +4,18 @@ import Foundation
 import HTML
 import Primitives
 
-/// The build inspector's look: a "Build" button on every page of a build
-/// with `.inspection` (test, local) opening a panel: this page (audience,
-/// listing, index, place in the menu, its findings in this build and in the
-/// public build), the whole site tree with hidden pages as links, and every
-/// finding. `/_build/` shows the same for the site as a whole. Opening is a
-/// popover and `<details>`; the one script copies the report (whole, or this
-/// page's part) as JSON. Its own styles, outside the site's theme. It sits in
-/// the bottom-left corner beside whatever else docks there
-/// (`--wc-dock-bottom-left`, which the notifier sets while it shows).
+/// The build inspector's look. In builds with `.inspection` (test, local) a
+/// "Build" button on every page opens a panel:
+/// - an overview per build (the public build first, then this one): checks
+///   failed, with warnings and passed, as three figures;
+/// - this page: what it is (audience, listing, index, menu) and its findings;
+/// - the checks, like a test suite, each with its findings;
+/// - the site: every declared page by path, hidden ones as links.
+/// `/_build/` is the same as a full page, with a table of every page.
+/// Opening is a popover and `<details>`; the one script copies the report
+/// (whole, or this page's part) as JSON. English, its own styles outside the
+/// site's theme. It sits in the bottom-left corner beside whatever else docks
+/// there (`--wc-dock-bottom-left`, which the notifier sets while it shows).
 public extension Site.Inspection {
     static var standard: Self {
         .init(
@@ -30,8 +33,62 @@ public extension Site.Inspection {
 
 enum BuildInspector {
     typealias Report = Site.BuildReport
+    typealias Rule = Site.DiagnosticRule
 
     static let panelID = "wc-inspector-panel"
+    static let reportID = "wc-inspector-report"
+
+    // MARK: - Checks
+
+    enum Status: String {
+        case failed
+        case warning
+        case passed
+    }
+
+    /// A rule's result in one build: failed with an error finding, a warning
+    /// with warnings only, passed otherwise (notices included).
+    struct Result {
+        let status: Status
+        let findings: [Site.Diagnostic]
+    }
+
+    static func result(
+        _ rule: Rule,
+        in findings: [Site.Diagnostic]
+    ) -> Result {
+        let own = findings.filter { $0.rule == rule }
+        if own.contains(where: { $0.severity == .error }) { return .init(status: .failed, findings: own) }
+        if own.contains(where: { $0.severity == .warning }) { return .init(status: .warning, findings: own) }
+        return .init(status: .passed, findings: own)
+    }
+
+    /// The catalogue, plus any rule a finding names that it doesn't list.
+    static func rules(
+        _ report: Report
+    ) -> [Rule] {
+        var seen = Set(Rule.catalog)
+        let extra = (report.findings + (report.publicFindings ?? [])).map(\.rule).filter { seen.insert($0).inserted }
+        return Rule.catalog + extra
+    }
+
+    struct Build {
+        let title: String
+        let short: String
+        let findings: [Site.Diagnostic]
+    }
+
+    /// The public build first (what goes live), then this one.
+    static func builds(
+        _ report: Report
+    ) -> [Build] {
+        var out: [Build] = []
+        if let publicFindings = report.publicFindings {
+            out.append(.init(title: "Public build", short: "public", findings: publicFindings))
+        }
+        out.append(.init(title: "This build", short: report.environment, findings: report.findings))
+        return out
+    }
 
     // MARK: - Panel and page
 
@@ -39,46 +96,40 @@ enum BuildInspector {
         _ report: Report,
         current page: Site.Page
     ) -> any HTMLNode {
-        let entry = report.page(page.href)
-        let blocking = (report.publicFindings ?? []).filter { $0.severity == .error }.count
+        let blocking = (report.publicFindings ?? report.findings).filter { $0.severity == .error }.count
 
         return HTML.div([Site.Inspection.marker: "", "class": "wc-inspector"]) {
             HTML.button(
                 [
                     "type": "button",
-                    "class": blocking > 0 ? "wc-inspector__button wc-inspector__button--blocking" : "wc-inspector__button",
+                    "class": blocking > 0 ? "wc-inspector__launcher wc-inspector__launcher--blocking" : "wc-inspector__launcher",
                     "popovertarget": panelID,
-                    "aria-label": "Build-inspector openen",
+                    "aria-label": "Open the build inspector",
                 ]
             ) {
+                HTML.span(["class": "wc-inspector__launcher-dot", "aria-hidden": "true"]) {}
                 HTML.text("Build · \(report.environment)")
                 if blocking > 0 {
-                    HTML.span(["class": "wc-inspector__count"]) { HTML.text(String(blocking)) }
+                    HTML.span(["class": "wc-inspector__launcher-count"]) { HTML.text(String(blocking)) }
                 }
             }
-            HTML.div(["id": panelID, "class": "wc-inspector__panel", "popover": "auto", "aria-label": "Build-inspector"]) {
+            HTML.div(["id": panelID, "class": "wc-inspector__panel", "popover": "auto", "aria-label": "Build inspector"]) {
                 embedded(report)
                 head(report, closable: true)
-                HTML.details(["class": "wc-inspector__section", "open": ""]) {
-                    HTML.summary { HTML.text("Deze pagina") }
-                    if let entry {
-                        pageFacts(entry)
-                        HTML.p(["class": "wc-inspector__actions"]) {
-                            copyButton("Deze pagina kopiëren", scope: "page", href: page.href)
-                        }
-                        findingsList("Deze build", report.findings(for: page.href), empty: "Geen bevindingen.")
-                        if report.publicFindings != nil {
-                            findingsList("Publieke build", report.publicFindings(for: page.href), empty: "Geen bevindingen.")
-                        }
+                HTML.div(["class": "wc-inspector__body"]) {
+                    overview(report)
+                    HTML.details(["class": "wc-inspector__section", "open": ""]) {
+                        HTML.summary { HTML.text("This page") }
+                        thisPage(report, page.href)
                     }
-                }
-                HTML.details(["class": "wc-inspector__section"]) {
-                    HTML.summary { HTML.text("Site (\(report.pages.count) pagina's)") }
-                    siteTree(report, current: page.href)
-                }
-                HTML.details(["class": "wc-inspector__section"]) {
-                    HTML.summary { HTML.text("Bevindingen \(summary(report.publicFindings ?? report.findings))") }
-                    allFindings(report)
+                    HTML.details(["class": "wc-inspector__section"]) {
+                        HTML.summary { HTML.text("Checks (\(rules(report).count))") }
+                        checks(report)
+                    }
+                    HTML.details(["class": "wc-inspector__section"]) {
+                        HTML.summary { HTML.text("Site (\(report.pages.count) pages)") }
+                        siteTree(report, current: page.href)
+                    }
                 }
             }
         }
@@ -88,7 +139,7 @@ enum BuildInspector {
         _ report: Report
     ) -> HTMLDocument {
         HTMLDocument(
-            attributes: .init(html: ["lang": "nl"]),
+            attributes: .init(html: ["lang": "en"]),
             head: [
                 HTML.meta(["charset": "utf-8"]),
                 HTML.meta(["name": "viewport", "content": "width=device-width, initial-scale=1"]),
@@ -99,105 +150,169 @@ enum BuildInspector {
             ],
             body: [
                 HTML.main([Site.Inspection.marker: "", "class": "wc-inspector wc-inspector--page"]) {
-                    HTML.h1 { HTML.text("Build \(report.environment) · \(report.host)") }
                     embedded(report)
                     head(report, closable: false)
-                    HTML.section(["class": "wc-inspector__section"]) {
-                        HTML.h2 { HTML.text("Bevindingen \(summary(report.publicFindings ?? report.findings))") }
-                        allFindings(report)
-                    }
-                    HTML.section(["class": "wc-inspector__section"]) {
-                        HTML.h2 { HTML.text("Site (\(report.pages.count) pagina's)") }
-                        siteTree(report, current: nil)
+                    HTML.div(["class": "wc-inspector__body"]) {
+                        overview(report)
+                        HTML.section(["class": "wc-inspector__section"]) {
+                            HTML.h2 { HTML.text("Checks (\(rules(report).count))") }
+                            checks(report)
+                        }
+                        HTML.section(["class": "wc-inspector__section"]) {
+                            HTML.h2 { HTML.text("Pages (\(report.pages.count))") }
+                            pageTable(report)
+                        }
+                        HTML.section(["class": "wc-inspector__section"]) {
+                            HTML.h2 { HTML.text("Site tree") }
+                            siteTree(report, current: nil)
+                        }
                     }
                 },
             ]
         )
     }
 
-    // MARK: - Parts
-
-    static let reportID = "wc-inspector-report"
-
-    /// The report as a JSON data block, so a copy needs no request (a
-    /// clipboard write must happen in the click itself). `<` is escaped so
-    /// nothing in it can close the element.
-    static func embedded(
-        _ report: Report
-    ) -> any HTMLNode {
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.sortedKeys]
-        let json = (try? encoder.encode(report)).map { String(decoding: $0, as: UTF8.self) } ?? "{}"
-        return HTML.el(.script, ["type": "application/json", "id": reportID]) {
-            [HTML.raw(json.replacingOccurrences(of: "<", with: "\\u003c"))]
-        }
-    }
-
-    static func copyButton(
-        _ label: String,
-        scope: String,
-        href: String? = nil
-    ) -> any HTMLNode {
-        var attributes: HTMLAttribute = ["type": "button", "class": "wc-inspector__copy", "data-inspector-copy": scope]
-        if let href {
-            attributes.merge(["data-href": href])
-        }
-        return HTML.button(attributes) { HTML.text(label) }
-    }
+    // MARK: - Head and overview
 
     static func head(
         _ report: Report,
         closable: Bool
     ) -> any HTMLNode {
         HTML.div(["class": "wc-inspector__head"]) {
-            HTML.p(["class": "wc-inspector__title"]) {
-                HTML.strong { HTML.text(report.host) }
-                HTML.text(" · \(report.environment)-build")
+            HTML.div(["class": "wc-inspector__identity"]) {
+                HTML.p(["class": "wc-inspector__host"]) { HTML.text(report.host) }
+                HTML.span(["class": "wc-inspector__env"]) { HTML.text(report.environment) }
             }
-            HTML.p(["class": "wc-inspector__links"]) {
-                HTML.a(Site.Inspection.pageHref) { HTML.text("Rapport") }
-                HTML.a(Site.Inspection.reportHref) { HTML.text("JSON") }
-                copyButton("JSON kopiëren", scope: "report")
-            }
-            if closable {
-                HTML.button(
-                    [
-                        "type": "button",
-                        "class": "wc-inspector__close",
-                        "popovertarget": panelID,
-                        "popovertargetaction": "hide",
-                        "aria-label": "Inspector sluiten",
-                    ]
-                ) {
-                    HTML.text("×")
+            HTML.div(["class": "wc-inspector__actions"]) {
+                if closable {
+                    HTML.a(Site.Inspection.pageHref, ["class": "wc-inspector__action"]) {
+                        icon(.report)
+                        HTML.span { HTML.text("Dashboard") }
+                    }
+                }
+                HTML.a(Site.Inspection.reportHref, ["class": "wc-inspector__action"]) {
+                    icon(.json)
+                    HTML.span { HTML.text("JSON") }
+                }
+                copyButton("Copy report", scope: "report")
+                if closable {
+                    HTML.button(
+                        [
+                            "type": "button",
+                            "class": "wc-inspector__action wc-inspector__action--icon",
+                            "popovertarget": panelID,
+                            "popovertargetaction": "hide",
+                            "aria-label": "Close the inspector",
+                        ]
+                    ) {
+                        icon(.close)
+                    }
                 }
             }
         }
     }
 
-    static func pageFacts(
+    static func overview(
+        _ report: Report
+    ) -> any HTMLNode {
+        let rules = rules(report)
+
+        return HTML.div(["class": "wc-inspector__overview"]) {
+            for build in builds(report) {
+                let results = rules.map { result($0, in: build.findings) }
+                HTML.div(["class": "wc-inspector__build"]) {
+                    HTML.p(["class": "wc-inspector__build-title"]) {
+                        HTML.strong { HTML.text(build.title) }
+                        HTML.span(["class": "wc-inspector__muted"]) {
+                            HTML.text(build.title == "Public build" ? " · what goes live" : " · \(build.short)")
+                        }
+                    }
+                    HTML.ul(["class": "wc-inspector__figures", "role": "list"]) {
+                        figure(.failed, results.filter { $0.status == .failed }.count, "failed")
+                        figure(.warning, results.filter { $0.status == .warning }.count, "warnings")
+                        figure(.passed, results.filter { $0.status == .passed }.count, "passed")
+                    }
+                }
+            }
+        }
+    }
+
+    static func figure(
+        _ status: Status,
+        _ count: Int,
+        _ label: String
+    ) -> any HTMLNode {
+        let quiet = count == 0 && status != .passed
+        return HTML.li(["class": "wc-inspector__figure wc-inspector__figure--\(status.rawValue)\(quiet ? " wc-inspector__figure--quiet" : "")"]) {
+            HTML.span(["class": "wc-inspector__ring"]) { HTML.text(String(count)) }
+            HTML.span(["class": "wc-inspector__figure-label"]) { HTML.text(label) }
+        }
+    }
+
+    // MARK: - This page
+
+    static func thisPage(
+        _ report: Report,
+        _ href: String
+    ) -> any HTMLNode {
+        let entry = report.page(href)
+        let builds = builds(report)
+
+        return HTML.div(["class": "wc-inspector__this-page"]) {
+            if let entry {
+                facts(entry)
+                HTML.div(["class": "wc-inspector__row-actions"]) {
+                    copyButton("Copy this page", scope: "page", href: href)
+                }
+                for build in builds {
+                    let own = build.findings.filter { $0.page == href }
+                    HTML.div(["class": "wc-inspector__group"]) {
+                        HTML.p(["class": "wc-inspector__group-title"]) {
+                            HTML.text(build.title)
+                            HTML.span(["class": "wc-inspector__muted"]) {
+                                HTML.text(" · " + (own.isEmpty ? "no findings on this page" : count(own)))
+                            }
+                        }
+                        if !own.isEmpty {
+                            findingList(own, showPage: false)
+                        }
+                    }
+                }
+            } else {
+                HTML.p(["class": "wc-inspector__muted"]) { HTML.text("This page isn't declared.") }
+            }
+        }
+    }
+
+    static func facts(
         _ page: Report.Page
     ) -> any HTMLNode {
         HTML.dl(["class": "wc-inspector__facts"]) {
-            fact("Pagina", "\(page.title) (\(page.href))")
-            fact("Voor", page.audience == .internal ? "intern (test en lokaal)" : "iedereen")
-            fact("Lijsten", page.listing == .listed ? "gelijst (sitemap, llms.txt)" : "niet gelijst (bereikbaar, noindex)")
-            fact("Index", page.noindex ? "noindex" : "indexeerbaar")
-            fact("Markdown", page.markdown ? "ja" : "nee")
-            fact("Menu", navigation(page.navigation))
+            fact("Page", page.title, detail: page.href)
+            fact("Audience", page.audience == .internal ? "internal" : "everyone", detail: page.audience == .internal ? "test and local builds only" : nil)
+            fact("Listing", page.listing == .listed ? "listed" : "unlisted", detail: page.listing == .listed ? "sitemap, llms.txt" : "reachable by link, noindex")
+            fact("Index", page.noindex ? "noindex" : "indexable", detail: nil)
+            fact("Markdown", page.markdown ? "yes" : "no", detail: nil)
+            fact("Menu", navigation(page.navigation), detail: nil)
             if let summary = page.summary {
-                fact("Samenvatting", summary)
+                fact("Summary", summary, detail: "\(summary.count) characters")
             }
         }
     }
 
     static func fact(
         _ label: String,
-        _ value: String
+        _ value: String,
+        detail: String?
     ) -> any HTMLNode {
         HTML.div(["class": "wc-inspector__fact"]) {
             HTML.dt { HTML.text(label) }
-            HTML.dd { HTML.text(value) }
+            HTML.dd {
+                HTML.text(value)
+                if let detail {
+                    HTML.span(["class": "wc-inspector__muted"]) { HTML.text(" · " + detail) }
+                }
+            }
         }
     }
 
@@ -207,11 +322,97 @@ enum BuildInspector {
         switch status {
         case .home: return "home"
         case .menu(let trail): return trail.joined(separator: " › ")
-        case .excluded(let reason): return "uitgesloten: \(reason)"
-        case .unlisted: return "niet gelijst, dus niet in het menu"
-        case .internal: return "intern, dus niet in het menu"
+        case .excluded(let reason): return "excluded: \(reason)"
+        case .unlisted: return "not in the menu (unlisted)"
+        case .internal: return "not in the menu (internal)"
         }
     }
+
+    // MARK: - Checks list
+
+    static func checks(
+        _ report: Report
+    ) -> any HTMLNode {
+        let builds = builds(report)
+        let rules = rules(report)
+
+        return HTML.ul(["class": "wc-inspector__checks", "role": "list"]) {
+            for rule in rules {
+                let results = builds.map { result(rule, in: $0.findings) }
+                let statuses = results.map(\.status)
+                let worst: Status = statuses.contains(.failed) ? .failed : statuses.contains(.warning) ? .warning : .passed
+                let any = results.contains { !$0.findings.isEmpty }
+
+                HTML.li(["class": "wc-inspector__check"]) {
+                    HTML.details {
+                        HTML.summary(["class": "wc-inspector__check-row"]) {
+                            HTML.span(["class": "wc-inspector__status wc-inspector__status--\(worst.rawValue)", "title": worst.rawValue]) {
+                                icon(worst == .passed ? .check : worst == .failed ? .cross : .alert)
+                            }
+                            HTML.span(["class": "wc-inspector__check-text"]) {
+                                HTML.code { HTML.text(rule.rawValue) }
+                                HTML.span(["class": "wc-inspector__muted"]) { HTML.text(rule.explanation) }
+                            }
+                            HTML.span(["class": "wc-inspector__check-counts"]) {
+                                for index in builds.indices {
+                                    HTML.span(["class": "wc-inspector__pill wc-inspector__pill--\(results[index].status.rawValue)", "title": builds[index].title]) {
+                                        HTML.text(builds[index].short + " " + (results[index].findings.isEmpty ? "✓" : String(results[index].findings.count)))
+                                    }
+                                }
+                            }
+                        }
+                        HTML.div(["class": "wc-inspector__check-detail"]) {
+                            if !any {
+                                HTML.p(["class": "wc-inspector__muted"]) { HTML.text("Passes in every build.") }
+                            }
+                            for index in builds.indices where !results[index].findings.isEmpty {
+                                HTML.p(["class": "wc-inspector__group-title"]) {
+                                    HTML.text(builds[index].title)
+                                    HTML.span(["class": "wc-inspector__muted"]) { HTML.text(" · " + count(results[index].findings)) }
+                                }
+                                findingList(results[index].findings, showPage: true)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    static func findingList(
+        _ findings: [Site.Diagnostic],
+        showPage: Bool
+    ) -> any HTMLNode {
+        HTML.ul(["class": "wc-inspector__findings", "role": "list"]) {
+            for finding in findings {
+                HTML.li(["class": "wc-inspector__finding wc-inspector__finding--\(finding.severity.rawValue)"]) {
+                    if showPage {
+                        if let page = finding.page {
+                            HTML.a(page, ["class": "wc-inspector__finding-page"]) { HTML.text(page) }
+                        }
+                    } else {
+                        HTML.code { HTML.text(finding.rule.rawValue) }
+                    }
+                    HTML.span { HTML.text(finding.message) }
+                }
+            }
+        }
+    }
+
+    /// "2 errors, 5 warnings", or "none".
+    static func count(
+        _ findings: [Site.Diagnostic]
+    ) -> String {
+        let parts: [(Int, String)] = [
+            (findings.filter { $0.severity == .error }.count, "error"),
+            (findings.filter { $0.severity == .warning }.count, "warning"),
+            (findings.filter { $0.severity == .notice }.count, "notice"),
+        ]
+        let text = parts.filter { $0.0 > 0 }.map { "\($0.0) \($0.1)\($0.0 == 1 ? "" : "s")" }
+        return text.isEmpty ? "none" : text.joined(separator: ", ")
+    }
+
+    // MARK: - Site
 
     /// The declared pages nested by path, each with its badges; pages in
     /// this build are links.
@@ -258,45 +459,52 @@ enum BuildInspector {
         _ page: Report.Page
     ) -> [(kind: String, label: String)] {
         var out: [(kind: String, label: String)] = []
-        if !page.inBuild { out.append(("absent", "niet in deze build")) }
-        if page.audience == .internal { out.append(("internal", "intern")) }
-        if page.listing == .unlisted { out.append(("unlisted", "niet gelijst")) }
-        if case .excluded = page.navigation { out.append(("excluded", "niet in menu")) }
+        if !page.inBuild { out.append(("absent", "not in this build")) }
+        if page.audience == .internal { out.append(("internal", "internal")) }
+        if page.listing == .unlisted { out.append(("unlisted", "unlisted")) }
+        if case .excluded = page.navigation { out.append(("excluded", "not in menu")) }
         return out
     }
 
-    static func allFindings(
+    /// Every page with its facts and finding counts (the dashboard).
+    static func pageTable(
         _ report: Report
     ) -> any HTMLNode {
-        HTML.div(["class": "wc-inspector__findings"]) {
-            if let publicFindings = report.publicFindings {
-                findingsList("Publieke build (wat live gaat)", publicFindings, empty: "Geen bevindingen.")
-            }
-            findingsList("Deze build", report.findings, empty: "Geen bevindingen.")
-        }
-    }
+        let builds = builds(report)
 
-    static func findingsList(
-        _ title: String,
-        _ findings: [Site.Diagnostic],
-        empty: String
-    ) -> any HTMLNode {
-        HTML.div(["class": "wc-inspector__group"]) {
-            HTML.p(["class": "wc-inspector__group-title"]) {
-                HTML.text("\(title) \(summary(findings))")
-            }
-            if findings.isEmpty {
-                HTML.p(["class": "wc-inspector__empty"]) { HTML.text(empty) }
-            } else {
-                HTML.ul(["class": "wc-inspector__list", "role": "list"]) {
-                    for finding in findings {
-                        HTML.li(["class": "wc-inspector__finding wc-inspector__finding--\(finding.severity.rawValue)"]) {
-                            HTML.code { HTML.text(finding.rule.rawValue) }
-                            if let page = finding.page {
-                                HTML.text(" ")
-                                HTML.a(page) { HTML.text(page) }
+        return HTML.div(["class": "wc-inspector__table-wrap"]) {
+            HTML.table(["class": "wc-inspector__table"]) {
+                HTML.thead {
+                    HTML.tr {
+                        HTML.th { HTML.text("Page") }
+                        HTML.th { HTML.text("Audience") }
+                        HTML.th { HTML.text("Listing") }
+                        HTML.th { HTML.text("Menu") }
+                        for build in builds {
+                            HTML.th { HTML.text(build.short) }
+                        }
+                    }
+                }
+                HTML.tbody {
+                    for page in report.pages {
+                        HTML.tr {
+                            HTML.td {
+                                if page.inBuild {
+                                    HTML.a(page.href) { HTML.text(page.title) }
+                                } else {
+                                    HTML.span(["class": "wc-inspector__absent"]) { HTML.text(page.title) }
+                                }
+                                HTML.span(["class": "wc-inspector__href"]) { HTML.text(page.href) }
                             }
-                            HTML.text(": " + finding.message)
+                            HTML.td { HTML.text(page.audience == .internal ? "internal" : "everyone") }
+                            HTML.td { HTML.text(page.listing == .listed ? "listed" : "unlisted") }
+                            HTML.td { HTML.text(navigation(page.navigation)) }
+                            for build in builds {
+                                let own = build.findings.filter { $0.page == page.href }
+                                HTML.td(["class": own.isEmpty ? "wc-inspector__cell-ok" : "wc-inspector__cell-findings"]) {
+                                    HTML.text(own.isEmpty ? "✓" : count(own))
+                                }
+                            }
                         }
                     }
                 }
@@ -304,296 +512,56 @@ enum BuildInspector {
         }
     }
 
-    /// "(2 fouten, 5 waarschuwingen)", or "(geen)".
-    static func summary(
-        _ findings: [Site.Diagnostic]
-    ) -> String {
-        let errors = findings.filter { $0.severity == .error }.count
-        let warnings = findings.filter { $0.severity == .warning }.count
-        let notices = findings.filter { $0.severity == .notice }.count
-        var parts: [String] = []
-        if errors > 0 { parts.append("\(errors) \(errors == 1 ? "fout" : "fouten")") }
-        if warnings > 0 { parts.append("\(warnings) \(warnings == 1 ? "waarschuwing" : "waarschuwingen")") }
-        if notices > 0 { parts.append("\(notices) \(notices == 1 ? "melding" : "meldingen")") }
-        return "(" + (parts.isEmpty ? "geen" : parts.joined(separator: ", ")) + ")"
+    // MARK: - Small parts
+
+    /// The report as a JSON data block, so a copy needs no request (a
+    /// clipboard write must happen in the click itself). `<` is escaped so
+    /// nothing in it can close the element.
+    static func embedded(
+        _ report: Report
+    ) -> any HTMLNode {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        let json = (try? encoder.encode(report)).map { String(decoding: $0, as: UTF8.self) } ?? "{}"
+        return HTML.el(.script, ["type": "application/json", "id": reportID]) {
+            [HTML.raw(json.replacingOccurrences(of: "<", with: "\\u003c"))]
+        }
     }
 
-    // MARK: - Styles
-
-    static var stylesheet: CSSStyleSheet {
-        CSSStyleSheet(
-            rules: [
-                CSS.rule(
-                    ".wc-inspector",
-                    CSS.decl("font", "13px/1.45 -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif"),
-                    CSS.decl("color", "#1f2328")
-                ),
-                CSS.rule(
-                    ".wc-inspector__button",
-                    CSS.decl("position", "fixed"),
-                    // beside whatever docks in the corner (the notifier's toggle)
-                    CSS.decl("left", "calc(max(1rem, env(safe-area-inset-left)) + var(--wc-dock-bottom-left, 0px))"),
-                    CSS.decl("bottom", "max(1rem, env(safe-area-inset-bottom))"),
-                    CSS.decl("z-index", "2147483000"),
-                    CSS.decl("display", "inline-flex"),
-                    CSS.decl("align-items", "center"),
-                    CSS.decl("gap", "6px"),
-                    CSS.decl("padding", "6px 12px"),
-                    CSS.decl("border", "1px solid #1f2328"),
-                    CSS.decl("border-radius", "999px"),
-                    CSS.decl("background", "#1f2328"),
-                    CSS.decl("color", "#ffffff"),
-                    CSS.decl("font", "600 12px/1.2 -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif"),
-                    CSS.decl("cursor", "pointer"),
-                    CSS.decl("box-shadow", "0 4px 16px rgba(0, 0, 0, 0.2)")
-                ),
-                CSS.rule(
-                    ".wc-inspector__button--blocking",
-                    CSS.decl("background", "#b42318"),
-                    CSS.decl("border-color", "#b42318")
-                ),
-                CSS.rule(
-                    ".wc-inspector__count",
-                    CSS.decl("padding", "0 6px"),
-                    CSS.decl("border-radius", "999px"),
-                    CSS.decl("background", "#ffffff"),
-                    CSS.decl("color", "#b42318")
-                ),
-                CSS.rule(
-                    ".wc-inspector__panel",
-                    CSS.decl("position", "fixed"),
-                    CSS.decl("inset", "auto auto calc(max(1rem, env(safe-area-inset-bottom)) + 40px) calc(max(1rem, env(safe-area-inset-left)) + var(--wc-dock-bottom-left, 0px))"),
-                    CSS.decl("width", "min(460px, calc(100vw - 24px))"),
-                    CSS.decl("max-height", "min(78vh, 720px)"),
-                    CSS.decl("margin", "0"),
-                    CSS.decl("padding", "0"),
-                    CSS.decl("overflow", "auto"),
-                    CSS.decl("border", "1px solid #d0d7de"),
-                    CSS.decl("border-radius", "12px"),
-                    CSS.decl("background", "#ffffff"),
-                    CSS.decl("color", "#1f2328"),
-                    CSS.decl("box-shadow", "0 16px 48px rgba(0, 0, 0, 0.22)")
-                ),
-                CSS.rule(
-                    ".wc-inspector--page",
-                    CSS.decl("max-width", "960px"),
-                    CSS.decl("margin", "0 auto"),
-                    CSS.decl("padding", "24px 16px 64px")
-                ),
-                CSS.rule(
-                    ".wc-inspector__head",
-                    CSS.decl("position", "sticky"),
-                    CSS.decl("top", "0"),
-                    CSS.decl("display", "flex"),
-                    CSS.decl("align-items", "center"),
-                    CSS.decl("gap", "12px"),
-                    CSS.decl("padding", "10px 14px"),
-                    CSS.decl("border-bottom", "1px solid #d0d7de"),
-                    CSS.decl("background", "#f6f8fa")
-                ),
-                CSS.rule(
-                    ".wc-inspector--page .wc-inspector__head",
-                    CSS.decl("position", "static"),
-                    CSS.decl("border", "1px solid #d0d7de"),
-                    CSS.decl("border-radius", "8px")
-                ),
-                CSS.rule(
-                    ".wc-inspector__title, .wc-inspector__links",
-                    CSS.decl("margin", "0")
-                ),
-                CSS.rule(
-                    ".wc-inspector__links",
-                    CSS.decl("display", "flex"),
-                    CSS.decl("gap", "10px"),
-                    CSS.decl("margin-left", "auto")
-                ),
-                CSS.rule(
-                    ".wc-inspector a",
-                    CSS.decl("color", "#0969da")
-                ),
-                CSS.rule(
-                    ".wc-inspector__copy",
-                    CSS.decl("padding", "2px 8px"),
-                    CSS.decl("border", "1px solid #d0d7de"),
-                    CSS.decl("border-radius", "6px"),
-                    CSS.decl("background", "#ffffff"),
-                    CSS.decl("color", "#1f2328"),
-                    CSS.decl("font", "inherit"),
-                    CSS.decl("cursor", "pointer")
-                ),
-                CSS.rule(
-                    ".wc-inspector__copy:hover",
-                    CSS.decl("background", "#f3f4f6")
-                ),
-                CSS.rule(
-                    ".wc-inspector__actions",
-                    CSS.decl("margin", "6px 0")
-                ),
-                CSS.rule(
-                    ".wc-inspector__close",
-                    CSS.decl("width", "28px"),
-                    CSS.decl("height", "28px"),
-                    CSS.decl("border", "0"),
-                    CSS.decl("border-radius", "6px"),
-                    CSS.decl("background", "transparent"),
-                    CSS.decl("font-size", "18px"),
-                    CSS.decl("cursor", "pointer")
-                ),
-                CSS.rule(
-                    ".wc-inspector__section",
-                    CSS.decl("padding", "8px 14px"),
-                    CSS.decl("border-bottom", "1px solid #eaeef2")
-                ),
-                CSS.rule(
-                    ".wc-inspector__section > summary",
-                    CSS.decl("font-weight", "600"),
-                    CSS.decl("cursor", "pointer"),
-                    CSS.decl("padding", "4px 0")
-                ),
-                CSS.rule(
-                    ".wc-inspector__facts",
-                    CSS.decl("display", "grid"),
-                    CSS.decl("gap", "2px"),
-                    CSS.decl("margin", "6px 0")
-                ),
-                CSS.rule(
-                    ".wc-inspector__fact",
-                    CSS.decl("display", "grid"),
-                    CSS.decl("grid-template-columns", "110px 1fr"),
-                    CSS.decl("gap", "8px")
-                ),
-                CSS.rule(
-                    ".wc-inspector__fact dt",
-                    CSS.decl("color", "#59636e")
-                ),
-                CSS.rule(
-                    ".wc-inspector__fact dd",
-                    CSS.decl("margin", "0"),
-                    CSS.decl("overflow-wrap", "anywhere")
-                ),
-                CSS.rule(
-                    ".wc-inspector__tree, .wc-inspector__list",
-                    CSS.decl("margin", "4px 0"),
-                    CSS.decl("padding-left", "14px"),
-                    CSS.decl("list-style", "none")
-                ),
-                CSS.rule(
-                    ".wc-inspector__node",
-                    CSS.decl("display", "flex"),
-                    CSS.decl("flex-wrap", "wrap"),
-                    CSS.decl("align-items", "center"),
-                    CSS.decl("gap", "4px"),
-                    CSS.decl("padding", "1px 0")
-                ),
-                CSS.rule(
-                    ".wc-inspector__node a[aria-current=\"page\"]",
-                    CSS.decl("font-weight", "700"),
-                    CSS.decl("color", "#1f2328")
-                ),
-                CSS.rule(
-                    ".wc-inspector__absent",
-                    CSS.decl("color", "#8c959f")
-                ),
-                CSS.rule(
-                    ".wc-inspector__badge",
-                    CSS.decl("padding", "0 6px"),
-                    CSS.decl("border-radius", "999px"),
-                    CSS.decl("font-size", "11px"),
-                    CSS.decl("background", "#eaeef2"),
-                    CSS.decl("color", "#59636e")
-                ),
-                CSS.rule(".wc-inspector__badge--internal", CSS.decl("background", "#fff1e5"), CSS.decl("color", "#953800")),
-                CSS.rule(".wc-inspector__badge--unlisted", CSS.decl("background", "#ddf4ff"), CSS.decl("color", "#0550ae")),
-                CSS.rule(".wc-inspector__badge--excluded", CSS.decl("background", "#fbefff"), CSS.decl("color", "#6639ba")),
-                CSS.rule(
-                    ".wc-inspector__group-title",
-                    CSS.decl("margin", "8px 0 2px"),
-                    CSS.decl("font-weight", "600")
-                ),
-                CSS.rule(
-                    ".wc-inspector__empty",
-                    CSS.decl("margin", "0"),
-                    CSS.decl("color", "#59636e")
-                ),
-                CSS.rule(
-                    ".wc-inspector__finding",
-                    CSS.decl("padding", "3px 0 3px 8px"),
-                    CSS.decl("border-left", "3px solid #d0d7de"),
-                    CSS.decl("margin", "3px 0"),
-                    CSS.decl("overflow-wrap", "anywhere")
-                ),
-                CSS.rule(".wc-inspector__finding--error", CSS.decl("border-left-color", "#cf222e")),
-                CSS.rule(".wc-inspector__finding--warning", CSS.decl("border-left-color", "#bf8700")),
-                CSS.rule(".wc-inspector__finding--notice", CSS.decl("border-left-color", "#8c959f")),
-                CSS.rule(
-                    ".wc-inspector code",
-                    CSS.decl("font", "12px ui-monospace, SFMono-Regular, Menlo, monospace")
-                ),
-            ]
-        )
+    static func copyButton(
+        _ label: String,
+        scope: String,
+        href: String? = nil
+    ) -> any HTMLNode {
+        var attributes: HTMLAttribute = ["type": "button", "class": "wc-inspector__action", "data-inspector-copy": scope]
+        if let href {
+            attributes.merge(["data-href": href])
+        }
+        return HTML.button(attributes) {
+            icon(.copy)
+            HTML.span(["class": "wc-inspector__copy-label"]) { HTML.text(label) }
+        }
     }
 
-    // MARK: - Script
+    enum Icon {
+        case copy, json, report, close, check, cross, alert
+    }
 
-    /// Copies the embedded report, or this page's part of it (the page and
-    /// its findings in both builds), as pretty JSON. The Clipboard API in a
-    /// secure context, a hidden textarea otherwise (a `.lan` host over
-    /// plain http).
-    static let script = """
-    (function () {
-        "use strict";
-
-        function report() {
-            var node = document.getElementById("\(reportID)");
-            return node ? JSON.parse(node.textContent) : null;
+    static func icon(
+        _ icon: Icon
+    ) -> any HTMLNode {
+        let path: String
+        switch icon {
+        case .copy: path = "M9 9h10v10H9zM5 15V5h10"
+        case .json: path = "M8 4H7a2 2 0 0 0-2 2v4l-2 2 2 2v4a2 2 0 0 0 2 2h1M16 4h1a2 2 0 0 1 2 2v4l2 2-2 2v4a2 2 0 0 1-2 2h-1"
+        case .report: path = "M4 20V11M10 20V5M16 20v-6M2 20h20"
+        case .close: path = "M6 6l12 12M18 6L6 18"
+        case .check: path = "M5 12.5l4.5 4.5L19 7.5"
+        case .cross: path = "M7 7l10 10M17 7L7 17"
+        case .alert: path = "M12 7v6M12 17h.01"
         }
-
-        function part(data, button) {
-            if (button.getAttribute("data-inspector-copy") !== "page") return data;
-            var href = button.getAttribute("data-href");
-            function only(list) {
-                return (list || []).filter(function (finding) { return finding.page === href; });
-            }
-            return {
-                host: data.host,
-                environment: data.environment,
-                page: (data.pages || []).filter(function (page) { return page.href === href; })[0] || null,
-                findings: only(data.findings),
-                publicFindings: data.publicFindings ? only(data.publicFindings) : null
-            };
+        return HTML.svg(["class": "wc-inspector__icon", "width": "16", "height": "16", "viewBox": "0 0 24 24", "aria-hidden": "true"]) {
+            HTML.path(["d": path, "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round"])
         }
-
-        function copy(text) {
-            if (navigator.clipboard && window.isSecureContext) {
-                return navigator.clipboard.writeText(text);
-            }
-            var area = document.createElement("textarea");
-            area.value = text;
-            area.setAttribute("readonly", "");
-            area.style.position = "fixed";
-            area.style.opacity = "0";
-            document.body.appendChild(area);
-            area.select();
-            var done = false;
-            try { done = document.execCommand("copy"); } catch (error) { done = false; }
-            area.remove();
-            return done ? Promise.resolve() : Promise.reject(new Error("copy failed"));
-        }
-
-        document.addEventListener("click", function (event) {
-            var button = event.target instanceof Element ? event.target.closest("[data-inspector-copy]") : null;
-            if (!button) return;
-            var data = report();
-            if (!data) return;
-            var label = button.getAttribute("data-label") || button.textContent;
-            button.setAttribute("data-label", label);
-            copy(JSON.stringify(part(data, button), null, 2) + "\\n").then(
-                function () { button.textContent = "Gekopieerd"; },
-                function () { button.textContent = "Kopiëren mislukt"; }
-            ).then(function () {
-                setTimeout(function () { button.textContent = label; }, 1600);
-            });
-        });
-    }());
-    """
+    }
 }
