@@ -397,6 +397,16 @@ extension BuildInspector {
                 CSS.rule(".wc-inspector__status--failed", CSS.decl("background", "var(--wci-failed)")),
                 CSS.rule(".wc-inspector__status--warning", CSS.decl("background", "var(--wci-warning)")),
                 CSS.rule(".wc-inspector__status--passed", CSS.decl("background", "var(--wci-passed)")),
+                CSS.rule(".wc-inspector__status--skipped", CSS.decl("background", "#afb8c1")),
+                CSS.rule(
+                    ".wc-inspector__area",
+                    CSS.decl("margin", "12px 0 2px"),
+                    CSS.decl("color", "var(--wci-muted)"),
+                    CSS.decl("font-size", "11px"),
+                    CSS.decl("font-weight", "700"),
+                    CSS.decl("text-transform", "uppercase"),
+                    CSS.decl("letter-spacing", "0.05em")
+                ),
                 CSS.rule(
                     ".wc-inspector__status .wc-inspector__icon",
                     CSS.decl("width", "14px"),

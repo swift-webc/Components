@@ -44,23 +44,69 @@ enum BuildInspector {
         case failed
         case warning
         case passed
+        /// The check ran on nothing in this build.
+        case skipped
     }
 
     /// A rule's result in one build: failed with an error finding, a warning
-    /// with warnings only, passed otherwise (notices included).
+    /// with warnings only, passed otherwise (notices included), skipped when
+    /// it ran on nothing. For a page check, `pages` is how many pages it ran
+    /// on and `passing` how many of those have no warning or error.
     struct Result {
         let status: Status
         let findings: [Site.Diagnostic]
+        let scope: Site.CheckRun.Scope
+        let pages: Int
+        let passing: Int
     }
 
     static func result(
         _ rule: Rule,
-        in findings: [Site.Diagnostic]
+        in build: Build
     ) -> Result {
-        let own = findings.filter { $0.rule == rule }
-        if own.contains(where: { $0.severity == .error }) { return .init(status: .failed, findings: own) }
-        if own.contains(where: { $0.severity == .warning }) { return .init(status: .warning, findings: own) }
-        return .init(status: .passed, findings: own)
+        let own = build.findings.filter { $0.rule == rule }
+        let run = build.checks?.first { $0.rule == rule }
+        let scope = run?.scope ?? (own.contains { $0.page == nil } ? .site : .page)
+        let pages = run?.pages.count ?? 0
+        let failing = Set(own.filter { $0.severity != .notice }.compactMap(\.page))
+        let passing = run.map { $0.pages.filter { !failing.contains($0) }.count } ?? 0
+
+        let status: Status
+        if own.contains(where: { $0.severity == .error }) {
+            status = .failed
+        } else if own.contains(where: { $0.severity == .warning }) {
+            status = .warning
+        } else if let run, run.scope == .page, run.pages.isEmpty {
+            status = .skipped
+        } else if build.checks != nil, run == nil {
+            status = .skipped
+        } else {
+            status = .passed
+        }
+        return .init(status: status, findings: own, scope: scope, pages: pages, passing: passing)
+    }
+
+    /// The area a rule belongs to: its id's prefix.
+    static func area(
+        _ rule: Rule
+    ) -> String {
+        switch rule.rawValue.split(separator: ".").first.map(String.init) ?? "" {
+        case "meta": return "Metadata"
+        case "index": return "Indexing"
+        case "social": return "Social"
+        case "content": return "Content"
+        case "link": return "Links"
+        case "graph": return "Site graph"
+        case "schema": return "Structured data"
+        case "img": return "Images"
+        case "perf": return "Performance"
+        case "a11y": return "Accessibility"
+        case "facts": return "Facts"
+        case "nav": return "Navigation"
+        case "markdown": return "AI readiness"
+        case "asset": return "Assets"
+        default: return "Build"
+        }
     }
 
     /// The catalogue, plus any rule a finding names that it doesn't list.
@@ -76,6 +122,8 @@ enum BuildInspector {
         let title: String
         let short: String
         let findings: [Site.Diagnostic]
+        /// What each check ran on; nil in a report without it.
+        let checks: [Site.CheckRun]?
     }
 
     /// The public build first (what goes live), then this one.
@@ -84,9 +132,9 @@ enum BuildInspector {
     ) -> [Build] {
         var out: [Build] = []
         if let publicFindings = report.publicFindings {
-            out.append(.init(title: "Public build", short: "public", findings: publicFindings))
+            out.append(.init(title: "Public build", short: "public", findings: publicFindings, checks: report.publicChecks))
         }
-        out.append(.init(title: "This build", short: report.environment, findings: report.findings))
+        out.append(.init(title: "This build", short: report.environment, findings: report.findings, checks: report.checks))
         return out
     }
 
@@ -219,12 +267,16 @@ enum BuildInspector {
 
         return HTML.div(["class": "wc-inspector__overview"]) {
             for build in builds(report) {
-                let results = rules.map { result($0, in: build.findings) }
+                let results = rules.map { result($0, in: build) }
+                let skipped = results.filter { $0.status == .skipped }.count
                 HTML.div(["class": "wc-inspector__build"]) {
                     HTML.p(["class": "wc-inspector__build-title"]) {
                         HTML.strong { HTML.text(build.title) }
                         HTML.span(["class": "wc-inspector__muted"]) {
                             HTML.text(build.title == "Public build" ? " · what goes live" : " · \(build.short)")
+                            if skipped > 0 {
+                                HTML.text(" · \(skipped) n/a")
+                            }
                         }
                     }
                     HTML.ul(["class": "wc-inspector__figures", "role": "list"]) {
@@ -297,6 +349,12 @@ enum BuildInspector {
             if let summary = page.summary {
                 fact("Summary", summary, detail: "\(summary.count) characters")
             }
+            if let metrics = page.metrics {
+                fact("Words", "\(metrics.words)", detail: "\(metrics.introWords) before the first h2")
+                fact("Title", "\(metrics.titleLength) characters", detail: "description \(metrics.descriptionLength)")
+                fact("Size", kilobytes(metrics.htmlBytes) + " HTML", detail: kilobytes(metrics.pageBytes) + " with assets")
+                fact("Schema", metrics.schemaTypes.isEmpty ? "none" : metrics.schemaTypes.joined(separator: ", "), detail: nil)
+            }
         }
     }
 
@@ -314,6 +372,12 @@ enum BuildInspector {
                 }
             }
         }
+    }
+
+    static func kilobytes(
+        _ bytes: Int
+    ) -> String {
+        bytes >= 1_000_000 ? String(format: "%.1f MB", Double(bytes) / 1_000_000) : "\(max(1, bytes / 1000)) KB"
     }
 
     static func navigation(
@@ -336,18 +400,37 @@ enum BuildInspector {
         let builds = builds(report)
         let rules = rules(report)
 
-        return HTML.ul(["class": "wc-inspector__checks", "role": "list"]) {
+        var areas: [String] = []
+        for rule in rules where !areas.contains(area(rule)) {
+            areas.append(area(rule))
+        }
+
+        return HTML.div(["class": "wc-inspector__areas"]) {
+            for name in areas {
+                HTML.p(["class": "wc-inspector__area"]) { HTML.text(name) }
+                checkList(rules.filter { area($0) == name }, builds)
+            }
+        }
+    }
+
+    static func checkList(
+        _ rules: [Rule],
+        _ builds: [Build]
+    ) -> any HTMLNode {
+        HTML.ul(["class": "wc-inspector__checks", "role": "list"]) {
             for rule in rules {
-                let results = builds.map { result(rule, in: $0.findings) }
+                let results = builds.map { result(rule, in: $0) }
                 let statuses = results.map(\.status)
-                let worst: Status = statuses.contains(.failed) ? .failed : statuses.contains(.warning) ? .warning : .passed
+                let worst: Status = statuses.contains(.failed) ? .failed
+                    : statuses.contains(.warning) ? .warning
+                    : statuses.allSatisfy({ $0 == .skipped }) ? .skipped : .passed
                 let any = results.contains { !$0.findings.isEmpty }
 
                 HTML.li(["class": "wc-inspector__check"]) {
                     HTML.details {
                         HTML.summary(["class": "wc-inspector__check-row"]) {
                             HTML.span(["class": "wc-inspector__status wc-inspector__status--\(worst.rawValue)", "title": worst.rawValue]) {
-                                icon(worst == .passed ? .check : worst == .failed ? .cross : .alert)
+                                icon(worst == .passed ? .check : worst == .failed ? .cross : worst == .skipped ? .dash : .alert)
                             }
                             HTML.span(["class": "wc-inspector__check-text"]) {
                                 HTML.code { HTML.text(rule.rawValue) }
@@ -356,14 +439,16 @@ enum BuildInspector {
                             HTML.span(["class": "wc-inspector__check-counts"]) {
                                 for index in builds.indices {
                                     HTML.span(["class": "wc-inspector__pill wc-inspector__pill--\(results[index].status.rawValue)", "title": builds[index].title]) {
-                                        HTML.text(builds[index].short + " " + (results[index].findings.isEmpty ? "✓" : String(results[index].findings.count)))
+                                        HTML.text(builds[index].short + " " + pill(results[index]))
                                     }
                                 }
                             }
                         }
                         HTML.div(["class": "wc-inspector__check-detail"]) {
                             if !any {
-                                HTML.p(["class": "wc-inspector__muted"]) { HTML.text("Passes in every build.") }
+                                HTML.p(["class": "wc-inspector__muted"]) {
+                                    HTML.text(worst == .skipped ? "Applies to nothing in these builds." : "Passes in every build.")
+                                }
                             }
                             for index in builds.indices where !results[index].findings.isEmpty {
                                 HTML.p(["class": "wc-inspector__group-title"]) {
@@ -377,6 +462,15 @@ enum BuildInspector {
                 }
             }
         }
+    }
+
+    /// "21/34" for a page check, "✓" or a count for a site check, "n/a".
+    static func pill(
+        _ result: Result
+    ) -> String {
+        if result.status == .skipped { return "n/a" }
+        if result.scope == .page, result.pages > 0 { return "\(result.passing)/\(result.pages)" }
+        return result.findings.isEmpty ? "✓" : String(result.findings.count)
     }
 
     static func findingList(
@@ -480,6 +574,8 @@ enum BuildInspector {
                         HTML.th { HTML.text("Audience") }
                         HTML.th { HTML.text("Listing") }
                         HTML.th { HTML.text("Menu") }
+                        HTML.th { HTML.text("Words") }
+                        HTML.th { HTML.text("Weight") }
                         for build in builds {
                             HTML.th { HTML.text(build.short) }
                         }
@@ -499,6 +595,8 @@ enum BuildInspector {
                             HTML.td { HTML.text(page.audience == .internal ? "internal" : "everyone") }
                             HTML.td { HTML.text(page.listing == .listed ? "listed" : "unlisted") }
                             HTML.td { HTML.text(navigation(page.navigation)) }
+                            HTML.td { HTML.text(page.metrics.map { String($0.words) } ?? "–") }
+                            HTML.td { HTML.text(page.metrics.map { kilobytes($0.pageBytes) } ?? "–") }
                             for build in builds {
                                 let own = build.findings.filter { $0.page == page.href }
                                 HTML.td(["class": own.isEmpty ? "wc-inspector__cell-ok" : "wc-inspector__cell-findings"]) {
@@ -544,7 +642,7 @@ enum BuildInspector {
     }
 
     enum Icon {
-        case copy, json, report, close, check, cross, alert
+        case copy, json, report, close, check, cross, alert, dash
     }
 
     static func icon(
@@ -559,6 +657,7 @@ enum BuildInspector {
         case .check: path = "M5 12.5l4.5 4.5L19 7.5"
         case .cross: path = "M7 7l10 10M17 7L7 17"
         case .alert: path = "M12 7v6M12 17h.01"
+        case .dash: path = "M7 12h10"
         }
         return HTML.svg(["class": "wc-inspector__icon", "width": "16", "height": "16", "viewBox": "0 0 24 24", "aria-hidden": "true"]) {
             HTML.path(["d": path, "fill": "none", "stroke": "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round"])

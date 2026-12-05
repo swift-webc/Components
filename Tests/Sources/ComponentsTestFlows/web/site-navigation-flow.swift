@@ -124,7 +124,9 @@ enum SiteNavigationFlowSuite: TestFlowRegistry {
             tags: ["inspection", "a11y"]
         ) {
             let finding = Site.Diagnostic(rule: .orphan, severity: .warning, page: "/nieuws/", message: "no other page in this build links here")
-            let report = FixtureNavigated.buildReport(in: .test, findings: [finding], publicFindings: [finding], tree: ArtifactTree())
+            let run = Site.CheckRun(rule: .orphan, scope: .page, pages: ["/nieuws/", "/over-ons/"])
+            let evaluation = Site.Evaluation(findings: [finding], checks: [run], metrics: [:])
+            let report = FixtureNavigated.buildReport(in: .test, evaluation: evaluation, publicEvaluation: evaluation, tree: ArtifactTree())
             let panel = Site.Inspection.standard.panel(report, FixtureNavigated.news).snippet()
 
             try Expect.true(panel.contains(Site.Inspection.marker), "inspector.marker")
@@ -134,6 +136,9 @@ enum SiteNavigationFlowSuite: TestFlowRegistry {
             try Expect.true(panel.contains("graph.orphan"), "inspector.finding")
             try Expect.true(panel.contains("wc-inspector__figures") && panel.contains(">passed<") || panel.contains("passed"), "inspector.overview")
             try Expect.true(panel.contains("Checks (") && panel.contains("This page"), "inspector.english")
+            try Expect.true(panel.contains("1/2"), "inspector.passing-pages")
+            try Expect.true(panel.contains("n/a"), "inspector.not-applicable")
+            try Expect.true(panel.contains("Site graph") && panel.contains("Accessibility"), "inspector.areas")
             try Expect.true(panel.contains("data-inspector-copy=\"report\"") && panel.contains("data-inspector-copy=\"page\""), "inspector.copy-buttons")
             try Expect.true(panel.contains("type=\"application/json\"") && panel.contains("wc-inspector-report"), "inspector.embedded-report")
             try Expect.true(Site.Inspection.standard.script?.contains("clipboard") == true, "inspector.copy-script")
