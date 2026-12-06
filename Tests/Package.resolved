@@ -52,7 +52,7 @@
       "location" : "https://github.com/swift-webc/Constructors.git",
       "state" : {
         "branch" : "master",
-        "revision" : "ec45b25e3648934fe380394559440f46184b4333"
+        "revision" : "9c0183e7995fef1683f7d435768102ab65f1a6e5"
       }
     },
     {
@@ -350,6 +350,15 @@
       "state" : {
         "branch" : "master",
         "revision" : "cc7396a5c06e61a67eb48846a72dbe39dfff3305"
+      }
+    },
+    {
+      "identity" : "structureddata",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/swift-webc/StructuredData.git",
+      "state" : {
+        "branch" : "master",
+        "revision" : "64e4bf530d5911b592d2e3e8c835cdf2fd5bfd85"
       }
     },
     {
