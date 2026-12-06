@@ -101,6 +101,7 @@ enum BuildInspector {
         case "perf": return "Performance"
         case "a11y": return "Accessibility"
         case "facts": return "Facts"
+        case "term": return "Terms"
         case "nav": return "Navigation"
         case "markdown": return "AI readiness"
         case "asset": return "Assets"
@@ -348,6 +349,8 @@ enum BuildInspector {
             fact("Index", page.noindex ? "noindex" : "indexable", detail: nil)
             fact("Markdown", page.markdown ? "yes" : "no", detail: nil)
             fact("Menu", navigation(page.navigation), detail: nil)
+            fact("Kind", page.kind?.rawValue ?? "not declared", detail: nil)
+            fact("Terms", page.terms.isEmpty ? "not declared" : page.terms.joined(separator: ", "), detail: page.terms.isEmpty ? nil : "primary first")
             if let summary = page.summary {
                 fact("Summary", summary, detail: "\(summary.count) characters")
             }

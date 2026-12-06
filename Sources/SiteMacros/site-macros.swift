@@ -37,7 +37,9 @@ public macro Index(
     title: String,
     summary: String? = nil,
     audience: Audience = .everyone,
-    listing: Site.Listing = .listed
+    listing: Site.Listing = .listed,
+    kind: Site.Page.Kind? = nil,
+    terms: [String] = []
 ) = #externalMacro(
     module: "SiteMacrosPlugin",
     type: "PageMacro"
@@ -57,7 +59,9 @@ public macro Page(
     summary: String? = nil,
     audience: Audience = .everyone,
     listing: Site.Listing = .listed,
-    file: AnyFileType? = nil
+    file: AnyFileType? = nil,
+    kind: Site.Page.Kind? = nil,
+    terms: [String] = []
 ) = #externalMacro(
     module: "SiteMacrosPlugin",
     type: "PageMacro"
@@ -71,7 +75,9 @@ public macro Section(
     title: String,
     summary: String? = nil,
     audience: Audience = .everyone,
-    listing: Site.Listing = .listed
+    listing: Site.Listing = .listed,
+    kind: Site.Page.Kind? = nil,
+    terms: [String] = []
 ) = #externalMacro(
     module: "SiteMacrosPlugin",
     type: "SectionMacro"
