@@ -325,6 +325,7 @@ enum BuildInspector {
         let since = comparison.against == "live" ? "Since live" : "Since the previous build"
         if comparison.isEmpty { return since + " · no changes" }
         var parts: [String] = []
+        if !comparison.regressions.isEmpty { parts.append("\(comparison.regressions.count) regression\(comparison.regressions.count == 1 ? "" : "s")") }
         if !comparison.added.isEmpty { parts.append("\(comparison.added.count) added") }
         if !comparison.fixed.isEmpty { parts.append("\(comparison.fixed.count) fixed") }
         if !comparison.pages.isEmpty { parts.append("\(comparison.pages.count) page\(comparison.pages.count == 1 ? "" : "s") changed") }
@@ -344,6 +345,10 @@ enum BuildInspector {
         return HTML.div(["class": "wc-inspector__changes"]) {
             if comparison.isEmpty {
                 HTML.p(["class": "wc-inspector__muted"]) { HTML.text("Nothing changed in the public build.") }
+            }
+            if !comparison.regressions.isEmpty {
+                HTML.p(["class": "wc-inspector__group-title"]) { HTML.text("Regressions") }
+                findingList(comparison.regressions, showPage: true)
             }
             if !comparison.added.isEmpty {
                 HTML.p(["class": "wc-inspector__group-title"]) { HTML.text("Added") }
