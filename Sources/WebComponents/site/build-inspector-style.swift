@@ -344,6 +344,31 @@ extension BuildInspector {
                 CSS.rule(".wc-inspector__finding--error", CSS.decl("border-left-color", "var(--wci-failed)")),
                 CSS.rule(".wc-inspector__finding--warning", CSS.decl("border-left-color", "var(--wci-warning)")),
                 CSS.rule(".wc-inspector__finding--notice", CSS.decl("border-left-color", "#afb8c1")),
+                CSS.rule(".wc-inspector__finding--fixed", CSS.decl("border-left-color", "var(--wci-passed)"), CSS.decl("color", "var(--wci-muted)")),
+                CSS.rule(
+                    ".wc-inspector__page-changes",
+                    CSS.decl("display", "grid"),
+                    CSS.decl("gap", "6px"),
+                    CSS.decl("margin", "0"),
+                    CSS.decl("padding", "0"),
+                    CSS.decl("list-style", "none")
+                ),
+                CSS.rule(
+                    ".wc-inspector__page-change",
+                    CSS.decl("padding", "6px 10px"),
+                    CSS.decl("border-radius", "8px"),
+                    CSS.decl("background", "var(--wci-soft)")
+                ),
+                CSS.rule(
+                    ".wc-inspector__page-change.is-current",
+                    CSS.decl("outline", "2px solid #ddf4ff")
+                ),
+                CSS.rule(
+                    ".wc-inspector__change-lines",
+                    CSS.decl("margin", "4px 0 0"),
+                    CSS.decl("padding-left", "16px"),
+                    CSS.decl("color", "var(--wci-muted)")
+                ),
                 CSS.rule(
                     ".wc-inspector__finding code, .wc-inspector__finding-page",
                     CSS.decl("font-weight", "600")

@@ -165,6 +165,12 @@ enum BuildInspector {
                 head(report, closable: true)
                 HTML.div(["class": "wc-inspector__body"]) {
                     overview(report)
+                    for comparison in report.comparisons {
+                        HTML.details(["class": "wc-inspector__section"]) {
+                            HTML.summary { HTML.text(changesTitle(comparison)) }
+                            changes(comparison, page: page.href)
+                        }
+                    }
                     HTML.details(["class": "wc-inspector__section", "open": ""]) {
                         HTML.summary { HTML.text("This page") }
                         thisPage(report, page.href)
@@ -205,6 +211,12 @@ enum BuildInspector {
                     head(report, closable: false)
                     HTML.div(["class": "wc-inspector__body"]) {
                         overview(report)
+                        for comparison in report.comparisons {
+                            HTML.section(["class": "wc-inspector__section"]) {
+                                HTML.h2 { HTML.text(changesTitle(comparison)) }
+                                changes(comparison, page: nil)
+                            }
+                        }
                         HTML.section(["class": "wc-inspector__section"]) {
                             HTML.h2 { HTML.text("Checks (\(rules(report).count))") }
                             checks(report)
@@ -301,6 +313,72 @@ enum BuildInspector {
         return HTML.li(["class": "wc-inspector__figure wc-inspector__figure--\(status.rawValue)\(quiet ? " wc-inspector__figure--quiet" : "")"]) {
             HTML.span(["class": "wc-inspector__ring"]) { HTML.text(String(count)) }
             HTML.span(["class": "wc-inspector__figure-label"]) { HTML.text(label) }
+        }
+    }
+
+    // MARK: - Changes
+
+    /// "Since live · 2 added, 5 fixed, 3 pages changed".
+    static func changesTitle(
+        _ comparison: Site.ReportComparison
+    ) -> String {
+        let since = comparison.against == "live" ? "Since live" : "Since the previous build"
+        if comparison.isEmpty { return since + " · no changes" }
+        var parts: [String] = []
+        if !comparison.added.isEmpty { parts.append("\(comparison.added.count) added") }
+        if !comparison.fixed.isEmpty { parts.append("\(comparison.fixed.count) fixed") }
+        if !comparison.pages.isEmpty { parts.append("\(comparison.pages.count) page\(comparison.pages.count == 1 ? "" : "s") changed") }
+        return since + " · " + parts.joined(separator: ", ")
+    }
+
+    /// Findings added and fixed (warnings and errors, public build) and
+    /// what changed per page; with `page`, this page's changes come first.
+    static func changes(
+        _ comparison: Site.ReportComparison,
+        page: String?
+    ) -> any HTMLNode {
+        let pages = comparison.pages.sorted { a, b in
+            (a.href == page ? 0 : 1, a.href) < (b.href == page ? 0 : 1, b.href)
+        }
+
+        return HTML.div(["class": "wc-inspector__changes"]) {
+            if comparison.isEmpty {
+                HTML.p(["class": "wc-inspector__muted"]) { HTML.text("Nothing changed in the public build.") }
+            }
+            if !comparison.added.isEmpty {
+                HTML.p(["class": "wc-inspector__group-title"]) { HTML.text("Added") }
+                findingList(comparison.added, showPage: true)
+            }
+            if !comparison.fixed.isEmpty {
+                HTML.p(["class": "wc-inspector__group-title"]) { HTML.text("Fixed") }
+                HTML.ul(["class": "wc-inspector__findings wc-inspector__findings--fixed", "role": "list"]) {
+                    for finding in comparison.fixed {
+                        HTML.li(["class": "wc-inspector__finding wc-inspector__finding--fixed"]) {
+                            HTML.code { HTML.text(finding.rule.rawValue) }
+                            if let href = finding.page {
+                                HTML.a(href, ["class": "wc-inspector__finding-page"]) { HTML.text(href) }
+                            }
+                            HTML.span { HTML.text(finding.message) }
+                        }
+                    }
+                }
+            }
+            if !pages.isEmpty {
+                HTML.p(["class": "wc-inspector__group-title"]) { HTML.text("Pages") }
+                HTML.ul(["class": "wc-inspector__page-changes", "role": "list"]) {
+                    for change in pages {
+                        HTML.li(change.href == page ? ["class": "wc-inspector__page-change is-current"] : ["class": "wc-inspector__page-change"]) {
+                            HTML.a(change.href) { HTML.text(change.title) }
+                            HTML.span(["class": "wc-inspector__href"]) { HTML.text(change.href) }
+                            HTML.ul(["class": "wc-inspector__change-lines", "role": "list"]) {
+                                for line in change.changes {
+                                    HTML.li { HTML.text(line) }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 
