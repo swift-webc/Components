@@ -164,11 +164,16 @@ public extension FormFlow {
             }
 
             setState(state) {
+                const previous = this.root.dataset.state;
                 this.root.dataset.state = state;
                 this.root.querySelectorAll("[data-wc-show]").forEach((element) => {
                     element.hidden = !element.getAttribute("data-wc-show").split(/\s+/).includes(state);
                 });
                 this.updateGate();
+                // the page can follow the flow (`wc-flow-state`, detail: state, previous)
+                if (previous !== state && typeof CustomEvent === "function") {
+                    this.root.dispatchEvent(new CustomEvent("wc-flow-state", { bubbles: true, detail: { state, previous } }));
+                }
             }
 
             notify(type, title, message, subject, error) {
@@ -635,8 +640,13 @@ public extension FormFlow {
                 }
                 if (source.startsWith("$number.")) return Number(this.field(source.slice(8)) || 0);
                 if (source.startsWith("$component.")) {
-                    const entry = this.components.get(source.slice(11));
-                    return entry && typeof entry.component.value === "function" ? entry.component.value() : null;
+                    // `$component.name`, or a path in its value: `$component.offer.offer`
+                    const [name, ...path] = source.slice(11).split(".");
+                    const entry = this.components.get(name);
+                    const value = entry && typeof entry.component.value === "function" ? entry.component.value() : null;
+                    if (!path.length) return value;
+                    const part = get(value, path.join("."));
+                    return part === undefined ? null : part;
                 }
                 if (source.startsWith("$checked.")) return this.fields(source.slice(9)).some((field) => field.checked);
                 if (source.startsWith("$list.")) {
