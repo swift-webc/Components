@@ -320,7 +320,9 @@ public extension FormFlow {
             }
 
             gatedComponents() {
-                return Array.from(this.root.querySelectorAll("[data-wc-gate][data-wc-component]"));
+                // like fields: one in hidden content (another step) waits
+                return Array.from(this.root.querySelectorAll("[data-wc-gate][data-wc-component]"))
+                    .filter((element) => !element.closest("[hidden]"));
             }
 
             fieldValid(field) {
@@ -689,6 +691,11 @@ public extension FormFlow {
 
             async submit() {
                 if (this.root.dataset.state !== "ready") return;
+                // a component may take the submit over (steps: Enter on an
+                // earlier step moves on instead of sending)
+                for (const { component } of this.components.values()) {
+                    if (typeof component.interceptSubmit === "function" && component.interceptSubmit() === true) return;
+                }
                 this.track("form_submit_attempt");
                 if (!this.validate()) {
                     this.track("form_validation_blocked");
