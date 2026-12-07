@@ -243,6 +243,15 @@ public extension SiteBackend {
         return response;
     }
 
+    /// A declared capability by id, or by its URL.
+    function capabilityFor(target) {
+        if (capabilities.has(target)) return capabilities.get(target);
+        for (const capability of capabilities.values()) {
+            if (capability.url === target) return capability;
+        }
+        return null;
+    }
+
     function resolveURL(target) {
         const capability = capabilities.get(target);
         return capability ? capability.url : target;
@@ -360,10 +369,14 @@ public extension SiteBackend {
             }
 
             try {
+                // the key only goes to a service that declared it takes it:
+                // an unknown header fails the CORS preflight elsewhere
+                const keyed = capabilityFor(options.url);
                 const result = await call(url, {
                     method: options.method || "POST",
                     headers: Object.assign(
-                        { "Content-Type": "application/json", "Idempotency-Key": key },
+                        { "Content-Type": "application/json" },
+                        keyed && keyed.idempotent ? { "Idempotency-Key": key } : {},
                         options.headers || {}
                     ),
                     body: typeof body === "string" ? body : JSON.stringify(body),

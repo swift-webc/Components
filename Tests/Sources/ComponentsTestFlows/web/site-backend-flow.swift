@@ -16,7 +16,8 @@ enum SiteBackendFlowSuite: TestFlowRegistry {
         ) {
             let model = SiteBackend.Model(
                 capabilities: [
-                    .submission("lead", url: "https://api.example/lead"),
+                    .submission("lead", url: "https://api.example/lead", idempotent: true),
+                    .submission("contact", url: "https://api.example/contact"),
                     .token("captcha", url: "https://api.example/token"),
                     .read("lookup", url: "https://lookup.example/search"),
                     .beacon("stats", url: "https://api.example/collect"),
@@ -35,6 +36,7 @@ enum SiteBackendFlowSuite: TestFlowRegistry {
             try Expect.true(source.contains("\"confirmAfterMS\":600000"), "backend.confirm-after")
             try Expect.true(source.contains("Versturen staat even stil"), "backend.copy")
             try Expect.true(source.contains("Idempotency-Key"), "backend.idempotency")
+            try Expect.true(source.contains("\"idempotent\":true") && source.contains("\"idempotent\":false"), "backend.idempotent-per-capability")
             try Expect.true(!source.contains("</script"), "backend.escaped")
 
             let manifest = SiteBackend.manifest(model)

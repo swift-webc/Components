@@ -20,7 +20,8 @@ import Primitives
 ///
 /// With a `SiteBackend` on the page (`backend`), submissions go through it:
 /// held instead of failed while the back end is unavailable, the same
-/// `Idempotency-Key` on every attempt, and the fields kept as a draft in
+/// `Idempotency-Key` on every attempt (when the capability is declared
+/// `idempotent`), and the fields kept as a draft in
 /// `sessionStorage` until the form is sent.
 public struct FormFlow:
     ReusableComponent,

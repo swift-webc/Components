@@ -21,8 +21,10 @@ import Primitives
 /// - A submission that cannot go out now is held, not failed: the caller
 ///   keeps its form editable, the body is built again when it is released,
 ///   and it goes out by itself when the back end is back. After a long
-///   wait (`confirmAfterSeconds`) the caller is asked first. Every
-///   submission carries an `Idempotency-Key`, the same one on every attempt.
+///   wait (`confirmAfterSeconds`) the caller is asked first. A submission
+///   to a capability declared `idempotent` carries an `Idempotency-Key`,
+///   the same one on every attempt (only those: the header must be in the
+///   service's CORS allowed headers, or the preflight fails).
 /// - Beacons (analytics) are dropped while the state is not normal, and
 ///   tagged with the environment (`environments`) so test and staging
 ///   builds stay apart from live data.
@@ -71,22 +73,28 @@ public struct SiteBackend:
         public var id: String
         public var kind: Kind
         public var url: String
+        /// The service checks an `Idempotency-Key` and allows the header
+        /// in CORS; submissions to it carry one.
+        public var idempotent: Bool
 
         public init(
             _ id: String,
             kind: Kind,
-            url: String
+            url: String,
+            idempotent: Bool = false
         ) {
             self.id = id
             self.kind = kind
             self.url = url
+            self.idempotent = idempotent
         }
 
         public static func submission(
             _ id: String,
-            url: String
+            url: String,
+            idempotent: Bool = false
         ) -> Self {
-            .init(id, kind: .submission, url: url)
+            .init(id, kind: .submission, url: url, idempotent: idempotent)
         }
 
         public static func token(
@@ -279,6 +287,7 @@ public struct SiteBackend:
                         "id": .string(capability.id),
                         "kind": .string(capability.kind.rawValue),
                         "url": .string(capability.url),
+                        "idempotent": .bool(capability.idempotent),
                     ])
                 }),
             ]),
@@ -296,6 +305,7 @@ public struct SiteBackend:
                     "id": .string(capability.id),
                     "kind": .string(capability.kind.rawValue),
                     "url": .string(capability.url),
+                    "idempotent": .bool(capability.idempotent),
                 ])
             }),
             "environments": .array(model.environments.map { environment in
