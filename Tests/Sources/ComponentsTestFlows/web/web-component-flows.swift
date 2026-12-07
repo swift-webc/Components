@@ -18,6 +18,7 @@ enum WebComponentsFlowSuite: TestFlowRegistry {
         + SiteMacroFlowSuite.flows
         + DocsSiteAppFlowSuite.flows
         + FormFlowFlowSuite.flows
+        + SiteBackendFlowSuite.flows
         + PlatformGuidanceFlowSuite.flows
         + GuidePassDocsFlowSuite.flows
         + SiteNavigationFlowSuite.flows

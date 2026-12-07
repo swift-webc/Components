@@ -14,7 +14,14 @@ import Primitives
 /// renders as a group for this reason).
 ///
 /// States, on the root's `data-state`: `loading`, `ready`, `sending`,
-/// `sent`, `failed` (the link could not be read).
+/// `waiting` (the submission is held until the back end can take it; the
+/// form stays editable and the submission carries what it says when it
+/// goes out), `sent`, `failed` (the link could not be read).
+///
+/// With a `SiteBackend` on the page (`backend`), submissions go through it:
+/// held instead of failed while the back end is unavailable, the same
+/// `Idempotency-Key` on every attempt, and the fields kept as a draft in
+/// `sessionStorage` until the form is sent.
 public struct FormFlow:
     ReusableComponent,
     Sendable
@@ -29,6 +36,7 @@ public struct FormFlow:
         case loading
         case ready
         case sending
+        case waiting
         case sent
         case failed
     }
@@ -191,6 +199,19 @@ public struct FormFlow:
         /// Under a component (such as a calendar) that is not complete and
         /// has no message of its own.
         public var invalidComponent: String
+        /// The submit button while a submission waits.
+        public var waiting: String
+        /// A held submission: it goes out by itself.
+        public var heldMessage: String
+        /// A held submission while the visitor is offline.
+        public var heldOfflineMessage: String
+        /// A submission that waited long: ask before sending it.
+        public var confirmResend: String
+        public var resendLabel: String
+        public var cancelLabel: String
+        /// A toast when a held submission went out after all.
+        public var sentAfterWaitTitle: String
+        public var sentAfterWaitMessage: String
 
         public init(
             missingToken: String,
@@ -212,7 +233,15 @@ public struct FormFlow:
             invalidConsent: String,
             invalidEmail: String,
             invalidValue: String,
-            invalidComponent: String
+            invalidComponent: String,
+            waiting: String,
+            heldMessage: String,
+            heldOfflineMessage: String,
+            confirmResend: String,
+            resendLabel: String,
+            cancelLabel: String,
+            sentAfterWaitTitle: String,
+            sentAfterWaitMessage: String
         ) {
             self.missingToken = missingToken
             self.loadFailedTitle = loadFailedTitle
@@ -234,6 +263,14 @@ public struct FormFlow:
             self.invalidEmail = invalidEmail
             self.invalidValue = invalidValue
             self.invalidComponent = invalidComponent
+            self.waiting = waiting
+            self.heldMessage = heldMessage
+            self.heldOfflineMessage = heldOfflineMessage
+            self.confirmResend = confirmResend
+            self.resendLabel = resendLabel
+            self.cancelLabel = cancelLabel
+            self.sentAfterWaitTitle = sentAfterWaitTitle
+            self.sentAfterWaitMessage = sentAfterWaitMessage
         }
 
         public static let english = Self(
@@ -256,7 +293,15 @@ public struct FormFlow:
             invalidConsent: "Check this box to continue.",
             invalidEmail: "Enter a valid email address.",
             invalidValue: "Check what you entered here.",
-            invalidComponent: "Make your choice here first."
+            invalidComponent: "Make your choice here first.",
+            waiting: "Waiting to send…",
+            heldMessage: "We can't send this right now. You can keep editing; it goes out by itself as soon as it can, with what the form says then.",
+            heldOfflineMessage: "You are offline. You can keep editing; it goes out by itself when you are back online.",
+            confirmResend: "This has been waiting for a while. Send it now?",
+            resendLabel: "Send now",
+            cancelLabel: "Don't send",
+            sentAfterWaitTitle: "Sent after all",
+            sentAfterWaitMessage: "What you sent earlier has gone out now."
         )
 
         public static let dutch = Self(
@@ -279,7 +324,15 @@ public struct FormFlow:
             invalidConsent: "Vink dit aan om verder te gaan.",
             invalidEmail: "Vul een geldig e-mailadres in.",
             invalidValue: "Controleer wat je hier hebt ingevuld.",
-            invalidComponent: "Maak hier eerst je keuze."
+            invalidComponent: "Maak hier eerst je keuze.",
+            waiting: "Wacht op versturen…",
+            heldMessage: "We kunnen dit nu even niet versturen. Je kunt gewoon verder; het gaat vanzelf weg zodra het weer kan, met wat er dan in het formulier staat.",
+            heldOfflineMessage: "Je bent offline. Je kunt gewoon verder; het gaat vanzelf weg zodra je weer verbinding hebt.",
+            confirmResend: "Dit wacht al een tijdje. Nu versturen?",
+            resendLabel: "Nu versturen",
+            cancelLabel: "Niet versturen",
+            sentAfterWaitTitle: "Alsnog verstuurd",
+            sentAfterWaitMessage: "Wat je eerder verstuurde, is nu verzonden."
         )
     }
 
@@ -316,6 +369,9 @@ public struct FormFlow:
         /// The captcha global (`CaptchaRuntime`) whose token `.captcha`
         /// sends; warmed when the page loads.
         public var captcha: String?
+        /// The `SiteBackend` global submissions go through; when the page
+        /// has none (or nil) the flow posts by itself and a failure is final.
+        public var backend: String?
         public var copy: Copy
         /// Values known at build time, for `field("static.…")` and the body.
         public var statics: [String: JSONValue]
@@ -329,6 +385,7 @@ public struct FormFlow:
             messagePath: String = "message",
             notifier: String? = nil,
             captcha: String? = nil,
+            backend: String? = "wcBackend",
             copy: Copy = .english,
             statics: [String: JSONValue] = [:],
             mock: Mock? = nil
@@ -340,6 +397,7 @@ public struct FormFlow:
             self.messagePath = messagePath
             self.notifier = notifier
             self.captcha = captcha
+            self.backend = backend
             self.copy = copy
             self.statics = statics
             self.mock = mock
@@ -566,6 +624,14 @@ public struct FormFlow:
                 "invalidEmail": .string(model.copy.invalidEmail),
                 "invalidValue": .string(model.copy.invalidValue),
                 "invalidComponent": .string(model.copy.invalidComponent),
+                "waiting": .string(model.copy.waiting),
+                "heldMessage": .string(model.copy.heldMessage),
+                "heldOfflineMessage": .string(model.copy.heldOfflineMessage),
+                "confirmResend": .string(model.copy.confirmResend),
+                "resendLabel": .string(model.copy.resendLabel),
+                "cancelLabel": .string(model.copy.cancelLabel),
+                "sentAfterWaitTitle": .string(model.copy.sentAfterWaitTitle),
+                "sentAfterWaitMessage": .string(model.copy.sentAfterWaitMessage),
             ]),
             "statics": .object(model.statics),
         ]
@@ -580,6 +646,7 @@ public struct FormFlow:
         }
         if let notifier = model.notifier { config["notifier"] = .string(notifier) }
         if let captcha = model.captcha { config["captcha"] = .string(captcha) }
+        if let backend = model.backend { config["backend"] = .string(backend) }
         if let mock = model.mock {
             config["mock"] = .object([
                 "data": mock.data,

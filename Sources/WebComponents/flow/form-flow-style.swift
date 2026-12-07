@@ -182,6 +182,42 @@ public extension FormFlow {
                     )
         )
 
+        // a submission waiting for the back end (`waiting`): the message
+        // and its actions (send now, cancel); the form stays editable
+        rules.append(
+            CSS.rule(
+                        ".\(block)__held",
+                        CSS.decl("margin-top", .raw(token(.space(.l)))),
+                        CSS.decl("padding", .raw("\(token(.space(.s))) \(token(.space(.m)))")),
+                        CSS.decl("border-radius", .raw(token(.radius(.m)))),
+                        CSS.decl("background", .raw(token(.color(.surface_soft)))),
+                        CSS.decl("border", .raw("1px solid \(token(.color(.border_subtle)))"))
+                    )
+        )
+
+        rules.append(
+            CSS.rule(
+                        ".\(block)__held-actions",
+                        CSS.decl("display", "flex"),
+                        CSS.decl("flex-wrap", "wrap"),
+                        CSS.decl("gap", .raw(token(.space(.s)))),
+                        CSS.decl("margin-top", .raw(token(.space(.s))))
+                    )
+        )
+
+        rules.append(
+            CSS.rule(
+                        ".\(block)__held-action",
+                        CSS.decl("font", "inherit"),
+                        CSS.decl("padding", "0"),
+                        CSS.decl("border", "0"),
+                        CSS.decl("background", "none"),
+                        CSS.decl("color", .raw(token(.color(.link)))),
+                        CSS.decl("text-decoration", "underline"),
+                        CSS.decl("cursor", "pointer")
+                    )
+        )
+
         // a field's message after a submit with invalid fields
         rules.append(
             CSS.rule(

@@ -66,6 +66,66 @@ public extension FormFlow {
                 this.submitButtons = Array.from(root.querySelectorAll("[data-wc-submit]"));
                 this.components = new Map();
                 this.labels = new Map(this.submitButtons.map((button) => [button, button.textContent]));
+                this.handle = null;
+                this.draftTimer = null;
+                this.heldBlock = null;
+            }
+
+            /// The page's `SiteBackend`, when it has one.
+            backend() {
+                const name = this.config.backend;
+                const backend = name && window[name];
+                return backend && backend.initialized ? backend : null;
+            }
+
+            draftId() {
+                return this.root.id || "wc-form-flow";
+            }
+
+            /// The fields as the visitor left them: values, and the checked
+            /// boxes and radios by name. Not hidden, file or password fields.
+            draftValues() {
+                const values = {};
+                this.root.querySelectorAll("input[name], select[name], textarea[name]").forEach((field) => {
+                    if (["submit", "button", "reset", "file", "password", "hidden"].includes(field.type)) return;
+                    if (field.type === "checkbox" || field.type === "radio") {
+                        if (!Array.isArray(values[field.name])) values[field.name] = [];
+                        if (field.checked) values[field.name].push(field.value);
+                    } else {
+                        values[field.name] = field.value;
+                    }
+                });
+                return values;
+            }
+
+            saveDraft() {
+                const backend = this.backend();
+                if (!backend || this.mock) return;
+                clearTimeout(this.draftTimer);
+                this.draftTimer = setTimeout(() => backend.draft.save(this.draftId(), this.draftValues()), 300);
+            }
+
+            /// Puts a saved draft back into fields the page left empty
+            /// (a reload, or a return from the maintenance page).
+            restoreDraft() {
+                const backend = this.backend();
+                if (!backend || this.mock) return;
+                const saved = backend.draft.load(this.draftId());
+                if (!saved || typeof saved !== "object") return;
+                for (const [name, value] of Object.entries(saved)) {
+                    this.fields(name).forEach((field) => {
+                        if (field.type === "checkbox" || field.type === "radio") {
+                            if (!Array.isArray(value)) return;
+                            field.checked = value.includes(field.value);
+                            const label = field.closest("label");
+                            if (label) label.classList.toggle("is-checked", field.checked);
+                        } else if (!field.value && typeof value === "string" && !field.readOnly) {
+                            field.value = value;
+                        }
+                    });
+                }
+                this.updateConditions();
+                this.updateOutputs();
             }
 
             resolve(path) {
@@ -438,10 +498,16 @@ public extension FormFlow {
                     this.updateConditions();
                     this.updateOutputs();
                     this.revalidate();
+                    this.saveDraft();
                 };
 
                 this.root.addEventListener("change", changed);
                 this.root.addEventListener("input", changed);
+                // the first touch asks the back end's state once
+                this.root.addEventListener("focusin", () => {
+                    const backend = this.backend();
+                    if (backend) backend.touch();
+                }, { once: true });
                 // the root is the form and the buttons are `type="submit"`
                 this.root.addEventListener("submit", (event) => {
                     event.preventDefault();
@@ -577,43 +643,182 @@ public extension FormFlow {
 
                 this.setState("sending");
                 this.submitButtons.forEach((button) => { button.textContent = this.copy.sending || button.textContent; });
-                const restore = () => this.submitButtons.forEach((button) => { button.textContent = this.labels.get(button); });
                 const submit = this.config.submit || {};
+                const backend = this.backend();
 
                 try {
-                    const body = await this.fill(submit.body || {});
                     if (this.mock) {
+                        this.lastBody = await this.fill(submit.body || {});
                         await sleep(this.mock.delayMS || 0);
+                        this.succeeded(false);
+                    } else if (backend) {
+                        await this.submitThrough(backend, submit);
                     } else {
+                        const body = await this.fill(submit.body || {});
                         await this.post(submit.url, body, submit.headers);
-                    }
-
-                    this.lastBody = body;
-                    restore();
-                    this.components.forEach(({ component }) => {
-                        if (typeof component.sent === "function") component.sent();
-                    });
-
-                    if (Array.isArray(submit.resetAfterSuccess)) {
-                        this.reset(submit.resetAfterSuccess);
-                        this.setState("ready");
-                        if (success) success.hidden = false;
-                    } else {
-                        this.setState("sent");
-                        this.focusShown("sent");
+                        this.lastBody = body;
+                        this.succeeded(false);
                     }
                 } catch (failure) {
-                    restore();
-                    this.setState("ready");
-                    const text = this.failureText(failure, this.copy.submitFailedMessage);
-                    // one channel: the inline alert when the page has one, else a toast
-                    if (error) {
-                        error.textContent = (this.copy.submitFailedPrefix || "") + text;
-                        error.hidden = false;
-                    } else {
-                        this.notify("error", this.copy.submitFailedTitle, text, this.copy.submitReportSubject, failure);
-                    }
+                    this.failed(failure);
                 }
+            }
+
+            /// Through the page's `SiteBackend`: held while the back end
+            /// cannot take it, the body built again on every attempt.
+            async submitThrough(backend, submit) {
+                const handle = backend.submit({
+                    url: submit.url,
+                    headers: submit.headers,
+                    body: async () => {
+                        this.lastBody = await this.fill(submit.body || {});
+                        return this.lastBody;
+                    },
+                    onHeld: (info) => this.held(info),
+                    onAttempt: () => {
+                        if (this.root.dataset.state !== "waiting") return;
+                        this.setState("sending");
+                        this.submitButtons.forEach((button) => { button.textContent = this.copy.sending || button.textContent; });
+                    },
+                    confirm: () => this.confirmResend(),
+                });
+                this.handle = handle;
+
+                try {
+                    const result = await handle.promise;
+                    const json = result.json || {};
+                    if (result.ok === false || !get(json, this.config.successPath || "success")) {
+                        throw new Error(get(json, this.config.messagePath || "message") || result.text || String(result.status || ""));
+                    }
+                    this.succeeded(result.waited > 0);
+                } catch (failure) {
+                    if (failure && failure.cancelled) {
+                        this.hideHeld();
+                        this.restoreLabels();
+                        this.setState("ready");
+                        return;
+                    }
+                    throw failure;
+                } finally {
+                    this.handle = null;
+                }
+            }
+
+            restoreLabels() {
+                this.submitButtons.forEach((button) => { button.textContent = this.labels.get(button); });
+            }
+
+            succeeded(afterWait) {
+                const submit = this.config.submit || {};
+                const success = this.root.querySelector("[data-wc-success]");
+                this.hideHeld();
+                this.restoreLabels();
+                const backend = this.backend();
+                if (backend) backend.draft.clear(this.draftId());
+                this.components.forEach(({ component }) => {
+                    if (typeof component.sent === "function") component.sent();
+                });
+                if (afterWait) this.notify("success", this.copy.sentAfterWaitTitle, this.copy.sentAfterWaitMessage);
+
+                if (Array.isArray(submit.resetAfterSuccess)) {
+                    this.reset(submit.resetAfterSuccess);
+                    this.setState("ready");
+                    if (success) success.hidden = false;
+                } else {
+                    this.setState("sent");
+                    this.focusShown("sent");
+                }
+            }
+
+            failed(failure) {
+                const error = this.root.querySelector("[data-wc-error]");
+                this.hideHeld();
+                this.restoreLabels();
+                this.setState("ready");
+                const text = this.failureText(failure, this.copy.submitFailedMessage);
+                // one channel: the inline alert when the page has one, else a toast
+                if (error) {
+                    error.textContent = (this.copy.submitFailedPrefix || "") + text;
+                    error.hidden = false;
+                } else {
+                    this.notify("error", this.copy.submitFailedTitle, text, this.copy.submitReportSubject, failure);
+                }
+            }
+
+            /// The block a waiting submission shows: the page's own
+            /// (`[data-wc-held]`), else one placed before the submit button.
+            heldElement() {
+                if (this.heldBlock) return this.heldBlock;
+                let block = this.root.querySelector("[data-wc-held]");
+                if (!block) {
+                    block = document.createElement("div");
+                    block.setAttribute("data-wc-held", "");
+                    const anchor = this.submitButtons[0];
+                    if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(block, anchor);
+                    else this.root.appendChild(block);
+                }
+                block.classList.add("wc-form-flow__held");
+                block.setAttribute("role", "status");
+                block.setAttribute("aria-live", "polite");
+                block.textContent = "";
+
+                const message = document.createElement("p");
+                message.setAttribute("data-wc-held-message", "");
+                const actions = document.createElement("div");
+                actions.className = "wc-form-flow__held-actions";
+                const resend = document.createElement("button");
+                resend.type = "button";
+                resend.className = "wc-form-flow__held-action";
+                resend.setAttribute("data-wc-resend", "");
+                resend.textContent = this.copy.resendLabel || "";
+                resend.hidden = true;
+                const cancel = document.createElement("button");
+                cancel.type = "button";
+                cancel.className = "wc-form-flow__held-action";
+                cancel.setAttribute("data-wc-cancel", "");
+                cancel.textContent = this.copy.cancelLabel || "";
+                cancel.addEventListener("click", () => {
+                    if (this.confirming) this.confirming(false);
+                    else if (this.handle) this.handle.cancel();
+                });
+                resend.addEventListener("click", () => {
+                    if (this.confirming) this.confirming(true);
+                });
+                actions.append(resend, cancel);
+                block.append(message, actions);
+                this.heldBlock = block;
+                return block;
+            }
+
+            held(info) {
+                this.setState("waiting");
+                this.submitButtons.forEach((button) => { button.textContent = this.copy.waiting || button.textContent; });
+                const block = this.heldElement();
+                block.querySelector("[data-wc-held-message]").textContent =
+                    info && info.state === "offline" ? this.copy.heldOfflineMessage : this.copy.heldMessage;
+                block.querySelector("[data-wc-resend]").hidden = true;
+                block.hidden = false;
+            }
+
+            /// Asked when a submission waited long: true sends it now.
+            confirmResend() {
+                return new Promise((resolve) => {
+                    const block = this.heldElement();
+                    block.querySelector("[data-wc-held-message]").textContent = this.copy.confirmResend || "";
+                    block.querySelector("[data-wc-resend]").hidden = false;
+                    block.hidden = false;
+                    this.confirming = (answer) => {
+                        this.confirming = null;
+                        block.querySelector("[data-wc-resend]").hidden = true;
+                        resolve(answer);
+                    };
+                    block.querySelector("[data-wc-resend]").focus();
+                });
+            }
+
+            hideHeld() {
+                this.confirming = null;
+                if (this.heldBlock) this.heldBlock.hidden = true;
             }
 
             /// Focus moves to the block a state shows (the button that had
@@ -634,6 +839,9 @@ public extension FormFlow {
                 this.bind();
                 this.setState("loading");
 
+                const backend = this.backend();
+                if (backend) backend.use("submission");
+
                 const captcha = this.config.captcha && window[this.config.captcha];
                 if (captcha && typeof captcha.initCaptcha === "function") {
                     captcha.initCaptcha().catch(() => {});
@@ -643,6 +851,7 @@ public extension FormFlow {
                     this.data = await this.load();
                     this.render();
                     this.startComponents();
+                    this.restoreDraft();
                     this.setState("ready");
                 } catch (failure) {
                     this.setState("failed");

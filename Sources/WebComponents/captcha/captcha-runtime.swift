@@ -16,6 +16,10 @@ public struct CaptchaRuntime: ReusableComponent, Sendable {
         public let refreshMarginSeconds: Int
         public let prefetchOnBoot: Bool
         public let credentials: String
+        /// The `SiteBackend` global the token request goes through (it
+        /// watches the answer for the back end's state); plain `fetch`
+        /// when the page has none.
+        public let backendGlobalName: String?
 
         public init(
             tokenEndpoint: String,
@@ -30,7 +34,8 @@ public struct CaptchaRuntime: ReusableComponent, Sendable {
             retryDelayBaseMS: Int = 300,
             refreshMarginSeconds: Int = 20,
             prefetchOnBoot: Bool = true,
-            credentials: String = "omit"
+            credentials: String = "omit",
+            backendGlobalName: String? = "wcBackend"
         ) {
             self.tokenEndpoint = tokenEndpoint
             self.globalName = globalName
@@ -43,6 +48,7 @@ public struct CaptchaRuntime: ReusableComponent, Sendable {
             self.refreshMarginSeconds = refreshMarginSeconds
             self.prefetchOnBoot = prefetchOnBoot
             self.credentials = credentials
+            self.backendGlobalName = backendGlobalName
         }
     }
 
@@ -84,6 +90,7 @@ public struct CaptchaRuntimeScript: ReusableComponent, Sendable {
             .joined(separator: ", ")
 
         let notifierGlobalName = model.notifierGlobalName.map(js_string) ?? "null"
+        let backendGlobalName = model.backendGlobalName.map(js_string) ?? "null"
 
         return #"""
         (() => {
@@ -98,7 +105,8 @@ public struct CaptchaRuntimeScript: ReusableComponent, Sendable {
                 retryDelayBaseMS: \#(max(0, model.retryDelayBaseMS)),
                 refreshMarginMS: \#(max(0, model.refreshMarginSeconds) * 1000),
                 prefetchOnBoot: \#(model.prefetchOnBoot ? "true" : "false"),
-                credentials: \#(js_string(model.credentials))
+                credentials: \#(js_string(model.credentials)),
+                backendGlobalName: \#(backendGlobalName)
             };
 
             if (window[config.globalName]?.initialized) {
@@ -269,7 +277,9 @@ public struct CaptchaRuntimeScript: ReusableComponent, Sendable {
 
             async function fetchSecurityToken() {
                 try {
-                    const response = await fetch(config.tokenEndpoint, {
+                    const backend = config.backendGlobalName && window[config.backendGlobalName];
+                    const request = backend && backend.initialized ? backend.fetch : fetch;
+                    const response = await request(config.tokenEndpoint, {
                         method: 'GET',
                         headers: {
                             'Accept': 'application/json'
