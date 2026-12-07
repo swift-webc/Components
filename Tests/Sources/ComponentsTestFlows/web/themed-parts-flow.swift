@@ -48,7 +48,11 @@ enum ThemedPartsFlowSuite:
                 [ThemeLabel("Werkwijze", variant: .brand).nodes.body[0], ActionButton("Lees meer", action: .link("#")).nodes.body[0]]
             }.nodes.body[0].render(options: .init(), indent: 0)
             try Expect.true(band.contains("data-tone=\"inverse\""), "band.tone")
-            try Expect.true(band.contains("wc-label--brand"), "band.label-variant")
+            try Expect.true(band.contains("class=\"wc-label wc-label--brand\""), "band.label-variant: one class attribute")
+
+            let secondary = ActionButton("Meer", action: .button, variant: .secondary).nodes.body[0].render(options: .init(), indent: 0)
+            try Expect.true(secondary.contains("class=\"wc-button wc-button--secondary\""), "button.variant: one class attribute")
+            try Expect.equal(secondary.components(separatedBy: "class=").count, 2, "button.single-class")
 
             let switcher = SegmentedSwitch(label: "In deze sectie", options: [.init("Aanbod", href: "/aanbod", current: true), .init("Reactiviteit", href: "/reactiviteit")])
                 .nodes.body[0].render(options: .init(), indent: 0)

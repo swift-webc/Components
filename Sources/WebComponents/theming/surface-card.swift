@@ -63,10 +63,8 @@ public struct SurfaceCard: SelectableComponent, ThemedComponent, Sendable {
 
     public var nodes: ReusableComponentNodes {
         let s = Self.selectors
-        var attrs = HTMLAttribute.class(s.root)
-        if variant != .raised {
-            attrs.merge(.class(s.modifier(variant.rawValue)))
-        }
+        // one class attribute: `merge` would add a second
+        let attrs = HTMLAttribute.class(variant == .raised ? [s.root] : [s.root, s.modifier(variant.rawValue)])
 
         return .body(
             [

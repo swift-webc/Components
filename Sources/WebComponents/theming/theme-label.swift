@@ -65,10 +65,8 @@ public struct ThemeLabel: SelectableComponent, ThemedComponent, Sendable {
 
     public var nodes: ReusableComponentNodes {
         let s = Self.selectors
-        var attrs = HTMLAttribute.class(s.root)
-        if variant != .muted {
-            attrs.merge(.class(s.modifier(variant.rawValue)))
-        }
+        // one class attribute: `merge` would add a second
+        let attrs = HTMLAttribute.class(variant == .muted ? [s.root] : [s.root, s.modifier(variant.rawValue)])
         let tag: HTMLTag
         switch element {
         case .span: tag = .span

@@ -74,10 +74,8 @@ public struct ActionButton: SelectableComponent, ThemedComponent, Sendable {
 
     public var nodes: ReusableComponentNodes {
         let s = Self.selectors
-        var attrs = HTMLAttribute.class(s.root)
-        if variant != .primary {
-            attrs.merge(.class(s.modifier(variant.rawValue)))
-        }
+        // one class attribute: `merge` would add a second
+        var attrs = HTMLAttribute.class(variant == .primary ? [s.root] : [s.root, s.modifier(variant.rawValue)])
 
         let node: any HTMLNode
         switch action {
