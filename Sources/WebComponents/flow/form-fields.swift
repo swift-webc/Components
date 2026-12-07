@@ -53,8 +53,11 @@ public struct FormFields:
         case section(String)
         case rule
         /// `autocomplete` is the token (`name`, `given-name`, …); nil takes
-        /// the kind's (`email`, `tel`) or none.
-        case input(name: String, label: String, kind: Input = .text, required: Bool = false, placeholder: String? = nil, autocomplete: String? = nil)
+        /// the kind's (`email`, `tel`) or none. `suggestions` names an
+        /// `Autocomplete.List` whose options open under the field while
+        /// typing; `pattern` is the value's HTML pattern (its message is the
+        /// flow's copy for the kind).
+        case input(name: String, label: String, kind: Input = .text, required: Bool = false, placeholder: String? = nil, autocomplete: String? = nil, suggestions: String? = nil, pattern: String? = nil)
         case longText(name: String, label: String, rows: Int = 2, required: Bool = false, placeholder: String? = nil)
         /// A select; `prompt` is the empty first option.
         case select(name: String, label: String, options: [Option], prompt: String? = nil, required: Bool = false)
@@ -175,7 +178,7 @@ public struct FormFields:
         case .hint(let text):
             return [HTML.p(["class": "\(block)__hint"]) { HTML.text(text) }]
 
-        case .input(let name, let label, let kind, let required, let placeholder, let autocomplete):
+        case .input(let name, let label, let kind, let required, let placeholder, let autocomplete, let suggestions, let pattern):
             let id = "\(form)-\(name)"
             var attributes: HTMLAttribute = ["id": id, "name": name, "class": "\(block)__input"]
 
@@ -199,6 +202,8 @@ public struct FormFields:
             default:
                 if let autocomplete { attributes.merge(["autocomplete": autocomplete]) }
             }
+            if let suggestions { attributes.merge(["data-wc-autocomplete": suggestions, "autocomplete": "off"]) }
+            if let pattern { attributes.merge(["pattern": pattern]) }
 
             return [
                 HTML.div(["class": "\(block)__field"]) {

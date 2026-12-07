@@ -86,6 +86,45 @@ enum FormFlowFlowSuite: TestFlowRegistry {
             ]
         },
         TestFlow(
+            "autocomplete-list-and-field",
+            title: "Autocomplete registers its list, marks its field and styles the listbox",
+            tags: [
+                "flow",
+                "forms",
+            ]
+        ) {
+            let list = Autocomplete.List(
+                name: "breeds",
+                options: ["Duitse Herder", "Mechelse Herder"],
+                aliases: ["Malinois": "Mechelse Herder"],
+                locale: "nl"
+            )
+            let source = list.scriptSource
+            try Expect.true(source.hasPrefix("(window.wcAutocompleteLists = window.wcAutocompleteLists || {})[\"breeds\"] = {"), "autocomplete.register")
+            try Expect.true(source.contains("\"aliases\":{\"Malinois\":\"Mechelse Herder\"}"), "autocomplete.aliases")
+            try Expect.true(source.contains("\"limit\":12") && source.contains("\"locale\":\"nl\""), "autocomplete.settings")
+
+            let inline = HTMLFragment([list.inline]).snippet()
+            try Expect.true(inline.contains("data-wc-autocomplete-list=\"breeds\""), "autocomplete.inline")
+
+            let field = FormFields(
+                id: "lead",
+                items: [
+                    .input(name: "dog_breed", label: "Breed", suggestions: "breeds"),
+                    .input(name: "phone", label: "Phone", kind: .phone, pattern: "[0-9 ]{8,}"),
+                ]
+            ).nodes.body.snippet()
+            try Expect.true(field.contains("data-wc-autocomplete=\"breeds\"") && field.contains("autocomplete=\"off\""), "autocomplete.field")
+            try Expect.true(field.contains("pattern=\"[0-9 ]{8,}\""), "fields.pattern")
+
+            let css = Autocomplete.stylesheet().render()
+            try Expect.true(css.contains(".wc-autocomplete__list") && css.contains(".wc-autocomplete__option.is-active"), "autocomplete.css")
+
+            return [
+                .field("list", "\(source.count) bytes"),
+            ]
+        },
+        TestFlow(
             "form-fields-markup",
             title: "FormFields renders inputs, choices, revealed groups and the gate",
             tags: [
