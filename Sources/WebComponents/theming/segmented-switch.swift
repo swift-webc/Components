@@ -109,6 +109,11 @@ public struct SegmentedSwitch: SelectableComponent, ThemedComponent, Sendable {
                 CSS.rule(
                     root,
                     themed("display", "inline-flex"),
+                    // as wide as its options, also as a grid or flex item
+                    themed("justify-self", "start"),
+                    themed("align-self", "start"),
+                    themed("width", "max-content"),
+                    themed("max-width", "100%"),
                     themed("flex-wrap", "wrap"),
                     themed("gap", "2px"),
                     themed("padding", "3px"),
