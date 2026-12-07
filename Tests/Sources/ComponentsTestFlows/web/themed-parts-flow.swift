@@ -54,6 +54,11 @@ enum ThemedPartsFlowSuite:
             try Expect.true(secondary.contains("class=\"wc-button wc-button--secondary\""), "button.variant: one class attribute")
             try Expect.equal(secondary.components(separatedBy: "class=").count, 2, "button.single-class")
 
+            let divider = SectionDivider(.init(label: "Of", variant: .subtle)).node().render(options: .init(), indent: 0)
+            let opening = String(divider.prefix { $0 != ">" })
+            try Expect.equal(opening.components(separatedBy: "class=").count, 2, "divider.single-class: \(opening)")
+            try Expect.true(opening.contains("wc-section-divider--subtle") && opening.contains("wc-section-divider--labeled"), "divider.modifiers")
+
             let switcher = SegmentedSwitch(label: "In deze sectie", options: [.init("Aanbod", href: "/aanbod", current: true), .init("Reactiviteit", href: "/reactiviteit")])
                 .nodes.body[0].render(options: .init(), indent: 0)
             try Expect.true(switcher.contains("aria-current=\"page\""), "switch.current")
