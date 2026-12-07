@@ -117,6 +117,14 @@ enum FormFlowFlowSuite: TestFlowRegistry {
             try Expect.true(field.contains("data-wc-autocomplete=\"breeds\"") && field.contains("autocomplete=\"off\""), "autocomplete.field")
             try Expect.true(field.contains("pattern=\"[0-9 ]{8,}\""), "fields.pattern")
 
+            let styled = FormFlow(
+                .init(id: "offer", submit: .init(url: "https://api.example/lead", body: .object([:]))),
+                includeScript: false,
+                className: "offer-form",
+                attributes: ["data-offer-form": "", "id": "ignored"]
+            ) {}.nodes.body.snippet()
+            try Expect.true(styled.contains("class=\"wc-form-flow offer-form\"") && styled.contains("data-offer-form") && styled.contains("id=\"offer\""), "flow.root-attributes")
+
             let css = Autocomplete.stylesheet().render()
             try Expect.true(css.contains(".wc-autocomplete__list") && css.contains(".wc-autocomplete__option.is-active"), "autocomplete.css")
 

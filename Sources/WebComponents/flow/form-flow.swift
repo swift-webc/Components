@@ -530,14 +530,23 @@ public struct FormFlow:
     /// The runtime as an inline script; off when the site ships it as a
     /// file (`FormFlow.runtime` in a script target).
     public let includeScript: Bool
+    /// Classes the page styles the form by, after the flow's own.
+    public let className: String?
+    /// More attributes on the form element (a page script's hook); `id`,
+    /// `class` and the flow's own are kept.
+    public let attributes: HTMLAttribute
 
     public init(
         _ model: Model,
         includeScript: Bool = true,
+        className: String? = nil,
+        attributes: HTMLAttribute = [:],
         @HTMLBuilder content: () -> HTMLFragment
     ) {
         self.model = model
         self.includeScript = includeScript
+        self.className = className
+        self.attributes = attributes
         self.content = content()
     }
 
@@ -546,17 +555,7 @@ public struct FormFlow:
             [
                 // The flow is the form, so its fields and submit button sit
                 // in one `<form>`; the runtime validates (`novalidate`).
-                HTML.form(
-                    HTML.attrs(
-                        [
-                            "id": model.id,
-                            "class": Self.block,
-                            "data-wc-flow": "",
-                            "data-state": State.loading.rawValue,
-                        ],
-                        .bool("novalidate", true)
-                    )
-                ) {
+                HTML.form(rootAttributes) {
                     HTML.el(.script, ["type": "application/json", "data-wc-flow-config": ""]) {
                         HTMLRaw(Self.configJSON(model))
                     }
@@ -704,6 +703,20 @@ public struct FormFlow:
         if let id { attributes.merge(["id": id]) }
         attributes.merge(.bool("hidden", true))
         return HTML.div(attributes) { content() }
+    }
+
+    var rootAttributes: HTMLAttribute {
+        var merged = attributes
+        merged.merge(HTML.attrs(
+            [
+                "id": model.id,
+                "class": [Self.block, className].compactMap { $0 }.joined(separator: " "),
+                "data-wc-flow": "",
+                "data-state": State.loading.rawValue,
+            ],
+            .bool("novalidate", true)
+        ))
+        return merged
     }
 
     // MARK: - Configuration
