@@ -65,8 +65,13 @@ public struct FormFlow:
         case checked(String)
         /// The values of every checked box named so (chips).
         case list(String)
-        /// The page: url, path, title, referrer, user agent, language.
+        /// The page: url, path, title, page id (`<body data-page>`),
+        /// referrer, user agent, language.
         case session
+        /// One value of `session` (`page_url`, `page_id`, …).
+        case sessionValue(String)
+        /// The time of the submit, ISO 8601.
+        case now
         /// The captcha metrics, with a fresh token.
         case captcha
         /// A component's value (`data-wc-name`), such as an
@@ -86,6 +91,8 @@ public struct FormFlow:
             case .checked(let name): return .string("$checked." + name)
             case .list(let name): return .string("$list." + name)
             case .session: return .string("$session")
+            case .sessionValue(let key): return .string("$session." + key)
+            case .now: return .string("$now")
             case .captcha: return .string("$captcha")
             case .component(let name): return .string("$component." + name)
             }

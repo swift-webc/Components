@@ -598,6 +598,7 @@ public extension FormFlow {
                     page_url: window.location.href,
                     page_path: window.location.pathname || "/",
                     page_title: (window.document && window.document.title) || null,
+                    page_id: (window.document && window.document.body && window.document.body.dataset && window.document.body.dataset.page) || null,
                     referrer: (window.document && window.document.referrer) || null,
                     user_agent: (window.navigator && window.navigator.userAgent) || null,
                     language: (window.navigator && window.navigator.language) || null,
@@ -610,6 +611,11 @@ public extension FormFlow {
                 if (source.startsWith("$data.")) return get(this.data, source.slice(6));
                 if (source.startsWith("$static.")) return get(this.statics, source.slice(8));
                 if (source === "$session") return this.session();
+                if (source.startsWith("$session.")) {
+                    const value = get(this.session(), source.slice(9));
+                    return value == null ? null : value;
+                }
+                if (source === "$now") return new Date().toISOString();
                 if (source === "$captcha") return this.captcha();
                 if (source === "$form") {
                     // the `FormFields` group's fields, as a form submit would send them
