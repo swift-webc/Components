@@ -25,6 +25,7 @@ enum ThemedPartsFlowSuite:
                 (ActionButton.block, ActionButton.css().render(), ActionButton.Token.allCases.map(ActionButton.variable)),
                 (SegmentedSwitch.block, SegmentedSwitch.css().render(), SegmentedSwitch.Token.allCases.map(SegmentedSwitch.variable)),
                 (SurfaceCard.block, SurfaceCard.css().render(), SurfaceCard.Token.allCases.map(SurfaceCard.variable)),
+                (ThemeToggle.block, ThemeToggle.css().render(), ThemeToggle.Token.allCases.map(ThemeToggle.variable) + SegmentedSwitch.Token.allCases.map(SegmentedSwitch.variable)),
             ]
             let theme = Set(CSSTheme.Key.all.map { $0.variable().rawValue })
             let reads = try NSRegularExpression(pattern: "var\\((--[a-z0-9-]+)")
@@ -63,6 +64,18 @@ enum ThemedPartsFlowSuite:
                 .nodes.body[0].render(options: .init(), indent: 0)
             try Expect.true(switcher.contains("aria-current=\"page\""), "switch.current")
             try Expect.true(switcher.hasPrefix("<nav"), "switch.links-in-nav")
+
+            let toggle = ThemeToggle(key: "artifacts-theme", initial: .light)
+            let body = toggle.node().render(options: .init(), indent: 0)
+            try Expect.true(body.contains("data-theme-toggle"), "toggle.marker")
+            for mode in ThemeToggle.Mode.allCases {
+                try Expect.true(body.contains("data-value=\"\(mode.rawValue)\""), "toggle.\(mode.rawValue)")
+            }
+            try Expect.true(body.contains("aria-pressed=\"true\""), "toggle.initial-pressed")
+            let head = toggle.headScript.render(options: .init(), indent: 0)
+            try Expect.true(head.hasPrefix("<script>") && head.contains("(\"artifacts-theme\", \"light\")"), "toggle.head-script")
+            try Expect.equal(toggle.nodes.head.count, 1, "toggle.head")
+            try Expect.equal(ThemeToggle(key: "a\"</script>").headScript.render(options: .init(), indent: 0).contains("</script>\""), false, "toggle.key-escaped")
             return []
         },
     ]

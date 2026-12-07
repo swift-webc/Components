@@ -43,15 +43,19 @@ public struct SegmentedSwitch: SelectableComponent, ThemedComponent, Sendable {
         /// A link to this href; nil: a toggle button.
         public let href: String?
         public let current: Bool
+        /// `data-value`, for a script that reads which option was chosen.
+        public let value: String?
 
         public init(
             _ label: String,
             href: String? = nil,
-            current: Bool = false
+            current: Bool = false,
+            value: String? = nil
         ) {
             self.label = label
             self.href = href
             self.current = current
+            self.value = value
         }
     }
 
@@ -78,6 +82,9 @@ public struct SegmentedSwitch: SelectableComponent, ThemedComponent, Sendable {
 
         let items: [any HTMLNode] = options.map { option in
             var item = HTMLAttribute.class(s.element("option"))
+            if let value = option.value {
+                item.merge(["data-value": value])
+            }
             if let href = option.href {
                 if option.current {
                     item.merge(["aria-current": "page"])

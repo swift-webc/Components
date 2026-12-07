@@ -1,0 +1,204 @@
+import CSS
+import Constructors
+import DSL
+import Foundation
+import HTML
+import JS
+
+/// System, light or dark: the page's scheme, chosen by the reader and
+/// kept per site (`localStorage`). It sets `data-theme` on `<html>`, which
+/// `CSSTheme.toggledStyleSheet` (and `styleSheet`) answer to.
+///
+/// The head script (`headScript`, in `nodes.head`) applies the stored
+/// choice before the first paint, so the page never flashes the other
+/// scheme. "System" is resolved by script and followed when the system
+/// changes. Without script the page stays in `fallback`.
+public struct ThemeToggle: SelectableComponent, ThemedComponent, Sendable {
+    public enum Namespace {}
+    public typealias SelectorNamespace = Namespace
+
+    public static let block = "wc-theme-toggle"
+
+    public enum Token: String, CaseIterable, Sendable {
+        case inset
+        case layer
+    }
+
+    public static func fallback(
+        _ token: Token
+    ) -> TokenDefault {
+        switch token {
+        case .inset: return .literal("14px")
+        case .layer: return .role(.layer(.sticky))
+        }
+    }
+
+    public enum Mode: String, Sendable, CaseIterable {
+        case system
+        case light
+        case dark
+    }
+
+    public enum Placement: Sendable {
+        /// Where it is written.
+        case inline
+        /// Fixed at the bottom left of the viewport.
+        case floating
+    }
+
+    public struct Labels: Sendable {
+        public var group: String
+        public var system: String
+        public var light: String
+        public var dark: String
+
+        public init(
+            group: String,
+            system: String,
+            light: String,
+            dark: String
+        ) {
+            self.group = group
+            self.system = system
+            self.light = light
+            self.dark = dark
+        }
+
+        public static let dutch = Labels(group: "Weergave", system: "Systeem", light: "Licht", dark: "Donker")
+        public static let english = Labels(group: "Appearance", system: "System", light: "Light", dark: "Dark")
+
+        func label(
+            _ mode: Mode
+        ) -> String {
+            switch mode {
+            case .system: return system
+            case .light: return light
+            case .dark: return dark
+            }
+        }
+    }
+
+    /// The `localStorage` key: one per site, shared by its pages.
+    public let key: String
+    /// The mode before the reader chooses.
+    public let initial: Mode
+    public let placement: Placement
+    public let labels: Labels
+
+    public init(
+        key: String = "wc-theme",
+        initial: Mode = .light,
+        placement: Placement = .floating,
+        labels: Labels = .dutch
+    ) {
+        self.key = key
+        self.initial = initial
+        self.placement = placement
+        self.labels = labels
+    }
+
+    public var nodes: ReusableComponentNodes {
+        ReusableComponentNodes(
+            head: [headScript],
+            body: [node()],
+            stylesheets: sheets,
+            scripts: [script]
+        )
+    }
+
+    public func node() -> any HTMLNode {
+        let s = Self.selectors
+        var attrs = HTMLAttribute.class(placement == .floating ? [s.root, s.modifier("floating")] : [s.root])
+        attrs.merge(["data-theme-toggle": ""])
+
+        return HTML.div(attrs) {
+            SegmentedSwitch(
+                label: labels.group,
+                options: Mode.allCases.map { mode in
+                    .init(labels.label(mode), current: mode == initial, value: mode.rawValue)
+                }
+            ).nodes.body[0]
+        }
+    }
+
+    public var sheets: [CSSStyleSheet] {
+        [SegmentedSwitch.css(), Self.css()]
+    }
+
+    /// `"wc-theme"`, `"light"`: as JS string literals.
+    private var arguments: String {
+        Self.literal(key) + ", " + Self.literal(initial.rawValue)
+    }
+
+    /// Runs in `<head>`: the stored mode (or `initial`) onto `<html>`.
+    public var headScript: any HTMLNode {
+        HTML.raw("<script>" + Self.apply + "(" + arguments + ");</script>")
+    }
+
+    /// Runs after the page: the buttons, and following the system.
+    public var script: JSScript {
+        JSSource(Self.apply + "(" + arguments + ", true);").as_inline_script()
+    }
+
+    /// One function for both: resolve and set the mode; with `bind`, wire
+    /// every toggle on the page and follow system changes.
+    static let apply = """
+        (function (key, initial, bind) {
+          var root = document.documentElement;
+          var query = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+          var modes = ["system", "light", "dark"];
+          function stored() { try { return localStorage.getItem(key); } catch (e) { return null; } }
+          function set(mode) {
+            if (modes.indexOf(mode) < 0) mode = initial;
+            root.setAttribute("data-theme-mode", mode);
+            root.setAttribute("data-theme", mode === "system" ? (query && query.matches ? "dark" : "light") : mode);
+            var buttons = document.querySelectorAll("[data-theme-toggle] [data-value]");
+            for (var i = 0; i < buttons.length; i++) buttons[i].setAttribute("aria-pressed", String(buttons[i].getAttribute("data-value") === mode));
+          }
+          set(stored());
+          if (!bind) return;
+          document.addEventListener("click", function (event) {
+            var button = event.target.closest && event.target.closest("[data-theme-toggle] [data-value]");
+            if (!button) return;
+            var mode = button.getAttribute("data-value");
+            try { localStorage.setItem(key, mode); } catch (e) {}
+            set(mode);
+          });
+          if (query && query.addEventListener) query.addEventListener("change", function () {
+            if (root.getAttribute("data-theme-mode") === "system") set("system");
+          });
+        })
+        """
+
+    private static func literal(
+        _ text: String
+    ) -> String {
+        "\"" + text.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"").replacingOccurrences(of: "<", with: "\\u003c") + "\""
+    }
+
+    public static func css() -> CSSStyleSheet {
+        let floating = "." + selectors.modifier("floating").rawValue
+
+        return CSSStyleSheet(
+            rules: [
+                CSS.rule(
+                    floating,
+                    themed("position", "fixed"),
+                    themed("left", token(.inset)),
+                    themed("bottom", "calc(" + token(.inset) + " + env(safe-area-inset-bottom, 0px))"),
+                    themed("z-index", token(.layer)),
+                    themed(SegmentedSwitch.variable(.lift), CSSTheme.value(.shadow(.high)).description)
+                ),
+            ],
+            media: [
+                // phones: above a control in the other bottom corner
+                CSSMedia(
+                    query: "(max-width: 640px)",
+                    rules: [
+                        CSS.rule(floating, themed("bottom", "calc(" + token(.inset) + " + 56px + env(safe-area-inset-bottom, 0px))")),
+                    ]
+                ),
+            ]
+        )
+    }
+}
