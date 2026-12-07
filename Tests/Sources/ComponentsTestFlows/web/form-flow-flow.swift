@@ -29,7 +29,17 @@ enum FormFlowFlowSuite: TestFlowRegistry {
                         ])
                     ),
                     statics: ["note": .string("</script><b>")],
-                    mock: .init(data: .object(["name": .string("Ada")]))
+                    mock: .init(data: .object(["name": .string("Ada")])),
+                    captchaRefresh: [.init("status", ["captcha_refresh_required"])],
+                    outcomes: [
+                        .init(
+                            when: [.init("status", ["validation_error"])],
+                            title: "Check",
+                            message: "Check your request.",
+                            event: "form_submit_validation_error"
+                        ),
+                    ],
+                    tracking: .init(id: "#agreement")
                 )
             ) {
                 FieldCard(
@@ -64,6 +74,9 @@ enum FormFlowFlowSuite: TestFlowRegistry {
             try Expect.true(html.contains("\"$when\":\"$field.dog\""), "flow.when")
             try Expect.true(html.contains("\"link\":{"), "flow.link")
             try Expect.true(flow.nodes.scripts.count == 1, "flow.runtime-inline")
+            try Expect.true(html.contains("\"captchaRefresh\":[{\"path\":\"status\",\"values\":[\"captcha_refresh_required\"]}]"), "flow.captcha-refresh")
+            try Expect.true(html.contains("\"kind\":\"warning\"") && html.contains("\"event\":\"form_submit_validation_error\""), "flow.outcomes")
+            try Expect.true(html.contains("\"tracking\":{\"dataLayer\":true,\"global\":\"analytics\",\"id\":\"#agreement\"}"), "flow.tracking")
 
             let css = FormFlow.stylesheet().render()
             try Expect.true(css.contains("var(--wc-color-brand, #1f2328)"), "flow.tokens")

@@ -69,6 +69,34 @@ public extension FormFlow {
                 this.handle = null;
                 this.draftTimer = null;
                 this.heldBlock = null;
+                this.refreshCaptcha = false;
+            }
+
+            /// An analytics event (`tracking`), with the flow's id.
+            track(name, data) {
+                const tracking = this.config.tracking;
+                if (!tracking) return;
+                try {
+                    const analytics = window[tracking.global || "analytics"];
+                    if (analytics && typeof analytics.track === "function") {
+                        analytics.track(name, Object.assign({ id: tracking.id }, data || {}));
+                    }
+                    if (name === "form_submit_success" && tracking.dataLayer) {
+                        window.dataLayer = window.dataLayer || [];
+                        window.dataLayer.push({ event: "form_submit", formSubmitSuccess: true, formId: String(tracking.id) });
+                    }
+                } catch (_) {}
+            }
+
+            /// Every match holds on the failure's response JSON.
+            matches(failure, list) {
+                const json = failure && failure.json;
+                if (!json || !Array.isArray(list) || !list.length) return false;
+                return list.every((match) => (match.values || []).includes(String(get(json, match.path))));
+            }
+
+            outcomeFor(failure) {
+                return (this.config.outcomes || []).find((outcome) => this.matches(failure, outcome.matches)) || null;
             }
 
             /// The page's `SiteBackend`, when it has one.
@@ -147,7 +175,7 @@ public extension FormFlow {
                 const notifier = window[this.config.notifier || "Notifier"] || window.Notifier;
                 const options = { id: `${this.root.id || "wc-form-flow"}-status`, type, title, message };
 
-                if (type === "error" && subject) {
+                if (subject) {
                     options.persistent = true;
                     options.report = {
                         subject,
@@ -165,7 +193,7 @@ public extension FormFlow {
 
                 if (notifier && typeof notifier.show === "function") {
                     notifier.show(options);
-                } else if (type === "error") {
+                } else if (type === "error" || type === "warning") {
                     window.alert([title, message].filter(Boolean).join("\n\n"));
                 }
             }
@@ -204,7 +232,10 @@ public extension FormFlow {
                 try { json = JSON.parse(text); } catch (_) { json = {}; }
 
                 if (response.ok === false || !get(json, this.config.successPath || "success")) {
-                    throw new Error(get(json, this.config.messagePath || "message") || text || response.statusText || "");
+                    const failure = new Error(get(json, this.config.messagePath || "message") || text || response.statusText || "");
+                    failure.status = response.status;
+                    failure.json = json;
+                    throw failure;
                 }
                 return json;
             }
@@ -309,6 +340,7 @@ public extension FormFlow {
                 if (field.type === "radio" || field.tagName === "SELECT") return copy.invalidChoice || "";
                 if (field.validity && field.validity.valueMissing) return copy.invalidRequired || "";
                 if (field.type === "email") return copy.invalidEmail || "";
+                if (field.type === "tel") return copy.invalidPhone || copy.invalidValue || "";
                 return copy.invalidValue || "";
             }
 
@@ -544,7 +576,13 @@ public extension FormFlow {
                 if (!captcha || typeof captcha.getMetrics !== "function") {
                     throw this.failure(this.copy.captchaMissing || "");
                 }
-                if (typeof captcha.getToken === "function") {
+                // a refresh the server asked for (`captchaRefresh`)
+                const force = this.refreshCaptcha;
+                this.refreshCaptcha = false;
+                this.track("captcha_init", { phase: force ? "refresh" : "init" });
+                if (force && typeof captcha.initCaptcha === "function") {
+                    await captcha.initCaptcha(true);
+                } else if (typeof captcha.getToken === "function") {
                     await captcha.getToken();
                 } else if (typeof captcha.initCaptcha === "function") {
                     await captcha.initCaptcha();
@@ -634,7 +672,12 @@ public extension FormFlow {
             }
 
             async submit() {
-                if (this.root.dataset.state !== "ready" || !this.validate()) return;
+                if (this.root.dataset.state !== "ready") return;
+                this.track("form_submit_attempt");
+                if (!this.validate()) {
+                    this.track("form_validation_blocked");
+                    return;
+                }
 
                 const error = this.root.querySelector("[data-wc-error]");
                 const success = this.root.querySelector("[data-wc-success]");
@@ -651,17 +694,30 @@ public extension FormFlow {
                         this.lastBody = await this.fill(submit.body || {});
                         await sleep(this.mock.delayMS || 0);
                         this.succeeded(false);
-                    } else if (backend) {
-                        await this.submitThrough(backend, submit);
-                    } else {
-                        const body = await this.fill(submit.body || {});
-                        await this.post(submit.url, body, submit.headers);
-                        this.lastBody = body;
-                        this.succeeded(false);
+                        return;
+                    }
+                    try {
+                        await this.send(backend, submit);
+                    } catch (failure) {
+                        // the captcha's token was refused: once more with a fresh one
+                        if (!this.matches(failure, this.config.captchaRefresh)) throw failure;
+                        this.refreshCaptcha = true;
+                        await this.send(backend, submit);
                     }
                 } catch (failure) {
                     this.failed(failure);
                 }
+            }
+
+            async send(backend, submit) {
+                if (backend) {
+                    await this.submitThrough(backend, submit);
+                    return;
+                }
+                const body = await this.fill(submit.body || {});
+                await this.post(submit.url, body, submit.headers);
+                this.lastBody = body;
+                this.succeeded(false);
             }
 
             /// Through the page's `SiteBackend`: held while the back end
@@ -688,7 +744,10 @@ public extension FormFlow {
                     const result = await handle.promise;
                     const json = result.json || {};
                     if (result.ok === false || !get(json, this.config.successPath || "success")) {
-                        throw new Error(get(json, this.config.messagePath || "message") || result.text || String(result.status || ""));
+                        const failure = new Error(get(json, this.config.messagePath || "message") || result.text || String(result.status || ""));
+                        failure.status = result.status;
+                        failure.json = json;
+                        throw failure;
                     }
                     this.succeeded(result.waited > 0);
                 } catch (failure) {
@@ -718,6 +777,7 @@ public extension FormFlow {
                 this.components.forEach(({ component }) => {
                     if (typeof component.sent === "function") component.sent();
                 });
+                this.track("form_submit_success");
                 if (afterWait) this.notify("success", this.copy.sentAfterWaitTitle, this.copy.sentAfterWaitMessage);
 
                 if (Array.isArray(submit.resetAfterSuccess)) {
@@ -735,6 +795,22 @@ public extension FormFlow {
                 this.hideHeld();
                 this.restoreLabels();
                 this.setState("ready");
+
+                // a known answer (`outcomes`): its own toast
+                const outcome = this.outcomeFor(failure);
+                if (outcome) {
+                    this.track(outcome.event || "form_submit_failure", outcome.event ? {} : { reason: "server_error" });
+                    if (error) {
+                        error.textContent = (this.copy.submitFailedPrefix || "") + outcome.message;
+                        error.hidden = false;
+                    } else {
+                        this.notify(outcome.kind || "warning", outcome.title, outcome.message, outcome.reportSubject, failure);
+                    }
+                    return;
+                }
+
+                const reason = failure && failure.network ? "network" : failure && failure.json ? "server_error" : String((failure && failure.message) || failure || "").slice(0, 64);
+                this.track("form_submit_failure", { reason });
                 const text = this.failureText(failure, this.copy.submitFailedMessage);
                 // one channel: the inline alert when the page has one, else a toast
                 if (error) {

@@ -213,6 +213,9 @@ public struct FormFlow:
         /// A toast when a held submission went out after all.
         public var sentAfterWaitTitle: String
         public var sentAfterWaitMessage: String
+        /// Under a phone field whose value is not a number; empty falls
+        /// back to `invalidValue`.
+        public var invalidPhone: String
 
         public init(
             missingToken: String,
@@ -242,7 +245,8 @@ public struct FormFlow:
             resendLabel: String,
             cancelLabel: String,
             sentAfterWaitTitle: String,
-            sentAfterWaitMessage: String
+            sentAfterWaitMessage: String,
+            invalidPhone: String = ""
         ) {
             self.missingToken = missingToken
             self.loadFailedTitle = loadFailedTitle
@@ -272,6 +276,7 @@ public struct FormFlow:
             self.cancelLabel = cancelLabel
             self.sentAfterWaitTitle = sentAfterWaitTitle
             self.sentAfterWaitMessage = sentAfterWaitMessage
+            self.invalidPhone = invalidPhone
         }
 
         public static let english = Self(
@@ -302,7 +307,8 @@ public struct FormFlow:
             resendLabel: "Send now",
             cancelLabel: "Don't send",
             sentAfterWaitTitle: "Sent after all",
-            sentAfterWaitMessage: "What you sent earlier has gone out now."
+            sentAfterWaitMessage: "What you sent earlier has gone out now.",
+            invalidPhone: "Enter a valid phone number."
         )
 
         public static let dutch = Self(
@@ -333,7 +339,8 @@ public struct FormFlow:
             resendLabel: "Nu versturen",
             cancelLabel: "Niet versturen",
             sentAfterWaitTitle: "Alsnog verstuurd",
-            sentAfterWaitMessage: "Wat je eerder verstuurde, is nu verzonden."
+            sentAfterWaitMessage: "Wat je eerder verstuurde, is nu verzonden.",
+            invalidPhone: "Vul een geldig telefoonnummer in."
         )
     }
 
@@ -351,6 +358,101 @@ public struct FormFlow:
         ) {
             self.data = data
             self.delayMS = delayMS
+        }
+    }
+
+    /// A condition on a failed submit's response JSON: the value at
+    /// `path` is one of `values`.
+    public struct Match:
+        Sendable
+    {
+        public var path: String
+        public var values: [String]
+
+        public init(
+            _ path: String,
+            _ values: [String]
+        ) {
+            self.path = path
+            self.values = values
+        }
+
+        var json: JSONValue {
+            .object(["path": .string(path), "values": .array(values.map(JSONValue.string))])
+        }
+    }
+
+    /// A failure the server answers in a known way, shown with its own
+    /// toast instead of the generic failure. Every match must hold.
+    public struct Outcome:
+        Sendable
+    {
+        public enum Kind:
+            String,
+            Sendable
+        {
+            case warning
+            case error
+        }
+
+        public var matches: [Match]
+        public var kind: Kind
+        public var title: String
+        public var message: String
+        /// A report button on the toast with this subject; nil has none.
+        public var reportSubject: String?
+        /// The analytics event for it (`tracking`); nil tracks a failure.
+        public var event: String?
+
+        public init(
+            when matches: [Match],
+            kind: Kind = .warning,
+            title: String,
+            message: String,
+            reportSubject: String? = nil,
+            event: String? = nil
+        ) {
+            self.matches = matches
+            self.kind = kind
+            self.title = title
+            self.message = message
+            self.reportSubject = reportSubject
+            self.event = event
+        }
+
+        var json: JSONValue {
+            var object: [String: JSONValue] = [
+                "matches": .array(matches.map(\.json)),
+                "kind": .string(kind.rawValue),
+                "title": .string(title),
+                "message": .string(message),
+            ]
+            if let reportSubject { object["reportSubject"] = .string(reportSubject) }
+            if let event { object["event"] = .string(event) }
+            return .object(object)
+        }
+    }
+
+    /// Analytics events the flow reports through a global with
+    /// `track(name, data)` (the site's analytics): `form_submit_attempt`,
+    /// `form_validation_blocked`, `form_submit_success`,
+    /// `form_submit_failure` (with `reason`), `captcha_init` (with `phase`),
+    /// each with `id`. Success also goes to `dataLayer` when asked.
+    public struct Tracking:
+        Sendable
+    {
+        public var id: String
+        public var global: String
+        public var dataLayer: Bool
+
+        public init(
+            id: String,
+            global: String = "analytics",
+            dataLayer: Bool = true
+        ) {
+            self.id = id
+            self.global = global
+            self.dataLayer = dataLayer
         }
     }
 
@@ -377,6 +479,11 @@ public struct FormFlow:
         /// Values known at build time, for `field("static.…")` and the body.
         public var statics: [String: JSONValue]
         public var mock: Mock?
+        /// A failure matching these asks the captcha for a fresh token and
+        /// sends once more (the body built again); empty never retries.
+        public var captchaRefresh: [Match]
+        public var outcomes: [Outcome]
+        public var tracking: Tracking?
 
         public init(
             id: String,
@@ -389,7 +496,10 @@ public struct FormFlow:
             backend: String? = "wcBackend",
             copy: Copy = .english,
             statics: [String: JSONValue] = [:],
-            mock: Mock? = nil
+            mock: Mock? = nil,
+            captchaRefresh: [Match] = [],
+            outcomes: [Outcome] = [],
+            tracking: Tracking? = nil
         ) {
             self.id = id
             self.link = link
@@ -402,6 +512,9 @@ public struct FormFlow:
             self.copy = copy
             self.statics = statics
             self.mock = mock
+            self.captchaRefresh = captchaRefresh
+            self.outcomes = outcomes
+            self.tracking = tracking
         }
     }
 
@@ -633,6 +746,7 @@ public struct FormFlow:
                 "cancelLabel": .string(model.copy.cancelLabel),
                 "sentAfterWaitTitle": .string(model.copy.sentAfterWaitTitle),
                 "sentAfterWaitMessage": .string(model.copy.sentAfterWaitMessage),
+                "invalidPhone": .string(model.copy.invalidPhone),
             ]),
             "statics": .object(model.statics),
         ]
@@ -648,6 +762,15 @@ public struct FormFlow:
         if let notifier = model.notifier { config["notifier"] = .string(notifier) }
         if let captcha = model.captcha { config["captcha"] = .string(captcha) }
         if let backend = model.backend { config["backend"] = .string(backend) }
+        if !model.captchaRefresh.isEmpty { config["captchaRefresh"] = .array(model.captchaRefresh.map(\.json)) }
+        if !model.outcomes.isEmpty { config["outcomes"] = .array(model.outcomes.map(\.json)) }
+        if let tracking = model.tracking {
+            config["tracking"] = .object([
+                "id": .string(tracking.id),
+                "global": .string(tracking.global),
+                "dataLayer": .bool(tracking.dataLayer),
+            ])
+        }
         if let mock = model.mock {
             config["mock"] = .object([
                 "data": mock.data,
