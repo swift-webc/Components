@@ -76,6 +76,15 @@ enum ThemedPartsFlowSuite:
             try Expect.true(head.hasPrefix("<script>") && head.contains("(\"artifacts-theme\", \"light\")"), "toggle.head-script")
             try Expect.equal(toggle.nodes.head.count, 1, "toggle.head")
             try Expect.equal(ThemeToggle(key: "a\"</script>").headScript.render(options: .init(), indent: 0).contains("</script>\""), false, "toggle.key-escaped")
+            try Expect.equal(ThemeToggle().initial, .system, "toggle.system-default")
+
+            let appearance = ThemeAppearance.selectable(key: "site-theme")
+            let row = try Expect.notNil(appearance.toggle(), "appearance.toggle").node().render(options: .init(), indent: 0)
+            try Expect.true(row.contains("wc-theme-toggle--labeled") && row.contains("class=\"wc-label\"") && row.contains("Weergave"), "appearance.labeled-row")
+            try Expect.false(row.contains("--floating"), "appearance.inline")
+            try Expect.isNil(ThemeAppearance.lightOnly.toggle(), "appearance.light-only")
+            try Expect.true(appearance.stylesheet(.standard).render(options: .init()).contains("prefers-color-scheme: dark"), "appearance.follows-system")
+            try Expect.false(ThemeAppearance.selectable(key: "k", initial: .light).stylesheet(.standard).render(options: .init()).contains("prefers-color-scheme"), "appearance.light-until-chosen")
             return []
         },
     ]

@@ -84,17 +84,22 @@ public struct ThemeToggle: SelectableComponent, ThemedComponent, Sendable {
     public let initial: Mode
     public let placement: Placement
     public let labels: Labels
+    /// The group's name shown before the options ("Weergave"), as in a
+    /// footer or a menu; otherwise it is only the accessible name.
+    public let showsLabel: Bool
 
     public init(
         key: String = "wc-theme",
-        initial: Mode = .light,
+        initial: Mode = .system,
         placement: Placement = .floating,
-        labels: Labels = .dutch
+        labels: Labels = .dutch,
+        showsLabel: Bool = false
     ) {
         self.key = key
         self.initial = initial
         self.placement = placement
         self.labels = labels
+        self.showsLabel = showsLabel
     }
 
     public var nodes: ReusableComponentNodes {
@@ -108,10 +113,16 @@ public struct ThemeToggle: SelectableComponent, ThemedComponent, Sendable {
 
     public func node() -> any HTMLNode {
         let s = Self.selectors
-        var attrs = HTMLAttribute.class(placement == .floating ? [s.root, s.modifier("floating")] : [s.root])
+        var classes = [s.root]
+        if placement == .floating { classes.append(s.modifier("floating")) }
+        if showsLabel { classes.append(s.modifier("labeled")) }
+        var attrs = HTMLAttribute.class(classes)
         attrs.merge(["data-theme-toggle": ""])
 
         return HTML.div(attrs) {
+            if showsLabel {
+                ThemeLabel(labels.group).nodes.body[0]
+            }
             SegmentedSwitch(
                 label: labels.group,
                 options: Mode.allCases.map { mode in
@@ -122,7 +133,7 @@ public struct ThemeToggle: SelectableComponent, ThemedComponent, Sendable {
     }
 
     public var sheets: [CSSStyleSheet] {
-        [SegmentedSwitch.css(), Self.css()]
+        [SegmentedSwitch.css(), ThemeLabel.css(), Self.css()]
     }
 
     /// `"wc-theme"`, `"light"`: as JS string literals.
@@ -156,7 +167,9 @@ public struct ThemeToggle: SelectableComponent, ThemedComponent, Sendable {
             for (var i = 0; i < buttons.length; i++) buttons[i].setAttribute("aria-pressed", String(buttons[i].getAttribute("data-value") === mode));
           }
           set(stored());
-          if (!bind) return;
+          // every toggle on the page shares one binding, however many scripts include it
+          if (!bind || window.__wcThemeToggle) return;
+          window.__wcThemeToggle = true;
           document.addEventListener("click", function (event) {
             var button = event.target.closest && event.target.closest("[data-theme-toggle] [data-value]");
             if (!button) return;
@@ -179,8 +192,17 @@ public struct ThemeToggle: SelectableComponent, ThemedComponent, Sendable {
     public static func css() -> CSSStyleSheet {
         let floating = "." + selectors.modifier("floating").rawValue
 
+        let labeled = "." + selectors.modifier("labeled").rawValue
+
         return CSSStyleSheet(
             rules: [
+                CSS.rule(
+                    labeled,
+                    themed("display", "inline-flex"),
+                    themed("flex-wrap", "wrap"),
+                    themed("align-items", "center"),
+                    themed("gap", CSSTheme.value(.space(.s)).description)
+                ),
                 CSS.rule(
                     floating,
                     themed("position", "fixed"),
