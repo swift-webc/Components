@@ -31,6 +31,23 @@ extension CardNavigation {
         return Fit(needed: needed(context), available: available)
     }
 
+    /// This rendering with its wide breakpoint raised, in steps of 10px,
+    /// to the first window where the wide bar fits `layout` with
+    /// `context`'s labels; unchanged when it fits already. A site's longer
+    /// labels or number then show their wide bar later, instead of cutting
+    /// the brand's name short.
+    public func fitted(
+        _ context: Site.NavigationContext,
+        layout: Theme.Tokens.Layout
+    ) -> CardNavigation {
+        var fitted = self
+        let needed = needed(context)
+        while layout.content(at: Double(fitted.breakpoints.wide)) - 22 < needed, fitted.breakpoints.wide < 2400 {
+            fitted.breakpoints.wide += 10
+        }
+        return fitted
+    }
+
     /// The wide bar's content width, from its labels: text at an average
     /// glyph width (0.56em for these sans-serif faces; a little more for
     /// digits), plus the paddings, gaps and icons the rules set. An
