@@ -35,14 +35,17 @@ extension CardNavigation {
     /// to the first window where the wide bar fits `layout` with
     /// `context`'s labels; unchanged when it fits already. A site's longer
     /// labels or number then show their wide bar later, instead of cutting
-    /// the brand's name short.
+    /// the brand's name short. A bar wider than the frame itself can't be
+    /// helped this way: `wideFit` keeps saying so.
     public func fitted(
         _ context: Site.NavigationContext,
         layout: Theme.Tokens.Layout
     ) -> CardNavigation {
         var fitted = self
         let needed = needed(context)
-        while layout.content(at: Double(fitted.breakpoints.wide)) - 22 < needed, fitted.breakpoints.wide < 2400 {
+        // past the window where the content reaches its full width, a wider window adds no room
+        while layout.content(at: Double(fitted.breakpoints.wide)) - 22 < needed,
+              layout.content(at: Double(fitted.breakpoints.wide)) < layout.width {
             fitted.breakpoints.wide += 10
         }
         return fitted

@@ -152,9 +152,13 @@ enum ThemedPartsFlowSuite:
             var long = nav
             long.action = .init(label: "Plan vandaag nog een gratis en vrijblijvend adviesgesprek met ons", href: "/contact/")
             try Expect.false(long.wideFit(onChild, layout: .init()).fits, "fit.long-cta-does-not-fit-at-1240")
-            let raised = long.fitted(onChild, layout: .init())
+            // a wider frame has the room: the wide bar shows from a later window
+            let roomy = Theme.Tokens.Layout(width: 1600)
+            let raised = long.fitted(onChild, layout: roomy)
             try Expect.true(raised.breakpoints.wide > 1240, "fit.raised: \(raised.breakpoints.wide)")
-            try Expect.true(raised.wideFit(onChild, layout: .init()).fits, "fit.fits-after-raising")
+            try Expect.true(raised.wideFit(onChild, layout: roomy).fits, "fit.fits-after-raising: needs \(Int(raised.wideFit(onChild, layout: roomy).needed))")
+            // in the default frame it never fits: raising stops where the content stops growing
+            try Expect.true(long.fitted(onChild, layout: .init()).breakpoints.wide <= 1320, "fit.stops-at-the-full-width")
             return []
         },
     ]
