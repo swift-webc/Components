@@ -149,8 +149,12 @@ enum ThemedPartsFlowSuite:
             try Expect.true(fit.fits, "fit.sample-bar: needs \(Int(fit.needed)) of \(Int(fit.available))")
             try Expect.false(nav.wideFit(onChild, layout: .init(width: 700)).fits, "fit.narrow-layout-fails")
             try Expect.equal(nav.fitted(onChild, layout: .init()).breakpoints.wide, nav.breakpoints.wide, "fit.unchanged-when-it-fits")
-            let raised = nav.fitted(onChild, layout: .init(width: 900))
-            try Expect.true(raised.breakpoints.wide > 1240 && raised.wideFit(onChild, layout: .init(width: 900)).fits == false || raised.breakpoints.wide == 2400 || raised.wideFit(onChild, layout: .init(width: 900)).fits, "fit.raised")
+            var long = nav
+            long.action = .init(label: "Plan vandaag nog een gratis en vrijblijvend adviesgesprek met ons", href: "/contact/")
+            try Expect.false(long.wideFit(onChild, layout: .init()).fits, "fit.long-cta-does-not-fit-at-1240")
+            let raised = long.fitted(onChild, layout: .init())
+            try Expect.true(raised.breakpoints.wide > 1240, "fit.raised: \(raised.breakpoints.wide)")
+            try Expect.true(raised.wideFit(onChild, layout: .init()).fits, "fit.fits-after-raising")
             return []
         },
     ]
