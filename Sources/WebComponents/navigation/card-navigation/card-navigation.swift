@@ -27,9 +27,9 @@ public struct CardNavigation:
     public static let block = "wc-card-nav"
 
     public enum Token: String, CaseIterable, Sendable {
-        /// The widest the bar, panel and footer get.
+        /// The widest the bar, panel and footer get: the theme's layout width.
         case wide
-        /// The page's side margin.
+        /// The page's side margin: the theme's layout gutter.
         case gutter
         /// The strip behind the sticky bar, fading out under it: the page's
         /// ground (a page on another ground sets it).
@@ -40,8 +40,8 @@ public struct CardNavigation:
         _ token: Token
     ) -> TokenDefault {
         switch token {
-        case .wide: return .literal("1240px")
-        case .gutter: return .literal("clamp(12px, 2.4vw, 32px)")
+        case .wide: return .role(.layoutWidth)
+        case .gutter: return .role(.layoutGutter)
         case .band: return .role(.color(.surface))
         }
     }

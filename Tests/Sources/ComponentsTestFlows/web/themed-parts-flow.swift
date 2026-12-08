@@ -144,7 +144,10 @@ enum ThemedPartsFlowSuite:
             let stripped = css.replacingOccurrences(of: "var\\(--wc-[a-z0-9-]+, #[0-9a-fA-F]{6}\\)", with: "", options: .regularExpression)
             try Expect.equal(try NSRegularExpression(pattern: "#[0-9a-fA-F]{3,6}\\b").numberOfMatches(in: stripped, range: NSRange(stripped.startIndex..., in: stripped)), 0, "css.no-literal-colour")
             try Expect.true(css.contains("url(\"/mark.svg\")"), "css.mark-mask")
-            try Expect.true(css.contains("var(--wc-card-nav-wide, 1240px)"), "css.wide-token")
+            try Expect.true(css.contains("var(--wc-card-nav-wide, var(--wc-layout-width, 1240px))"), "css.wide-from-the-theme")
+            let fit = nav.wideFit(onChild, layout: .init())
+            try Expect.true(fit.fits, "fit.sample-bar: needs \(Int(fit.needed)) of \(Int(fit.available))")
+            try Expect.false(nav.wideFit(onChild, layout: .init(width: 700)).fits, "fit.narrow-layout-fails")
             return []
         },
     ]
