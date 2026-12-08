@@ -31,6 +31,9 @@ public struct CardNavigation:
         case wide
         /// The page's side margin.
         case gutter
+        /// The strip behind the sticky bar, fading out under it: the page's
+        /// ground (a page on another ground sets it).
+        case band
     }
 
     public static func fallback(
@@ -39,6 +42,7 @@ public struct CardNavigation:
         switch token {
         case .wide: return .literal("1240px")
         case .gutter: return .literal("clamp(12px, 2.4vw, 32px)")
+        case .band: return .role(.color(.surface))
         }
     }
 
@@ -167,13 +171,29 @@ public struct CardNavigation:
     {
         public var label: String
         public var href: String
+        /// `data-analytics-id` on the bar's link (the panel's and the menu's
+        /// get it with `-panel` and `-menu` after it).
+        public var analyticsID: String?
 
         public init(
             label: String,
-            href: String
+            href: String,
+            analyticsID: String? = nil
         ) {
             self.label = label
             self.href = href
+            self.analyticsID = analyticsID
+        }
+
+        func attributes(
+            _ classes: String,
+            place: String? = nil
+        ) -> HTMLAttribute {
+            var attributes: HTMLAttribute = ["class": classes]
+            if let analyticsID {
+                attributes.merge(["data-analytics-id": place.map { analyticsID + "-" + $0 } ?? analyticsID])
+            }
+            return attributes
         }
     }
 
@@ -339,7 +359,7 @@ extension CardNavigation {
                     }
                 }
                 if let action {
-                    HTML.a(action.href, ["class": "\(e("button")) \(e("cta"))"]) { HTML.text(action.label) }
+                    HTML.a(action.href, action.attributes("\(e("button")) \(e("cta"))")) { HTML.text(action.label) }
                 }
                 menuButton()
             }
@@ -412,7 +432,7 @@ extension CardNavigation {
                 HTML.p(["class": e("contact-text")]) { HTML.text(contact.text) }
             }
             if let action {
-                HTML.a(action.href, ["class": e("button")]) { HTML.text(action.label) }
+                HTML.a(action.href, action.attributes(e("button"), place: variant)) { HTML.text(action.label) }
             }
             lines
         }
