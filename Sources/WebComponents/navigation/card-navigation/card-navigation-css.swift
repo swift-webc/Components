@@ -51,7 +51,8 @@ extension CardNavigation {
                 r(e("brand"), "display: flex; align-items: center; gap: 10px; flex: 1 1 auto; min-width: 0; color: \(ink); text-decoration: none"),
                 r(e("mark"), "display: block; flex: 0 0 auto; aspect-ratio: 1; width: auto; height: 38px; \(mask)"),
                 r(e("word"), "display: flex; flex-direction: column; min-width: 0; line-height: 1.15"),
-                r(e("word") + " b", "font-size: 1.02rem; font-weight: \(strong); letter-spacing: \(t(.tracking(.l)))"),
+                // a bar too narrow for its links cuts the name short rather than running it under them
+                r(e("word") + " b", "overflow: hidden; font-size: 1.02rem; font-weight: \(strong); letter-spacing: \(t(.tracking(.l))); white-space: nowrap; text-overflow: ellipsis"),
                 r(e("word") + " small", "display: none; margin-top: 3px; overflow: hidden; color: \(mute); font-size: .62rem; font-weight: \(t(.labelWeight)); letter-spacing: \(t(.labelTracking)); text-transform: \(t(.labelCase)); white-space: nowrap; text-overflow: ellipsis"),
 
                 r(e("links"), "display: none"),
