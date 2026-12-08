@@ -52,19 +52,21 @@ extension CardNavigation {
     }
 
     /// The wide bar's content width, from its labels: text at an average
-    /// glyph width (0.56em for these sans-serif faces; a little more for
-    /// digits), plus the paddings, gaps and icons the rules set. An
-    /// estimate, on the safe side: a real browser measures; this catches a
-    /// layout that cannot fit before anyone sees it.
+    /// glyph width (0.5em for these sans-serif faces; 0.55em for digits and
+    /// the bold name), plus the paddings, gaps and icons the rules set. An
+    /// estimate, calibrated on the Hondenmeesters header: its bar
+    /// overflowed with 1106px of room and fit with 1204px; this puts it at
+    /// about 1124px. A browser measures; this catches a layout that cannot
+    /// fit before anyone sees it.
     func needed(
         _ context: Site.NavigationContext
     ) -> Double {
-        func text(_ string: String, rem: Double, per: Double = 0.56) -> Double {
+        func text(_ string: String, rem: Double, per: Double = 0.5) -> Double {
             Double(string.count) * rem * 16 * per
         }
         let placed = context.tree.items.filter { $0.placement != .menu }
         // brand: the mark, its gap, the name (the tagline gives way first)
-        let brand = (brand.mark != nil ? 38.0 + 10 : 0) + text(brand.name, rem: 1.02, per: 0.6)
+        let brand = (brand.mark != nil ? 38.0 + 10 : 0) + text(brand.name, rem: 1.02, per: 0.55)
         // links: 14px each side, 2px between, the arrow on external ones
         let links = placed.reduce(0.0) { sum, item in
             var external = false
@@ -73,8 +75,8 @@ extension CardNavigation {
         }
         let more = 28 + text(copy.more, rem: 0.95) + 6 + 12
         // the number with its icon, the call to action
-        let tel = phone.map { 24 + 16 + 8 + text($0.shown, rem: 0.92, per: 0.6) } ?? 0
-        let cta = action.map { 44 + text($0.label, rem: 0.95, per: 0.58) } ?? 0
+        let tel = phone.map { 24 + 16 + 8 + text($0.shown, rem: 0.92, per: 0.55) } ?? 0
+        let cta = action.map { 44 + text($0.label, rem: 0.95) } ?? 0
         let actions = tel + cta + (tel > 0 && cta > 0 ? 6 : 0)
         // the bar's two gaps between brand, links and actions
         return brand + links + more + actions + 24
