@@ -109,7 +109,7 @@ enum ThemedPartsFlowSuite:
                 brand: .init(name: "Voorbeeld", tagline: "Een regel", mark: "/mark.svg"),
                 phone: .init(shown: "06 00 00 00 00", dial: "+31600000000"),
                 mail: "hallo@example.org",
-                action: .init(label: "Plan een gesprek", href: "/contact/", analyticsID: "header_cta"),
+                action: .init(label: "Plan een gesprek", href: "/contact/", analytics: [.bar: "header_cta", .panel: "panel_cta"]),
                 contact: .init(label: "Vraag?", text: "Bel of mail."),
                 appearance: .selectable(key: "k")
             )
@@ -119,7 +119,7 @@ enum ThemedPartsFlowSuite:
             let bar = render(nav.bar(onChild))
             try Expect.true(bar.contains("aria-current=\"true\""), "bar.section-marked")
             try Expect.true(bar.contains("wc-card-nav__wide"), "bar.secondary")
-            try Expect.true(bar.contains("data-analytics-id=\"header_cta\"") && bar.contains("data-analytics-id=\"header_cta-panel\""), "bar.analytics")
+            try Expect.true(bar.contains("data-analytics-id=\"header_cta\"") && bar.contains("data-analytics-id=\"panel_cta\""), "bar.analytics")
             try Expect.true(bar.contains("data-groups=\"3\""), "panel.groups: two sections and Verder")
             try Expect.true(bar.contains("data-theme-toggle"), "panel.appearance")
             try Expect.true(render(nav.breadcrumbs(onChild)).contains("<span aria-current=\"page\">"), "crumbs.current-not-a-link")

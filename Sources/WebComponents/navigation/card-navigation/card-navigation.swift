@@ -169,29 +169,35 @@ public struct CardNavigation:
         Sendable,
         Hashable
     {
+        /// Where the call to action shows.
+        public enum Place: String, Sendable, Hashable, CaseIterable {
+            case bar
+            case panel
+            case menu
+        }
+
         public var label: String
         public var href: String
-        /// `data-analytics-id` on the bar's link (the panel's and the menu's
-        /// get it with `-panel` and `-menu` after it).
-        public var analyticsID: String?
+        /// `data-analytics-id` per place (a site's tracking keys on them).
+        public var analytics: [Place: String]
 
         public init(
             label: String,
             href: String,
-            analyticsID: String? = nil
+            analytics: [Place: String] = [:]
         ) {
             self.label = label
             self.href = href
-            self.analyticsID = analyticsID
+            self.analytics = analytics
         }
 
         func attributes(
             _ classes: String,
-            place: String? = nil
+            _ place: Place
         ) -> HTMLAttribute {
             var attributes: HTMLAttribute = ["class": classes]
-            if let analyticsID {
-                attributes.merge(["data-analytics-id": place.map { analyticsID + "-" + $0 } ?? analyticsID])
+            if let id = analytics[place] {
+                attributes.merge(["data-analytics-id": id])
             }
             return attributes
         }
@@ -359,7 +365,7 @@ extension CardNavigation {
                     }
                 }
                 if let action {
-                    HTML.a(action.href, action.attributes("\(e("button")) \(e("cta"))")) { HTML.text(action.label) }
+                    HTML.a(action.href, action.attributes("\(e("button")) \(e("cta"))", .bar)) { HTML.text(action.label) }
                 }
                 menuButton()
             }
@@ -432,7 +438,7 @@ extension CardNavigation {
                 HTML.p(["class": e("contact-text")]) { HTML.text(contact.text) }
             }
             if let action {
-                HTML.a(action.href, action.attributes(e("button"), place: variant)) { HTML.text(action.label) }
+                HTML.a(action.href, action.attributes(e("button"), variant == "menu" ? .menu : .panel)) { HTML.text(action.label) }
             }
             lines
         }
