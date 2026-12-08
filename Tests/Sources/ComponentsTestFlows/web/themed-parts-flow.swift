@@ -1,3 +1,4 @@
+import Constructors
 import CSS
 import DSL
 import Foundation
@@ -85,6 +86,54 @@ enum ThemedPartsFlowSuite:
             try Expect.isNil(ThemeAppearance.lightOnly.toggle(), "appearance.light-only")
             try Expect.true(appearance.stylesheet(.standard).render(options: .init()).contains("prefers-color-scheme: dark"), "appearance.follows-system")
             try Expect.false(ThemeAppearance.selectable(key: "k", initial: .light).stylesheet(.standard).render(options: .init()).contains("prefers-color-scheme"), "appearance.light-until-chosen")
+            return []
+        },
+        TestFlow(
+            "card-navigation",
+            title: "CardNavigation draws a site's tree: bar, panel, menu, wayfinding and footer, theme tokens only",
+            tags: ["navigation", "theme"]
+        ) {
+            func page(_ path: [String], _ title: String) -> Site.Page { Site.Page(host: "example.org", path: path, title: title) }
+            let offer = page(["aanbod"], "Aanbod")
+            let reactivity = page(["aanbod", "reactiviteit"], "Reactiviteit")
+            let tree = Site.NavigationTree(
+                home: .init(target: .page(page([], "Home")), label: "Home"),
+                items: [
+                    .init(target: .page(offer), label: "Aanbod", placement: .primary, children: [.init(target: .page(reactivity), label: "Reactiviteit")]),
+                    .init(target: .page(page(["over-ons"], "Over ons")), label: "Over ons", placement: .primary, children: [.init(target: .page(page(["over-ons", "werkgebied"], "Werkgebied")), label: "Werkgebied")]),
+                    .init(target: .page(page(["beoordelingen"], "Beoordelingen")), label: "Beoordelingen", placement: .secondary),
+                    .init(target: .external(URL(string: "https://docs.example.org")!), label: "Kennisbank", placement: .secondary),
+                ]
+            )
+            let nav = CardNavigation(
+                brand: .init(name: "Voorbeeld", tagline: "Een regel", mark: "/mark.svg"),
+                phone: .init(shown: "06 00 00 00 00", dial: "+31600000000"),
+                mail: "hallo@example.org",
+                action: .init(label: "Plan een gesprek", href: "/contact/"),
+                contact: .init(label: "Vraag?", text: "Bel of mail."),
+                appearance: .selectable(key: "k")
+            )
+            let render = { (node: any HTMLNode) in node.render(options: .init(), indent: 0) }
+
+            let onChild = tree.context(for: reactivity)
+            let bar = render(nav.bar(onChild))
+            try Expect.true(bar.contains("aria-current=\"true\""), "bar.section-marked")
+            try Expect.true(bar.contains("wc-card-nav__wide"), "bar.secondary")
+            try Expect.true(bar.contains("data-groups=\"3\""), "panel.groups: two sections and Verder")
+            try Expect.true(bar.contains("data-theme-toggle"), "panel.appearance")
+            try Expect.true(render(nav.breadcrumbs(onChild)).contains("<span aria-current=\"page\">"), "crumbs.current-not-a-link")
+
+            let row = render(nav.sectionLinks(onChild))
+            try Expect.true(row.contains("wc-card-nav__section-label") && row.contains("Overzicht"), "section.label-and-overview")
+            try Expect.true(render(nav.sectionLinks(tree.context(for: offer))).contains("<nav"), "section.on-the-section-page")
+            try Expect.false(render(nav.breadcrumbs(tree.context(for: offer))).contains("<nav"), "crumbs.not-on-top-level")
+            try Expect.true(render(nav.footer(onChild)).contains("data-groups=\"2\""), "footer.sections")
+
+            let css = nav.css().render()
+            let stripped = css.replacingOccurrences(of: "var\\(--wc-[a-z0-9-]+, #[0-9a-fA-F]{6}\\)", with: "", options: .regularExpression)
+            try Expect.equal(try NSRegularExpression(pattern: "#[0-9a-fA-F]{3,6}\\b").numberOfMatches(in: stripped, range: NSRange(stripped.startIndex..., in: stripped)), 0, "css.no-literal-colour")
+            try Expect.true(css.contains("url(\"/mark.svg\")"), "css.mark-mask")
+            try Expect.true(css.contains("var(--wc-card-nav-wide, 1240px)"), "css.wide-token")
             return []
         },
     ]

@@ -1,0 +1,627 @@
+import Constructors
+import CSS
+import DSL
+import HTML
+import JS
+
+/// A `NavigationRendering` in the card language (the artifacts.lan header
+/// concept): the bar is one floating card (brand, the placed links with the
+/// current one marked by a dot, "Meer", the phone, the call to action);
+/// "Meer" opens a card under it with every section side by side, the rest
+/// under "Verder", a contact card and the scheme control; small screens get
+/// a sheet from the right with everything large. Wayfinding is a row of
+/// breadcrumbs as small labels and the section row: the section's name as a
+/// label, then a switch with its overview and its pages as equals. The
+/// footer repeats the sections in columns, with contact and the scheme
+/// control.
+///
+/// Everything it draws reads the theme (`--wc-*`, so a `Theme.Language`
+/// restyles it and tones apply); the site gives the content (`Brand`,
+/// `Phone`, `action`, `Contact`, `FooterCopy`) and the `ThemeAppearance`.
+/// The card draws its own menu button: a site using this rendering places
+/// `bar(_:)` (the whole header) and `menu(_:footer:)`, not `menuButton()`.
+public struct CardNavigation:
+    NavigationRendering,
+    ThemedComponent
+{
+    public static let block = "wc-card-nav"
+
+    public enum Token: String, CaseIterable, Sendable {
+        /// The widest the bar, panel and footer get.
+        case wide
+        /// The page's side margin.
+        case gutter
+    }
+
+    public static func fallback(
+        _ token: Token
+    ) -> TokenDefault {
+        switch token {
+        case .wide: return .literal("1240px")
+        case .gutter: return .literal("clamp(12px, 2.4vw, 32px)")
+        }
+    }
+
+    public struct Copy:
+        Sendable,
+        Hashable
+    {
+        public var navigation: String
+        public var more: String
+        public var menu: String
+        public var closeMenu: String
+        public var breadcrumbs: String
+        /// Put before the section's label ("In deze sectie: Aanbod").
+        public var section: String
+        /// The section's own page in its row.
+        public var overview: String
+        /// The group of top-level pages without children.
+        public var further: String
+        public var contact: String
+        /// Put before the number ("Bel 06 …").
+        public var call: String
+        /// Put after the brand's name ("Hondenmeesters, naar de homepagina").
+        public var toHome: String
+
+        public init(
+            navigation: String,
+            more: String,
+            menu: String,
+            closeMenu: String,
+            breadcrumbs: String,
+            section: String,
+            overview: String,
+            further: String,
+            contact: String,
+            call: String,
+            toHome: String
+        ) {
+            self.navigation = navigation
+            self.more = more
+            self.menu = menu
+            self.closeMenu = closeMenu
+            self.breadcrumbs = breadcrumbs
+            self.section = section
+            self.overview = overview
+            self.further = further
+            self.contact = contact
+            self.call = call
+            self.toHome = toHome
+        }
+
+        public static let dutch = Copy(
+            navigation: "Hoofdmenu",
+            more: "Meer",
+            menu: "Menu",
+            closeMenu: "Menu sluiten",
+            breadcrumbs: "Kruimelpad",
+            section: "In deze sectie",
+            overview: "Overzicht",
+            further: "Verder",
+            contact: "Contact",
+            call: "Bel",
+            toHome: "naar de homepagina"
+        )
+
+        public static let english = Copy(
+            navigation: "Main",
+            more: "More",
+            menu: "Menu",
+            closeMenu: "Close menu",
+            breadcrumbs: "Breadcrumbs",
+            section: "In this section",
+            overview: "Overview",
+            further: "More",
+            contact: "Contact",
+            call: "Call",
+            toHome: "to the home page"
+        )
+    }
+
+    /// The name, the line under it, and the mark: a one-colour silhouette
+    /// (`mark`, an image URL) drawn in the ink through it as a mask, so it
+    /// follows the scheme and any tone.
+    public struct Brand:
+        Sendable,
+        Hashable
+    {
+        public var name: String
+        public var tagline: String?
+        public var href: String
+        public var mark: String?
+
+        public init(
+            name: String,
+            tagline: String? = nil,
+            href: String = "/",
+            mark: String? = nil
+        ) {
+            self.name = name
+            self.tagline = tagline
+            self.href = href
+            self.mark = mark
+        }
+    }
+
+    public struct Phone:
+        Sendable,
+        Hashable
+    {
+        /// As people read it: "06 23 62 13 90".
+        public var shown: String
+        /// As a `tel:` link dials it: "+31623621390".
+        public var dial: String
+
+        public init(
+            shown: String,
+            dial: String
+        ) {
+            self.shown = shown
+            self.dial = dial
+        }
+    }
+
+    public struct Action:
+        Sendable,
+        Hashable
+    {
+        public var label: String
+        public var href: String
+
+        public init(
+            label: String,
+            href: String
+        ) {
+            self.label = label
+            self.href = href
+        }
+    }
+
+    /// The card in "Meer" and at the end of the menu.
+    public struct Contact:
+        Sendable,
+        Hashable
+    {
+        public var label: String
+        public var text: String
+
+        public init(
+            label: String,
+            text: String
+        ) {
+            self.label = label
+            self.text = text
+        }
+    }
+
+    public struct FooterCopy:
+        Sendable,
+        Hashable
+    {
+        /// Under the name.
+        public var text: String?
+        /// The bottom row's left side (copyright, legal).
+        public var legal: String?
+
+        public init(
+            text: String? = nil,
+            legal: String? = nil
+        ) {
+            self.text = text
+            self.legal = legal
+        }
+    }
+
+    /// Widths in CSS pixels: the links and "Meer" from `bar` (below it the
+    /// menu button), the call to action and the tagline from `action`,
+    /// `.secondary` items and the number as text from `wide`.
+    public struct Breakpoints:
+        Sendable,
+        Hashable
+    {
+        public var bar: Int
+        public var action: Int
+        public var wide: Int
+
+        public init(
+            bar: Int = 768,
+            action: Int = 1024,
+            wide: Int = 1240
+        ) {
+            self.bar = bar
+            self.action = action
+            self.wide = wide
+        }
+    }
+
+    public var brand: Brand
+    public var phone: Phone?
+    public var mail: String?
+    /// The call to action: in the bar, the panel and the menu.
+    public var action: Action?
+    public var contact: Contact?
+    public var footerCopy: FooterCopy
+    public var appearance: ThemeAppearance
+    public var copy: Copy
+    public var breakpoints: Breakpoints
+    public var panelID: String
+    public var menuID: String
+
+    public init(
+        brand: Brand,
+        phone: Phone? = nil,
+        mail: String? = nil,
+        action: Action? = nil,
+        contact: Contact? = nil,
+        footerCopy: FooterCopy = .init(),
+        appearance: ThemeAppearance = .lightOnly,
+        copy: Copy = .dutch,
+        breakpoints: Breakpoints = .init(),
+        panelID: String = "card-nav-panel",
+        menuID: String = "card-nav-menu"
+    ) {
+        self.brand = brand
+        self.phone = phone
+        self.mail = mail
+        self.action = action
+        self.contact = contact
+        self.footerCopy = footerCopy
+        self.appearance = appearance
+        self.copy = copy
+        self.breakpoints = breakpoints
+        self.panelID = panelID
+        self.menuID = menuID
+    }
+
+    /// `wc-card-nav__bar`.
+    static func element(
+        _ name: String
+    ) -> String {
+        block + "__" + name
+    }
+}
+
+// MARK: - Markup
+
+extension CardNavigation {
+    /// The whole header: the bar card and the "Meer" panel under it.
+    public func bar(
+        _ context: Site.NavigationContext
+    ) -> any HTMLNode {
+        HTML.el(.header, ["class": Self.block]) {
+            card(context)
+            panel(context)
+        }
+    }
+
+    /// The bar card alone (a phone preview shows it without the header).
+    public func card(
+        _ context: Site.NavigationContext
+    ) -> any HTMLNode {
+        let e = Self.element
+        let placed = context.tree.items.filter { $0.placement != .menu }
+
+        return HTML.div(["class": e("bar")]) {
+            HTML.a(brand.href, ["class": e("brand"), "aria-label": "\(brand.name), \(copy.toHome)"]) {
+                if brand.mark != nil {
+                    HTML.span(["class": e("mark"), "aria-hidden": "true"]) {}
+                }
+                HTML.span(["class": e("word")]) {
+                    HTML.el(.b) { HTML.text(brand.name) }
+                    if let tagline = brand.tagline {
+                        HTML.el(.small) { HTML.text(tagline) }
+                    }
+                }
+            }
+            HTML.nav(["class": e("links"), "aria-label": copy.navigation]) {
+                HTML.ul(["role": "list"]) {
+                    for item in placed {
+                        HTML.li(item.placement == .secondary ? HTMLAttribute.class(e("wide")) : HTMLAttribute()) {
+                            HTML.a(item.href, linkAttributes([:], item, context)) {
+                                HTML.text(item.label)
+                                if case .external = item.target { HTML.raw(Self.arrowOut) }
+                            }
+                        }
+                    }
+                    HTML.li {
+                        HTML.button(["type": "button", "class": e("more"), "data-card-nav": "more", "aria-expanded": "false", "aria-controls": panelID]) {
+                            HTML.text(copy.more)
+                            HTML.raw(Self.chevron)
+                        }
+                    }
+                }
+            }
+            HTML.div(["class": e("actions")]) {
+                if let phone {
+                    HTML.a("tel:" + phone.dial, ["class": e("tel"), "aria-label": "\(copy.call) \(phone.shown)"]) {
+                        HTML.raw(Self.phoneIcon)
+                        HTML.span { HTML.text(phone.shown) }
+                    }
+                }
+                if let action {
+                    HTML.a(action.href, ["class": "\(e("button")) \(e("cta"))"]) { HTML.text(action.label) }
+                }
+                menuButton()
+            }
+        }
+    }
+
+    /// "Meer": every section with its pages, the top-level pages without
+    /// children under "Verder", the contact card, and the scheme control.
+    func panel(
+        _ context: Site.NavigationContext
+    ) -> any HTMLNode {
+        let e = Self.element
+        let sections = context.tree.items.filter { !$0.children.isEmpty }
+        let further = context.tree.items.filter { $0.children.isEmpty }
+
+        return HTML.div(["id": panelID, "class": e("panel")]) {
+            HTML.div(["class": e("panel-grid"), "data-groups": String(sections.count + (further.isEmpty ? 0 : 1))]) {
+                for section in sections {
+                    group(section, context)
+                }
+                if !further.isEmpty {
+                    HTML.div(["class": e("group")]) {
+                        HTML.p(["class": "\(e("group-label")) \(e("group-label--plain"))"]) { HTML.text(copy.further) }
+                        HTML.ul(["role": "list"]) {
+                            for item in further {
+                                HTML.li {
+                                    HTML.a(item.href, linkAttributes([:], item, context)) {
+                                        HTML.text(item.label)
+                                        if case .external = item.target { HTML.raw(Self.arrowOut) }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                if contact != nil {
+                    contactCard("panel")
+                }
+                if let toggle = appearance.toggle() {
+                    HTML.div(["class": e("panel-foot")]) { toggle.node() }
+                }
+            }
+        }
+    }
+
+    /// A section with its pages: the section's label as a link, its pages
+    /// under it.
+    func group(
+        _ section: Site.NavigationTree.Item,
+        _ context: Site.NavigationContext
+    ) -> any HTMLNode {
+        let e = Self.element
+        return HTML.div(["class": e("group")]) {
+            HTML.a(section.href, linkAttributes(["class": e("group-label")], section, context)) { HTML.text(section.label) }
+            HTML.ul(["role": "list"]) {
+                for child in section.children {
+                    HTML.li { HTML.a(child.href, linkAttributes([:], child, context)) { HTML.text(child.label) } }
+                }
+            }
+        }
+    }
+
+    func contactCard(
+        _ variant: String
+    ) -> any HTMLNode {
+        let e = Self.element
+        return HTML.div(["class": "\(e("contact")) \(e("contact--\(variant)"))"]) {
+            if let contact {
+                HTML.p(["class": e("contact-label")]) { HTML.text(contact.label) }
+                HTML.p(["class": e("contact-text")]) { HTML.text(contact.text) }
+            }
+            if let action {
+                HTML.a(action.href, ["class": e("button")]) { HTML.text(action.label) }
+            }
+            lines
+        }
+    }
+
+    /// The phone and the mail as icon lines.
+    var lines: any HTMLNode {
+        HTML.div(["class": Self.element("lines")]) {
+            if let phone {
+                HTML.a("tel:" + phone.dial, [:]) {
+                    HTML.raw(Self.phoneIcon)
+                    HTML.span { HTML.text(phone.shown) }
+                }
+            }
+            if let mail {
+                HTML.a("mailto:" + mail, [:]) {
+                    HTML.raw(Self.mailIcon)
+                    HTML.span { HTML.text(mail) }
+                }
+            }
+        }
+    }
+
+    public func menuButton() -> any HTMLNode {
+        HTML.button(["type": "button", "class": Self.element("menu-button"), "popovertarget": menuID, "aria-controls": menuID]) {
+            HTML.text(copy.menu)
+            HTML.raw(Self.burger)
+        }
+    }
+
+    /// The small-screen menu: a sheet from the right with the whole tree,
+    /// large, the contact card, `footer`, and the scheme control at the end.
+    public func menu(
+        _ context: Site.NavigationContext,
+        footer: [any HTMLNode]
+    ) -> any HTMLNode {
+        let e = Self.element
+        return HTML.div(["id": menuID, "class": e("menu"), "popover": "auto", "data-card-nav": "menu"]) {
+            HTML.div(["class": e("menu-head")]) {
+                HTML.p(["class": e("menu-title")]) { HTML.text(copy.menu) }
+                HTML.button(["type": "button", "class": e("close"), "popovertarget": menuID, "popovertargetaction": "hide", "aria-label": copy.closeMenu]) {
+                    HTML.raw(Self.cross)
+                }
+            }
+            menuContents(context, footer: footer)
+        }
+    }
+
+    /// The menu's contents, for a preview of the open menu (no popover).
+    public func menuContents(
+        _ context: Site.NavigationContext,
+        footer: [any HTMLNode] = []
+    ) -> [any HTMLNode] {
+        let e = Self.element
+        let items = (context.tree.home.map { [$0] } ?? []) + context.tree.items
+        var nodes: [any HTMLNode] = [
+            HTML.nav(["aria-label": copy.menu]) {
+                HTML.ul(["class": e("menu-list"), "role": "list"]) {
+                    for item in items {
+                        HTML.li {
+                            HTML.a(item.href, linkAttributes(["class": e("big")], item, context)) {
+                                HTML.text(item.label)
+                                if case .external = item.target { HTML.raw(Self.arrowOut) }
+                            }
+                            if !item.children.isEmpty {
+                                HTML.ul(["class": e("subs"), "role": "list"]) {
+                                    for child in item.children {
+                                        HTML.li { HTML.a(child.href, linkAttributes([:], child, context)) { HTML.text(child.label) } }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+        ]
+        if contact != nil || action != nil || phone != nil || mail != nil {
+            nodes.append(contactCard("menu"))
+        }
+        nodes += footer
+        if let toggle = appearance.toggle() {
+            nodes.append(HTML.div(["class": e("menu-foot")]) { toggle.node() })
+        }
+        return nodes
+    }
+
+    /// From two levels deep: the way back as small labels, the current
+    /// page last and not a link.
+    public func breadcrumbs(
+        _ context: Site.NavigationContext
+    ) -> any HTMLNode {
+        guard context.showsBreadcrumbs else { return HTML.blank() }
+        let crumbs = (context.tree.home.map { [$0] } ?? []) + context.trail
+
+        return HTML.nav(["class": Self.element("crumbs"), "aria-label": copy.breadcrumbs]) {
+            HTML.ol(["role": "list"]) {
+                for item in crumbs {
+                    HTML.li {
+                        if context.isCurrent(item) {
+                            HTML.span(["aria-current": "page"]) { HTML.text(item.label) }
+                        } else {
+                            HTML.a(item.href, [:]) { HTML.text(item.label) }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /// On a section's page and on its pages: the section's name as a
+    /// label, then a switch with its overview and its pages as equals, the
+    /// current one filled.
+    public func sectionLinks(
+        _ context: Site.NavigationContext
+    ) -> any HTMLNode {
+        guard let section = context.section else { return HTML.blank() }
+        let e = Self.element
+
+        return HTML.div(["class": e("section")]) {
+            HTML.span(["class": e("section-label"), "aria-hidden": "true"]) { HTML.text(section.label) }
+            HTML.nav(["class": e("switch"), "aria-label": "\(copy.section): \(section.label)"]) {
+                HTML.a(section.href, linkAttributes([:], section, context, currentOnly: true)) { HTML.text(copy.overview) }
+                for child in section.children {
+                    HTML.a(child.href, linkAttributes([:], child, context, currentOnly: true)) { HTML.text(child.label) }
+                }
+            }
+        }
+    }
+
+    /// The breadcrumbs and the section row in one row under the header.
+    public func wayfinding(
+        _ context: Site.NavigationContext
+    ) -> any HTMLNode {
+        HTML.div(["class": Self.element("way")]) {
+            breadcrumbs(context)
+            sectionLinks(context)
+        }
+    }
+
+    /// The footer: the brand, the sections in columns, contact, and a
+    /// bottom row with the legal line and the scheme control.
+    public func footer(
+        _ context: Site.NavigationContext
+    ) -> any HTMLNode {
+        let e = Self.element
+        let sections = context.tree.items.filter { !$0.children.isEmpty }
+
+        return HTML.el(.footer, ["class": e("footer")]) {
+            HTML.div(["class": e("footer-in")]) {
+                HTML.div(["class": e("footer-grid"), "data-groups": String(sections.count)]) {
+                    HTML.div(["class": e("footer-brand")]) {
+                        if brand.mark != nil {
+                            HTML.span(["class": e("mark"), "aria-hidden": "true"]) {}
+                        }
+                        HTML.p(["class": e("footer-name")]) { HTML.text(brand.name) }
+                        if let text = footerCopy.text {
+                            HTML.p(["class": e("footer-text")]) { HTML.text(text) }
+                        }
+                    }
+                    for section in sections {
+                        group(section, context)
+                    }
+                    if phone != nil || mail != nil {
+                        HTML.div(["class": e("group")]) {
+                            HTML.p(["class": "\(e("group-label")) \(e("group-label--plain"))"]) { HTML.text(copy.contact) }
+                            lines
+                        }
+                    }
+                }
+                HTML.div(["class": e("footer-bottom")]) {
+                    if let legal = footerCopy.legal {
+                        HTML.p(["class": e("footer-legal")]) { HTML.text(legal) }
+                    }
+                    if let toggle = appearance.toggle() {
+                        toggle.node()
+                    }
+                }
+            }
+        }
+    }
+
+    /// `aria-current`: `page` on the current page; on the way to it `true`
+    /// (the bar marks the section a page is in), unless `currentOnly`.
+    func linkAttributes(
+        _ base: HTMLAttribute,
+        _ item: Site.NavigationTree.Item,
+        _ context: Site.NavigationContext,
+        currentOnly: Bool = false
+    ) -> HTMLAttribute {
+        var attributes = base
+        if context.isCurrent(item) {
+            attributes.merge(["aria-current": "page"])
+        } else if !currentOnly, context.isInTrail(item) {
+            attributes.merge(["aria-current": "true"])
+        }
+        if case .external = item.target {
+            attributes.merge(["rel": "noopener"])
+        }
+        return attributes
+    }
+}
+
+// MARK: - Icons
+
+extension CardNavigation {
+    static let chevron = #"<svg class="wc-card-nav__chev" width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>"#
+    static let arrowOut = #"<svg class="wc-card-nav__out" width="11" height="11" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>"#
+    static let burger = #"<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16M4 16h16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>"#
+    static let cross = #"<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>"#
+    static let phoneIcon = #"<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.62 10.79a15.05 15.05 0 0 0 6.59 6.59l2.2-2.2a1 1 0 0 1 1.01-.24c1.12.37 2.33.57 3.58.57a1 1 0 0 1 1 1V21a1 1 0 0 1-1 1C10.3 22 2 13.7 2 3a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.46.57 3.58a1 1 0 0 1-.24 1.01l-2.21 2.2z" fill="currentColor"/></svg>"#
+    static let mailIcon = #"<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 4-8 5L4 8V6l8 5 8-5v2z" fill="currentColor"/></svg>"#
+}
