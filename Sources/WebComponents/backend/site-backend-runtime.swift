@@ -136,7 +136,7 @@ public extension SiteBackend {
         statusInFlight = (async () => {
             lastStatusAt = Date.now();
             try {
-                const response = await fetch(config.statusPath, {
+                const response = await timedFetch(config.statusPath, {
                     method: "GET",
                     cache: "no-store",
                     credentials: "same-origin",
@@ -203,10 +203,22 @@ public extension SiteBackend {
         return null;
     }
 
+    /// `fetch` with the configured time limit: a call that hangs is
+    /// aborted, so it fails like a lost connection (held, retried) instead
+    /// of waiting minutes for a proxy. A caller's own signal is left alone.
+    function timedFetch(url, init) {
+        const limit = Number(config.requestTimeoutMS) || 0;
+        if (!limit || (init && init.signal) || typeof AbortController !== "function") return fetch(url, init);
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), limit);
+        return fetch(url, Object.assign({}, init || {}, { signal: controller.signal }))
+            .finally(() => clearTimeout(timer));
+    }
+
     async function call(url, init, kind) {
         let response;
         try {
-            response = await fetch(url, init);
+            response = await timedFetch(url, init);
         } catch (cause) {
             const next = navigator.onLine === false ? "offline" : "unavailable";
             setState(next);
@@ -230,7 +242,7 @@ public extension SiteBackend {
     async function observedFetch(url, init) {
         let response;
         try {
-            response = await fetch(url, init);
+            response = await timedFetch(url, init);
         } catch (cause) {
             setState(navigator.onLine === false ? "offline" : "unavailable");
             throw cause;

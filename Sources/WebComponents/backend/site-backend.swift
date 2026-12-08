@@ -232,6 +232,10 @@ public struct SiteBackend:
         public var confirmAfterSeconds: Int
         /// `sessionStorage` prefix for drafts.
         public var draftPrefix: String
+        /// A call without an answer after this long is aborted and counts
+        /// as the back end being unreachable (held, retried), instead of
+        /// waiting for a proxy to give up. 0 leaves calls unbounded.
+        public var requestTimeoutSeconds: Int
 
         public init(
             capabilities: [Capability],
@@ -243,7 +247,8 @@ public struct SiteBackend:
             pollSeconds: Int = 30,
             pollMaxSeconds: Int = 120,
             confirmAfterSeconds: Int = 600,
-            draftPrefix: String = "wc-draft:"
+            draftPrefix: String = "wc-draft:",
+            requestTimeoutSeconds: Int = 20
         ) {
             self.capabilities = capabilities
             self.statusPath = statusPath
@@ -255,6 +260,7 @@ public struct SiteBackend:
             self.pollMaxSeconds = pollMaxSeconds
             self.confirmAfterSeconds = confirmAfterSeconds
             self.draftPrefix = draftPrefix
+            self.requestTimeoutSeconds = requestTimeoutSeconds
         }
     }
 
@@ -316,6 +322,7 @@ public struct SiteBackend:
             }),
             "pollMS": .int(max(1, model.pollSeconds) * 1000),
             "pollMaxMS": .int(max(model.pollSeconds, model.pollMaxSeconds) * 1000),
+            "requestTimeoutMS": .int(max(0, model.requestTimeoutSeconds) * 1000),
             "confirmAfterMS": .int(max(0, model.confirmAfterSeconds) * 1000),
             "draftPrefix": .string(model.draftPrefix),
             "copy": .object([
