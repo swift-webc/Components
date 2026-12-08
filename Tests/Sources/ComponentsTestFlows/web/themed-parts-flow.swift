@@ -26,6 +26,7 @@ enum ThemedPartsFlowSuite:
                 (ActionButton.block, ActionButton.css().render(), ActionButton.Token.allCases.map(ActionButton.variable)),
                 (SegmentedSwitch.block, SegmentedSwitch.css().render(), SegmentedSwitch.Token.allCases.map(SegmentedSwitch.variable)),
                 (SurfaceCard.block, SurfaceCard.css().render(), SurfaceCard.Token.allCases.map(SurfaceCard.variable)),
+                (RatingPill.block, RatingPill.css().render(), RatingPill.Token.allCases.map(RatingPill.variable)),
                 (ThemeToggle.block, ThemeToggle.css().render(), ThemeToggle.Token.allCases.map(ThemeToggle.variable) + SegmentedSwitch.Token.allCases.map(SegmentedSwitch.variable)),
             ]
             let theme = Set(CSSTheme.Key.all.map { $0.variable().rawValue })
@@ -78,6 +79,15 @@ enum ThemedPartsFlowSuite:
             try Expect.equal(toggle.nodes.head.count, 1, "toggle.head")
             try Expect.equal(ThemeToggle(key: "a\"</script>").headScript.render(options: .init(), indent: 0).contains("</script>\""), false, "toggle.key-escaped")
             try Expect.equal(ThemeToggle().initial, .system, "toggle.system-default")
+
+            let pill = RatingPill(average: 4.6, count: 39, href: "/beoordelingen/").node().render(options: .init(), indent: 0)
+            try Expect.equal(pill.components(separatedBy: "wc-rating__star--full").count - 1, 4, "rating.four-full")
+            try Expect.equal(pill.components(separatedBy: "wc-rating__star--half").count - 1, 1, "rating.one-half")
+            try Expect.true(pill.contains("aria-label=\"Google: 4,6 van 5 sterren, 39 beoordelingen\""), "rating.label")
+            try Expect.true(pill.contains("39 beoordelingen"), "rating.count")
+            try Expect.equal(RatingPill(average: 5).value, "5,0", "rating.one-decimal")
+            try Expect.true(RatingPill(average: 5, count: 1).node().render(options: .init(), indent: 0).contains("1 beoordeling"), "rating.singular")
+            try Expect.true(RatingPill(average: 4.9, href: "https://maps.example", external: true).node().render(options: .init(), indent: 0).contains("noopener"), "rating.external")
 
             let appearance = ThemeAppearance.selectable(key: "site-theme")
             let row = try Expect.notNil(appearance.toggle(), "appearance.toggle").node().render(options: .init(), indent: 0)
