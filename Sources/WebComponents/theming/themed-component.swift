@@ -101,3 +101,65 @@ func themed(
 ) -> CSSDeclaration {
     CSSDeclaration(property: .raw(property), value: .raw(value))
 }
+
+/// A rule from `property: value; …` text (values may hold `;` inside
+/// quotes or parentheses): how the larger themed components write theirs.
+func themedRule(
+    _ selector: String,
+    _ body: String
+) -> CSSRule {
+    var declarations: [CSSDeclaration] = []
+    var current = ""
+    var depth = 0
+    var quote: Character?
+    var escaped = false
+
+    func flush() {
+        let part = current.trimmingWhitespace
+        current = ""
+        guard let colon = part.firstIndex(of: ":") else { return }
+        let property = String(part[..<colon]).trimmingWhitespace
+        let value = String(part[part.index(after: colon)...]).trimmingWhitespace
+        guard !property.isEmpty, !value.isEmpty else { return }
+        declarations.append(themed(property, value))
+    }
+
+    for character in body {
+        if escaped {
+            escaped = false
+        } else if character == "\\" {
+            escaped = true
+        } else if let open = quote {
+            if character == open { quote = nil }
+        } else if character == "\"" || character == "'" {
+            quote = character
+        } else if character == "(" {
+            depth += 1
+        } else if character == ")" {
+            depth -= 1
+        } else if character == ";", depth == 0 {
+            flush()
+            continue
+        }
+        current.append(character)
+    }
+    flush()
+
+    return CSS.rule(selector, declarations)
+}
+
+/// A theme value as CSS text: `var(--wc-color-text, #1f2328)`.
+func themeValue(
+    _ key: CSSTheme.Key
+) -> String {
+    CSSTheme.value(key).description
+}
+
+private extension String {
+    var trimmingWhitespace: String {
+        var text = Substring(self)
+        while let first = text.first, first.isWhitespace { text = text.dropFirst() }
+        while let last = text.last, last.isWhitespace { text = text.dropLast() }
+        return String(text)
+    }
+}

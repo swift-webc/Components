@@ -4,7 +4,7 @@ import DSL
 import Foundation
 import HTML
 import TestFlows
-import WebComponents
+@_spi(Testing) import WebComponents
 
 /// The themed parts: each reads only its own tokens and the theme's, has
 /// no literal colour, and takes a tone from the container around it.
@@ -28,6 +28,13 @@ enum ThemedPartsFlowSuite:
                 (SurfaceCard.block, SurfaceCard.css().render(), SurfaceCard.Token.allCases.map(SurfaceCard.variable)),
                 (RatingPill.block, RatingPill.css().render(), RatingPill.Token.allCases.map(RatingPill.variable)),
                 (ThemeToggle.block, ThemeToggle.css().render(), ThemeToggle.Token.allCases.map(ThemeToggle.variable) + SegmentedSwitch.Token.allCases.map(SegmentedSwitch.variable)),
+                (SnapRail.block, SnapRail.css().render(), SnapRail.Token.allCases.map(SnapRail.variable)),
+                (FilterChips.block, FilterChips.css().render(), FilterChips.Token.allCases.map(FilterChips.variable)),
+                (ReviewCard.block, ReviewCard.css().render(), ReviewCard.Token.allCases.map(ReviewCard.variable)),
+                (RatingSummary.block, RatingSummary.css().render(), RatingSummary.Token.allCases.map(RatingSummary.variable)),
+                (RegionMap.block, RegionMap.css().render(), RegionMap.Token.allCases.map(RegionMap.variable)),
+                (PlaceList.block, PlaceList.css().render(), PlaceList.Token.allCases.map(PlaceList.variable)),
+                (AreaCheck.block, AreaCheck.css().render(), AreaCheck.Token.allCases.map(AreaCheck.variable)),
             ]
             let theme = Set(CSSTheme.Key.all.map { $0.variable().rawValue })
             let reads = try NSRegularExpression(pattern: "var\\((--[a-z0-9-]+)")
@@ -159,6 +166,72 @@ enum ThemedPartsFlowSuite:
             try Expect.true(raised.wideFit(onChild, layout: roomy).fits, "fit.fits-after-raising: needs \(Int(raised.wideFit(onChild, layout: roomy).needed))")
             // in the default frame it never fits: raising stops where the content stops growing
             try Expect.true(long.fitted(onChild, layout: .init()).breakpoints.wide <= 1320, "fit.stops-at-the-full-width")
+            return []
+        },
+        TestFlow(
+            "content-parts",
+            title: "Rail, chips, review card and summary, region map, place list and area check render what their scripts expect",
+            tags: ["theme", "reviews", "regions"]
+        ) {
+            func html(_ node: any HTMLNode) -> String { node.render(options: .init(), indent: 0) }
+
+            let rail = html(SnapRail(label: "Beoordelingen", items: { [HTML.text("a"), HTML.text("b")] }).node())
+            try Expect.true(rail.contains("data-rail") && rail.contains("data-hint-key=\"wc-rail-hint\""), "rail.markers")
+            try Expect.equal(rail.components(separatedBy: "wc-rail__item").count - 1, 2, "rail.items")
+            try Expect.true(rail.contains("aria-label=\"Vorige\"") && rail.contains("disabled"), "rail.arrows-start-disabled")
+            try Expect.false(html(SnapRail(label: "x", hintKey: nil, items: { [] }).node()).contains("wc-rail__hint"), "rail.no-hint")
+
+            let chips = html(FilterChips(
+                label: "Probleem",
+                target: "grid",
+                all: .init(value: "x", label: "Alle", count: 3, status: "Alle 3"),
+                options: [.init(value: "angst", label: "Angst", count: 1, status: "1 over angst")],
+                parameter: "probleem"
+            ).node())
+            try Expect.true(chips.contains("data-target=\"grid\"") && chips.contains("data-param=\"probleem\""), "chips.target")
+            try Expect.equal(chips.components(separatedBy: "aria-pressed=\"true\"").count - 1, 1, "chips.one-chosen")
+            try Expect.true(chips.contains("data-status=\"1 over angst\""), "chips.status")
+            try Expect.true(html(HTML.div(FilterChips.item(["a", "b"])) {}).contains("data-filter-values=\"a b\""), "chips.item")
+
+            let card = ReviewCard(text: "Een.\nTwee.", author: "Sophie Hafkamp", date: "5 mei 2026", datetime: "2026-05-05", rating: 5, tags: ["Angst"], filterValues: ["angst"], variant: .compact)
+            let cardHTML = html(card.node())
+            try Expect.equal(card.initials, "SH", "card.initials")
+            try Expect.true(cardHTML.contains("class=\"wc-review wc-review--compact\""), "card.one-class")
+            try Expect.true(cardHTML.contains("data-filter-values=\"angst\"") && cardHTML.contains("data-review-cut"), "card.filter-and-cut")
+            try Expect.equal(cardHTML.components(separatedBy: "<p>").count - 1, 2, "card.paragraphs")
+            let featured = html(ReviewCard(text: "Lang.", author: "A.B.", pull: "Kort.", route: .init(lead: "Ook?", label: "Meer", href: "/x"), variant: .featured).node())
+            try Expect.true(featured.contains("wc-review__pull") && !featured.contains("data-review-cut") && featured.contains("href=\"/x\""), "card.featured")
+
+            let summary = html(RatingSummary(average: 4.9, count: 39, distribution: [5: 36, 4: 2, 1: 1], latest: .init(datetime: "2026-11-17", shown: "17 november 2026")).node())
+            try Expect.true(summary.contains("4,9") && summary.contains("data-relative"), "summary.value-and-latest")
+            try Expect.true(summary.contains("--wc-rating-summary-share: 92%") && summary.contains("--wc-rating-summary-share: 0%"), "summary.shares")
+
+            let ring: RegionMap.Ring = [[4.6, 52.6], [4.9, 52.6], [4.9, 52.9], [4.6, 52.9], [4.6, 52.6]]
+            let map = html(RegionMap(
+                title: "Werkgebied",
+                summary: "Kaart",
+                outline: [ring],
+                areas: [.init(name: "Alkmaar", shape: [ring], highlighted: true)],
+                places: [.init(name: "Alkmaar", lon: 4.75, lat: 52.63, emphasis: .core), .init(name: "Heiloo", lon: 4.7, lat: 52.6, labeled: false)],
+                focus: .init(lon: 4.75, lat: 52.63, radiusKm: 15)
+            ).node())
+            try Expect.true(map.contains("data-place=\"Alkmaar\"") && map.contains("wc-region-map__area--highlighted"), "map.places-and-areas")
+            try Expect.true(map.contains("url(#wc-region-map-glow)"), "map.focus")
+            try Expect.equal(map.components(separatedBy: "wc-region-map__label").count - 1, 2, "map.core-labelled-near-not")
+
+            let places = html(PlaceList(groups: [.init(title: "Kern", places: [.init("Alkmaar", core: true), .init("Heiloo", href: "/heiloo")])]).node())
+            try Expect.true(places.contains("data-place=\"Heiloo\"") && places.contains("href=\"/heiloo\"") && places.contains("<h3"), "places.chips")
+
+            try Expect.equal(AreaCheck.normalized("Gemeente  Bergen-op-Zoom"), "bergen op zoom", "check.normalized")
+            try Expect.equal(AreaCheck.normalized("Café's"), "cafes", "check.accents")
+            let check = AreaCheck(
+                entries: [.init("Alkmaar", zone: "core"), .init("Hollands Kroon", zone: "region", suggested: false)],
+                zones: [.init(id: "core", title: "Ja: {place}", message: "", tone: .success), .init(id: "region", title: "Ook {place}", message: "", tone: .info)],
+                unknown: .init(id: "unknown", title: "Onbekend </script>", message: "", tone: .warning)
+            )
+            let checkHTML = html(check.node())
+            try Expect.true(checkHTML.contains("<option value=\"Alkmaar\"") && !checkHTML.contains("<option value=\"Hollands Kroon\""), "check.suggestions")
+            try Expect.true(check.data.contains("\"hollands kroon\":\"region\"") && !check.data.contains("</script>"), "check.data")
             return []
         },
     ]
