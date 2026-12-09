@@ -35,6 +35,7 @@ enum ThemedPartsFlowSuite:
                 (RegionMap.block, RegionMap.css().render(), RegionMap.Token.allCases.map(RegionMap.variable)),
                 (PlaceList.block, PlaceList.css().render(), PlaceList.Token.allCases.map(PlaceList.variable)),
                 (AreaCheck.block, AreaCheck.css().render(), AreaCheck.Token.allCases.map(AreaCheck.variable)),
+                (NewsCard.block, NewsCard.css().render(), NewsCard.Token.allCases.map(NewsCard.variable)),
             ]
             let theme = Set(CSSTheme.Key.all.map { $0.variable().rawValue })
             let reads = try NSRegularExpression(pattern: "var\\((--[a-z0-9-]+)")
@@ -232,6 +233,11 @@ enum ThemedPartsFlowSuite:
             let checkHTML = html(check.node())
             try Expect.true(checkHTML.contains("<option value=\"Alkmaar\"") && !checkHTML.contains("<option value=\"Hollands Kroon\""), "check.suggestions")
             try Expect.true(check.data.contains("\"hollands kroon\":\"region\"") && !check.data.contains("</script>"), "check.data")
+
+            let news = html(NewsCard(kind: "In de media", date: "20 oktober 2025", datetime: "2025-10-20", title: "PowNed", links: [.init(label: "Artikel", href: "https://x"), .init(label: "Video", href: "https://y")], id: "powned", filterValues: ["press"], variant: .featured, level: 2).node())
+            try Expect.true(news.contains("class=\"wc-news wc-news--featured\"") && news.contains("id=\"powned\"") && news.contains("<h2"), "news.card")
+            try Expect.equal(news.components(separatedBy: "wc-news__link--primary").count - 1, 1, "news.one-primary")
+            try Expect.true(news.contains("noopener") && news.contains("data-filter-values=\"press\""), "news.external-and-filter")
             return []
         },
     ]
