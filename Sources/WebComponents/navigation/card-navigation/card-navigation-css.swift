@@ -101,7 +101,7 @@ extension CardNavigation {
                 r(e("lines") + " svg", "flex: 0 0 auto; color: \(blue)"),
 
                 // the small-screen menu: a sheet from the right
-                r(e("menu"), "position: fixed; inset: 0 0 0 auto; width: min(420px, 100%); height: 100dvh; max-height: none; margin: 0; padding: 18px 20px calc(20px + env(safe-area-inset-bottom, 0px)); border: 0; border-radius: \(rCard) 0 0 \(rCard); background: \(card); color: \(ink); overflow-y: auto; box-shadow: -24px 0 60px color-mix(in oklab, \(ink) 18%, transparent)"),
+                r(e("menu"), "position: fixed; inset: 0 0 0 auto; width: min(420px, 100%); height: 100dvh; max-height: none; margin: 0; padding: 18px 20px calc(20px + env(safe-area-inset-bottom, 0px)); border: 0; border-radius: \(rCard) 0 0 \(rCard); background: \(card); color: \(ink); overflow-y: auto; box-shadow: -24px 0 60px \(t(.effect(.shadow)))"),
                 r(e("menu") + ":popover-open", "display: flex; flex-direction: column; gap: 18px"),
                 r(e("menu") + "::backdrop", "background: color-mix(in oklab, \(ink) 32%, transparent)"),
                 // the menu (the popover; not a static preview of it) slides in from the right on the
