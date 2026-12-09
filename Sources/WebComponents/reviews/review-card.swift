@@ -122,8 +122,9 @@ public struct ReviewCard: SelectableComponent, ThemedComponent, Sendable {
     public let source: RatingPill.Source?
     /// What the review is about: "Reactiviteit".
     public let tags: [String]
-    /// For `FilterChips`.
-    public let filterValues: [String]
+    /// For `FilterChips`: the values this card matches; `[]` matches no
+    /// chip but "Alle"; nil: not filterable (always shown).
+    public let filterValues: [String]?
     /// Featured: a line from the review, shown large.
     public let pull: String?
     public let route: Route?
@@ -138,7 +139,7 @@ public struct ReviewCard: SelectableComponent, ThemedComponent, Sendable {
         rating: Int? = nil,
         source: RatingPill.Source? = .google,
         tags: [String] = [],
-        filterValues: [String] = [],
+        filterValues: [String]? = nil,
         pull: String? = nil,
         route: Route? = nil,
         variant: Variant = .standard,
@@ -185,7 +186,7 @@ public struct ReviewCard: SelectableComponent, ThemedComponent, Sendable {
     public func node() -> any HTMLNode {
         let e = Self.element
         var attributes = HTMLAttribute.class([Self.block, "\(Self.block)--\(variant.rawValue)"])
-        if !filterValues.isEmpty {
+        if let filterValues {
             attributes.merge(FilterChips.item(filterValues))
         }
         let cut = variant != .featured
