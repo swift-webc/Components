@@ -104,12 +104,15 @@ extension CardNavigation {
                 r(e("menu"), "position: fixed; inset: 0 0 0 auto; width: min(420px, 100%); height: 100dvh; max-height: none; margin: 0; padding: 18px 20px calc(20px + env(safe-area-inset-bottom, 0px)); border: 0; border-radius: \(rCard) 0 0 \(rCard); background: \(card); color: \(ink); overflow-y: auto; box-shadow: -24px 0 60px color-mix(in oklab, \(ink) 18%, transparent)"),
                 r(e("menu") + ":popover-open", "display: flex; flex-direction: column; gap: 18px"),
                 r(e("menu") + "::backdrop", "background: color-mix(in oklab, \(ink) 32%, transparent)"),
-                // the menu (the popover; not a static preview of it) slides in from the right and back out,
-                // on the theme's motion; the backdrop fades with it
-                r(e("menu") + "[popover]", "translate: 100% 0; transition: translate \(normal) \(ease), display \(normal) allow-discrete, overlay \(normal) allow-discrete"),
+                // the menu (the popover; not a static preview of it) slides in from the right on the
+                // theme's motion, the backdrop fading with it; closing, the script sets data-closing,
+                // the sheet slides back out, and only then is the popover hidden (every browser)
+                r(e("menu") + "[popover]", "transition: translate \(normal) \(ease)"),
                 r(e("menu") + "[popover]:popover-open", "translate: 0 0; animation: wc-card-nav-menu-in \(slow) \(ease)"),
-                r(e("menu") + "[popover]::backdrop", "opacity: 0; transition: opacity \(normal) ease, display \(normal) allow-discrete, overlay \(normal) allow-discrete"),
+                r(e("menu") + "[popover]:popover-open[data-closing]", "translate: 100% 0"),
+                r(e("menu") + "[popover]::backdrop", "transition: opacity \(normal) ease"),
                 r(e("menu") + "[popover]:popover-open::backdrop", "opacity: 1; animation: wc-card-nav-fade-in \(slow) ease"),
+                r(e("menu") + "[popover]:popover-open[data-closing]::backdrop", "opacity: 0"),
                 r(e("menu-head"), "display: flex; align-items: center; justify-content: space-between"),
                 r(e("menu-title"), "margin: 0; color: \(mute); \(label)"),
                 r(e("close"), "display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: \(ground); color: \(ink); cursor: pointer"),

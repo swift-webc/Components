@@ -6,7 +6,10 @@ extension CardNavigation {
     }
 
     /// "Meer" opens and closes its panel (outside click and Escape close
-    /// it); the menu sheet closes when a link in it is followed.
+    /// it). The menu sheet becomes a manual popover so its close can be
+    /// animated in every browser: the close button, a followed link, a
+    /// backdrop click and Escape slide it out (`data-closing`), then hide it.
+    /// Without the script it is a plain auto popover that closes at once.
     static let script = #"""
 (() => {
   document.querySelectorAll('[data-card-nav="more"]').forEach((more) => {
@@ -29,10 +32,42 @@ extension CardNavigation {
     }, true);
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(true); });
   });
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
   document.querySelectorAll('[data-card-nav="menu"]').forEach((sheet) => {
+    let timer = 0;
+    const isOpen = () => sheet.matches(':popover-open');
+    const finish = () => {
+      clearTimeout(timer);
+      sheet.removeAttribute('data-closing');
+      if (isOpen()) sheet.hidePopover();
+    };
+    const close = () => {
+      if (!isOpen() || sheet.hasAttribute('data-closing')) return;
+      if (still.matches) { finish(); return; }
+      sheet.setAttribute('data-closing', '');
+      const seconds = parseFloat(getComputedStyle(sheet).transitionDuration) || 0;
+      timer = setTimeout(finish, seconds * 1000 + 80);
+    };
+    sheet.setAttribute('popover', 'manual');
+    sheet.addEventListener('transitionend', (e) => {
+      if (e.target === sheet && e.propertyName === 'translate' && sheet.hasAttribute('data-closing')) finish();
+    });
+    sheet.addEventListener('toggle', (e) => {
+      if (e.newState === 'closed') { clearTimeout(timer); sheet.removeAttribute('data-closing'); }
+    });
     sheet.addEventListener('click', (e) => {
-      const link = e.target instanceof Element ? e.target.closest('a[href]') : null;
-      if (link && sheet.matches(':popover-open')) sheet.hidePopover();
+      const target = e.target instanceof Element ? e.target : null;
+      if (!target) return;
+      if (target === sheet) {
+        const r = sheet.getBoundingClientRect();
+        if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) close();
+        return;
+      }
+      if (target.closest('[popovertargetaction="hide"]')) { e.preventDefault(); close(); return; }
+      if (target.closest('a[href]')) close();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && isOpen()) { e.preventDefault(); close(); }
     });
   });
 })();
