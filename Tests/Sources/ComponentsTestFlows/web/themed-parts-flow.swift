@@ -38,6 +38,7 @@ enum ThemedPartsFlowSuite:
                 (NewsCard.block, NewsCard.css().render(), NewsCard.Token.allCases.map(NewsCard.variable)),
                 (ContentsRail.block, ContentsRail.css().render(), ContentsRail.Token.allCases.map(ContentsRail.variable)),
                 (LegalDocument.block, LegalDocument.css().render(), LegalDocument.Token.allCases.map(LegalDocument.variable)),
+                (ProductCard.block, ProductCard.css().render(), ProductCard.Token.allCases.map(ProductCard.variable)),
             ]
             let theme = Set(CSSTheme.Key.all.map { $0.variable().rawValue })
             let reads = try NSRegularExpression(pattern: "var\\((--[a-z0-9-]+)")
@@ -246,6 +247,25 @@ enum ThemedPartsFlowSuite:
             try Expect.true(news.contains("class=\"wc-news wc-news--featured\"") && news.contains("id=\"powned\"") && news.contains("<h2"), "news.card")
             try Expect.equal(news.components(separatedBy: "wc-news__link--primary").count - 1, 1, "news.one-primary")
             try Expect.true(news.contains("noopener") && news.contains("data-filter-values=\"press\""), "news.external-and-filter")
+
+            let product = RecommendedProduct(
+                id: "lijn",
+                name: "Lijn",
+                brand: "Merk",
+                summary: "Een lijn.",
+                recommendation: .preferred,
+                links: [
+                    .init(label: "Fabrikant", url: URL(string: "https://maker.test")!, kind: .manufacturer),
+                    .init(label: "Winkel", url: URL(string: "https://shop.test")!, kind: .affiliateReseller, referral: .init(relationship: .affiliate, disclosure: "Wij ontvangen een vergoeding.")),
+                ],
+                specification: .line([.init("Lengte", "10 m")]),
+                suitableFor: ["wandelen"]
+            )
+            let productHTML = html(ProductCard(product, listNotes: [.init(list: "puppy", label: "Voor een pup", text: "Licht.")], filterValues: ["puppy"]).node())
+            try Expect.true(productHTML.contains("href=\"https://shop.test\"") && productHTML.contains("wc-product__button") && productHTML.contains("sponsored"), "product.primary-is-the-reseller")
+            try Expect.true(productHTML.contains("Wij ontvangen een vergoeding.") && productHTML.contains("wc-product__disclosure"), "product.disclosure")
+            try Expect.true(productHTML.contains("data-list-note=\"puppy\"") && productHTML.contains("data-filter-values=\"puppy\""), "product.list-note-and-filter")
+            try Expect.true(productHTML.contains("Lengte") && productHTML.contains("https://maker.test"), "product.details")
 
             let contents = html(ContentsRail(entries: [.init(target: "a", number: "Artikel 1", title: "Definities"), .init(target: "b", title: "Betaling")]).node())
             try Expect.true(contents.contains("data-contents") && contents.contains("data-position=\"{n} van {total}\""), "contents.markers")
