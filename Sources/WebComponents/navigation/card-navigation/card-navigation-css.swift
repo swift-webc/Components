@@ -48,6 +48,9 @@ extension CardNavigation {
 
                 // the bar: one card floating on the ground, sticky
                 r(root, "position: sticky; top: 0; z-index: 20; padding: 10px \(gut) 0; background: linear-gradient(\(Self.token(.band)) 70%, transparent)"),
+                // a row of the page's under the card: the band runs on under it, fading only at its foot
+                r(root + ":has(> " + e("below") + ")", "padding-bottom: 14px; background: linear-gradient(\(Self.token(.band)) calc(100% - 14px), transparent)"),
+                r(e("below"), "max-width: \(wide); margin: 0 auto; padding-top: 10px"),
                 r(e("bar"), "position: relative; max-width: \(wide); margin: 0 auto; display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 8px 8px 8px 14px; background: \(card); border-radius: \(rBar); box-shadow: \(t(.shadow(.low))), \(t(.shadow(.medium)))"),
                 r(e("brand"), "display: flex; align-items: center; gap: 10px; flex: 1 1 auto; min-width: 0; color: \(ink); text-decoration: none"),
                 r(e("mark"), "display: block; flex: 0 0 auto; aspect-ratio: 1; width: auto; height: 38px; \(mask)"),

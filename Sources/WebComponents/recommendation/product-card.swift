@@ -35,6 +35,10 @@ public struct ProductCard: SelectableComponent, ThemedComponent, Sendable {
         case button_ink = "button-ink"
         case note_ground = "note-ground"
         case note_edge = "note-edge"
+        /// Every photo in the same frame: its shape and how a photo fills it.
+        case photo_ratio = "photo-ratio"
+        case photo_fit = "photo-fit"
+        case photo_inset = "photo-inset"
     }
 
     public static func fallback(
@@ -56,6 +60,9 @@ public struct ProductCard: SelectableComponent, ThemedComponent, Sendable {
         case .button_ink: return .role(.color(.action_contrast))
         case .note_ground: return .role(.color(.brand_soft))
         case .note_edge: return .role(.color(.brand))
+        case .photo_ratio: return .literal("4 / 3")
+        case .photo_fit: return .literal("contain")
+        case .photo_inset: return .literal("14px")
         }
     }
 
@@ -249,15 +256,16 @@ public struct ProductCard: SelectableComponent, ThemedComponent, Sendable {
             rules: [
                 themedRule(root, "display: flex; flex-direction: column; min-width: 0; margin: 0; overflow: hidden; border: 1px solid \(token(.edge)); border-radius: \(token(.radius)); background: \(token(.ground)); color: \(token(.ink)); box-shadow: \(token(.lift))"),
                 themedRule(root + "[hidden]", "display: none"),
-                themedRule(e("photo"), "display: grid; place-items: center; aspect-ratio: 4 / 3; padding: 14px; background: \(token(.photo_ground))"),
-                themedRule(e("image"), "width: 100%; height: 100%; object-fit: contain"),
+                // one frame for every photo, whatever its own size: the frame sets the shape
+                themedRule(e("photo"), "position: relative; flex: 0 0 auto; aspect-ratio: \(token(.photo_ratio)); overflow: hidden; background: \(token(.photo_ground))"),
+                themedRule(e("image"), "position: absolute; inset: \(token(.photo_inset)); width: calc(100% - 2 * \(token(.photo_inset))); height: calc(100% - 2 * \(token(.photo_inset))); object-fit: \(token(.photo_fit)); object-position: center"),
                 themedRule(e("body"), "display: flex; flex-direction: column; gap: 8px; flex: 1; padding: \(token(.padding))"),
                 themedRule(e("badges"), "display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0; font-size: .8rem"),
                 themedRule(e("badge"), "padding: 3px 10px; border-radius: \(themeValue(.radius(.pill))); background: \(token(.badge_ground)); color: \(token(.badge_ink)); font-weight: \(strong)"),
                 themedRule(e("experience"), "color: \(token(.muted))"),
                 themedRule(e("brand"), "margin: 0; color: \(token(.muted)); font-size: .85rem"),
                 themedRule(e("name"), "margin: 0; font-size: 1.1rem; font-weight: \(strong); line-height: 1.3; text-wrap: balance"),
-                themedRule(e("summary"), "margin: 0; color: \(token(.muted)); font-size: .95rem; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden"),
+                themedRule(e("summary"), "margin: 0; color: \(token(.muted)); font-size: .95rem; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden"),
                 themedRule(e("list-note"), "margin: 2px 0 0; padding: 10px 12px; border-left: 3px solid \(token(.note_edge)); border-radius: 0 \(themeValue(.radius(.s))) \(themeValue(.radius(.s))) 0; background: \(token(.note_ground)); font-size: .92rem"),
                 themedRule(e("list-note") + "[hidden]", "display: none"),
                 themedRule(e("action"), "display: grid; gap: 6px; margin-top: auto; padding-top: 6px"),

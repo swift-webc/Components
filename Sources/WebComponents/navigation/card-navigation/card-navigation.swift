@@ -320,6 +320,22 @@ extension CardNavigation {
         }
     }
 
+    /// The header with a row of the page's own under the card (a list's
+    /// chips, a contents bar): inside the same sticky header, on its band,
+    /// so nothing scrolls through between the two.
+    public func bar(
+        _ context: Site.NavigationContext,
+        below: [any HTMLNode]
+    ) -> any HTMLNode {
+        HTML.el(.header, ["class": Self.block]) {
+            card(context)
+            HTML.div(["class": Self.element("below")]) {
+                below
+            }
+            panel(context)
+        }
+    }
+
     /// The bar card alone (a phone preview shows it without the header).
     public func card(
         _ context: Site.NavigationContext
