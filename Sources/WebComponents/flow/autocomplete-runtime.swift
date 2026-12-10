@@ -122,8 +122,19 @@ public extension Autocomplete {
             listbox.className = "wc-autocomplete__list";
             listbox.setAttribute("role", "listbox");
             listbox.hidden = true;
+            // the list hangs under its own field: a parent that holds only the
+            // field is its anchor; a parent shared with other fields (a form's
+            // step) gets a wrapper around the field, or the list would open
+            // under all of them
+            let anchor = input.parentElement;
+            if (anchor && anchor.children.length > 1) {
+                const wrapper = document.createElement("div");
+                anchor.insertBefore(wrapper, input);
+                wrapper.appendChild(input);
+                anchor = wrapper;
+            }
+            if (anchor) anchor.classList.add("wc-autocomplete");
             input.insertAdjacentElement("afterend", listbox);
-            if (input.parentElement) input.parentElement.classList.add("wc-autocomplete");
 
             input.setAttribute("role", "combobox");
             input.setAttribute("aria-autocomplete", "list");
