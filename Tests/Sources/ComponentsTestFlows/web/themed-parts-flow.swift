@@ -238,6 +238,9 @@ enum ThemedPartsFlowSuite:
             try Expect.false(check.data.contains("pdok"), "check.no-lookup-by-default")
             let looked = AreaCheck(entries: [], zones: [], unknown: .init(id: "unknown", title: "?", message: "", tone: .warning), lookup: .pdok)
             try Expect.true(looked.data.contains("api.pdok.nl") && looked.data.contains("{municipality}"), "check.pdok-lookup")
+            let trip = AreaCheck(entries: [.init("Heiloo", zone: "core", lon: 4.7, lat: 52.6)], zones: [], unknown: .init(id: "unknown", title: "?", message: "", tone: .warning), trip: .init(origin: "Alkmaar", lon: 4.75, lat: 52.63))
+            try Expect.true(trip.data.contains("\"heiloo\":[4.7,52.6]") && trip.data.contains("\"origin\":\"Alkmaar\""), "check.trip-data")
+            try Expect.true(check.data.contains("\"trip\":null") || !check.data.contains("\"trip\""), "check.no-trip-by-default")
 
             let news = html(NewsCard(kind: "In de media", date: "20 oktober 2025", datetime: "2025-10-20", title: "PowNed", links: [.init(label: "Artikel", href: "https://x"), .init(label: "Video", href: "https://y")], id: "powned", filterValues: ["press"], variant: .featured, level: 2).node())
             try Expect.true(news.contains("class=\"wc-news wc-news--featured\"") && news.contains("id=\"powned\"") && news.contains("<h2"), "news.card")

@@ -20,6 +20,13 @@ import JS
 /// same way. Only what was typed is sent, and only on Check. Without an
 /// answer from the lookup it answers as without one.
 ///
+/// With a `trip`, the answer adds the other way round: coming to us. The
+/// distance from the place (its point, or the postcode's from the lookup)
+/// to the trip's origin, as a rough road distance and a time range by car
+/// (straight line × a detour factor, at an average speed, widened and
+/// rounded: an estimate, said as one), with a comparison when one fits
+/// ("korter dan een aflevering van een serie").
+///
 /// Without script the form does nothing; the page should say the same in
 /// words (the place lists).
 public struct AreaCheck: SelectableComponent, ThemedComponent, Sendable {
@@ -102,15 +109,82 @@ public struct AreaCheck: SelectableComponent, ThemedComponent, Sendable {
         public let zone: String
         /// Shown in the suggestions (places), or only matched (municipalities).
         public let suggested: Bool
+        /// Where it lies (longitude, latitude): for the trip.
+        public let point: [Double]?
 
         public init(
             _ name: String,
             zone: String,
-            suggested: Bool = true
+            suggested: Bool = true,
+            lon: Double? = nil,
+            lat: Double? = nil
         ) {
             self.name = name
             self.zone = zone
             self.suggested = suggested
+            self.point = lon.flatMap { lon in lat.map { [lon, $0] } }
+        }
+    }
+
+    /// Coming to us: the distance and time from the place to `origin`.
+    public struct Trip: Sendable, Hashable, Encodable {
+        public struct Comparison: Sendable, Hashable, Encodable {
+            /// Shown when the longest time in the range is at most this.
+            public let upToMinutes: Int
+            public let text: String
+
+            public init(
+                upToMinutes: Int,
+                text: String
+            ) {
+                self.upToMinutes = upToMinutes
+                self.text = text
+            }
+        }
+
+        public let origin: String
+        public let point: [Double]
+        /// "Kom je naar ons?"
+        public let label: String
+        /// `{distance}` (km by road, estimated), `{origin}`, `{time}`.
+        public let line: String
+        public let comparisons: [Comparison]
+        /// Road distance over straight distance.
+        public let detour: Double
+        /// Average speed by car, km/h.
+        public let speed: Double
+        /// Closer than this (km, straight line): no trip line.
+        public let minimum: Double
+        /// "{low}–{high} minuten", "{low}–{high} uur".
+        public let minutes: String
+        public let hours: String
+
+        public init(
+            origin: String,
+            lon: Double,
+            lat: Double,
+            label: String = "Kom je naar ons?",
+            line: String = "Dan is het ongeveer {distance} km naar {origin}: {time} met de auto.",
+            comparisons: [Comparison] = [
+                .init(upToMinutes: 45, text: "Korter dan een aflevering van je favoriete serie."),
+                .init(upToMinutes: 120, text: "Korter dan een film."),
+            ],
+            detour: Double = 1.3,
+            speed: Double = 60,
+            minimum: Double = 3,
+            minutes: String = "{low}–{high} minuten",
+            hours: String = "{low}–{high} uur"
+        ) {
+            self.origin = origin
+            self.point = [lon, lat]
+            self.label = label
+            self.line = line
+            self.comparisons = comparisons
+            self.detour = detour
+            self.speed = speed
+            self.minimum = minimum
+            self.minutes = minutes
+            self.hours = hours
         }
     }
 
@@ -178,6 +252,7 @@ public struct AreaCheck: SelectableComponent, ThemedComponent, Sendable {
     public let id: String
     public let copy: Copy
     public let lookup: Lookup?
+    public let trip: Trip?
 
     public init(
         entries: [Entry],
@@ -185,9 +260,11 @@ public struct AreaCheck: SelectableComponent, ThemedComponent, Sendable {
         unknown: Zone,
         id: String = "wc-area-check",
         copy: Copy = .dutch,
-        lookup: Lookup? = nil
+        lookup: Lookup? = nil,
+        trip: Trip? = nil
     ) {
         self.lookup = lookup
+        self.trip = trip
         self.entries = entries
         self.zones = zones
         self.unknown = unknown
@@ -204,6 +281,7 @@ public struct AreaCheck: SelectableComponent, ThemedComponent, Sendable {
     struct Data: Encodable {
         let entries: [String: String]
         let names: [String: String]
+        let points: [String: [Double]]
         let zones: [String: Zone]
         let unknown: Zone
         let empty: String
@@ -211,28 +289,33 @@ public struct AreaCheck: SelectableComponent, ThemedComponent, Sendable {
         let searching: String
         let found: String
         let foundPlace: String
+        let trip: Trip?
     }
 
     /// The lookup as JSON, safe inside `<script>`.
     @_spi(Testing) public var data: String {
         var lookup: [String: String] = [:]
         var names: [String: String] = [:]
+        var points: [String: [Double]] = [:]
         for entry in entries {
             let key = Self.normalized(entry.name)
             guard lookup[key] == nil else { continue }
             lookup[key] = entry.zone
             names[key] = entry.name
+            points[key] = entry.point
         }
         let payload = Data(
             entries: lookup,
             names: names,
+            points: points,
             zones: Dictionary(zones.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first }),
             unknown: unknown,
             empty: copy.empty,
             lookup: self.lookup?.rawValue,
             searching: copy.searching,
             found: copy.found,
-            foundPlace: copy.foundPlace
+            foundPlace: copy.foundPlace,
+            trip: trip
         )
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]
@@ -295,6 +378,11 @@ public struct AreaCheck: SelectableComponent, ThemedComponent, Sendable {
             themedRule(e("answer") + " strong", "font-weight: \(strong)"),
             themedRule(e("answer") + " p", "margin: 0; color: \(token(.muted))"),
             themedRule(e("answer") + "[aria-busy=true]", "\(variable(.tone)): \(token(.muted))"),
+            // coming to us: its own part of the answer, under a rule
+            themedRule(e("trip"), "display: grid; gap: 2px; margin-top: 10px; padding-top: 10px; border-top: 1px solid color-mix(in oklab, \(token(.tone)) 30%, transparent)"),
+            themedRule(e("trip-label"), "color: \(token(.ink)); font-size: .78rem; font-weight: \(strong); letter-spacing: .06em; text-transform: uppercase"),
+            themedRule(e("trip") + " p", "margin: 0; color: \(token(.ink))"),
+            themedRule(e("trip") + " " + e("trip-compare"), "color: \(token(.muted))"),
             themedRule(e("answer") + " a", "justify-self: start; margin-top: 4px; color: \(token(.ink)); font-weight: \(strong)"),
         ]
         for tone in Zone.Tone.allCases {
@@ -330,7 +418,45 @@ public struct AreaCheck: SelectableComponent, ThemedComponent, Sendable {
       const starts = keys.filter((k) => k.startsWith(key));
       return starts.length === 1 ? starts[0] : null;
     };
-    const show = (zone, place, detail) => {
+    // coming to us: rough road distance and a time range, as an estimate
+    const radians = (d) => d * Math.PI / 180;
+    const straight = (a, b) => {
+      const dLat = radians(b[1] - a[1]), dLon = radians(b[0] - a[0]);
+      const h = Math.sin(dLat / 2) ** 2 + Math.cos(radians(a[1])) * Math.cos(radians(b[1])) * Math.sin(dLon / 2) ** 2;
+      return 6371 * 2 * Math.asin(Math.sqrt(h));
+    };
+    const decimal = (n) => String(n).replace('.', ',');
+    const tripPart = (point) => {
+      const trip = data.trip;
+      if (!trip || !point) return null;
+      const km = straight(point, trip.point);
+      if (km < trip.minimum) return null;
+      const road = km * trip.detour;
+      const minutes = road / trip.speed * 60;
+      const low = Math.max(5, Math.floor(minutes * 0.85 / 5) * 5);
+      const high = Math.max(low + 5, Math.ceil(minutes * 1.15 / 5) * 5);
+      let time;
+      if (high <= 90) time = trip.minutes.replace('{low}', low).replace('{high}', high);
+      else time = trip.hours.replace('{low}', decimal(Math.floor(low / 30) / 2)).replace('{high}', decimal(Math.ceil(high / 30) / 2));
+      const distance = road < 10 ? Math.round(road) : Math.round(road / 5) * 5;
+      const part = document.createElement('div');
+      part.className = 'wc-area-check__trip';
+      const label = document.createElement('strong');
+      label.className = 'wc-area-check__trip-label';
+      label.textContent = trip.label;
+      const line = document.createElement('p');
+      line.textContent = trip.line.replace('{distance}', distance).replace('{origin}', trip.origin).replace('{time}', time);
+      part.append(label, line);
+      const comparison = trip.comparisons.find((c) => high <= c.upToMinutes);
+      if (comparison) {
+        const p = document.createElement('p');
+        p.className = 'wc-area-check__trip-compare';
+        p.textContent = comparison.text;
+        part.append(p);
+      }
+      return part;
+    };
+    const show = (zone, place, detail, point) => {
       answer.replaceChildren();
       answer.removeAttribute('aria-busy');
       answer.dataset.toneStatus = zone.tone;
@@ -353,6 +479,8 @@ public struct AreaCheck: SelectableComponent, ThemedComponent, Sendable {
         a.textContent = zone.actionLabel;
         answer.append(a);
       }
+      const trip = tripPart(point);
+      if (trip) answer.append(trip);
       answer.hidden = false;
     };
     // a place or municipality from the lookup, as an entry: the place
@@ -367,7 +495,7 @@ public struct AreaCheck: SelectableComponent, ThemedComponent, Sendable {
       url.searchParams.set('q', query);
       url.searchParams.set('fq', match ? 'type:postcode' : 'type:woonplaats');
       url.searchParams.set('rows', '1');
-      url.searchParams.set('fl', 'woonplaatsnaam,gemeentenaam,postcode');
+      url.searchParams.set('fl', 'woonplaatsnaam,gemeentenaam,postcode,centroide_ll');
       pending?.abort();
       pending = new AbortController();
       const response = await fetch(url, { signal: pending.signal });
@@ -375,7 +503,9 @@ public struct AreaCheck: SelectableComponent, ThemedComponent, Sendable {
       const doc = (await response.json())?.response?.docs?.[0];
       if (!doc || !doc.woonplaatsnaam) return null;
       const shown = match ? (match[2] ? match[1] + ' ' + match[2].toUpperCase() : match[1]) : doc.woonplaatsnaam;
-      return { query: shown, place: doc.woonplaatsnaam, municipality: doc.gemeentenaam || doc.woonplaatsnaam, postcode: Boolean(match) };
+      const at = /POINT\(([-\d.]+) ([-\d.]+)\)/.exec(doc.centroide_ll || '');
+      const point = at ? [parseFloat(at[1]), parseFloat(at[2])] : null;
+      return { query: shown, place: doc.woonplaatsnaam, municipality: doc.gemeentenaam || doc.woonplaatsnaam, postcode: Boolean(match), point };
     };
     const answerFound = (found) => {
       const key = exact(found.place) || exact(found.municipality);
@@ -383,7 +513,7 @@ public struct AreaCheck: SelectableComponent, ThemedComponent, Sendable {
         .replaceAll('{query}', found.query).replaceAll('{place}', found.place).replaceAll('{municipality}', found.municipality);
       // a postcode fills the field with its place
       if (found.postcode) field.value = found.place;
-      show(key ? (data.zones[data.entries[key]] || data.unknown) : data.unknown, found.place, line);
+      show(key ? (data.zones[data.entries[key]] || data.unknown) : data.unknown, found.place, line, found.point || (key && data.points[key]));
     };
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -395,7 +525,7 @@ public struct AreaCheck: SelectableComponent, ThemedComponent, Sendable {
       }
       const isPostcode = postcode.test(text);
       const key = isPostcode ? null : find(text);
-      if (key) { show(data.zones[data.entries[key]] || data.unknown, data.names[key]); return; }
+      if (key) { show(data.zones[data.entries[key]] || data.unknown, data.names[key], null, data.points[key]); return; }
       if (!data.lookup) { show(data.unknown, text); return; }
       show({ tone: 'info', title: data.searching, message: '' }, '');
       answer.setAttribute('aria-busy', 'true');
