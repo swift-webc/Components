@@ -1,833 +1,115 @@
 import CSS
 
+/// The legal document on its own tokens (`--wc-legal-document-<token>`),
+/// each defaulting to a theme role: inside a themed page it takes the
+/// theme's surface, text, rules and fonts; a site without the theme sets
+/// the tokens itself.
+extension LegalDocument: ThemedComponent {
+    public enum Token: String, CaseIterable, Sendable {
+        case surface
+        case ink
+        case muted
+        case border
+        case link
+        case body_font = "body-font"
+        case heading_font = "heading-font"
+        case heading_weight = "heading-weight"
+        case heading_style = "heading-style"
+        case preview_ground = "preview-ground"
+        case preview_lift = "preview-lift"
+        case preview_radius = "preview-radius"
+        case unresolved
+        /// How far below a sticky header a section lands when linked.
+        case anchor_offset = "anchor-offset"
+    }
+
+    public static func fallback(
+        _ token: Token
+    ) -> TokenDefault {
+        switch token {
+        case .surface: return .role(.color(.surface))
+        case .ink: return .role(.color(.text))
+        case .muted: return .role(.color(.text_muted))
+        case .border: return .role(.color(.border_subtle))
+        case .link: return .role(.color(.link))
+        case .body_font: return .literal("inherit")
+        case .heading_font: return .role(.font(.heading))
+        case .heading_weight: return .role(.weight(.heading))
+        case .heading_style: return .role(.headingStyle)
+        case .preview_ground: return .role(.color(.surface_overlay))
+        case .preview_lift: return .role(.shadow(.medium))
+        case .preview_radius: return .role(.radius(.m))
+        case .unresolved: return .role(.color(.danger))
+        case .anchor_offset: return .literal("88px")
+        }
+    }
+}
+
 public extension LegalDocument {
     static func stylesheet()
         -> CSSStyleSheet
     {
-        CSSStyleSheet(
+        func e(_ name: String) -> String { "." + block + "__" + name }
+        let root = "." + block
+        let heading = "font-family: \(token(.heading_font)); font-weight: \(token(.heading_weight)); font-style: \(token(.heading_style))"
+        let anchor = "scroll-margin-top: \(token(.anchor_offset))"
+
+        return CSSStyleSheet(
             rules: [
-                CSS.rule(
-                    ".\(block)",
-                    CSS.decl(
-                        "box-sizing",
-                        "border-box"
-                    ),
-                    CSS.decl(
-                        "width",
-                        "min(880px, 100%)"
-                    ),
-                    CSS.decl(
-                        "margin",
-                        "0 auto"
-                    ),
-                    CSS.decl(
-                        "padding",
-                        "clamp(24px, 5vw, 56px) clamp(18px, 5vw, 52px)"
-                    ),
-                    CSS.decl(
-                        "color",
-                        "var(--wc-legal-ink, var(--text-color, var(--text, #20252b)))"
-                    ),
-                    CSS.decl(
-                        "background",
-                        "var(--wc-legal-surface, var(--surface-color, var(--background-color, #ffffff)))"
-                    ),
-                    CSS.decl(
-                        "font-family",
-                        "var(--wc-legal-body-font, inherit)"
-                    ),
-                    CSS.decl(
-                        "font-size",
-                        "1rem"
-                    ),
-                    CSS.decl(
-                        "line-height",
-                        "1.7"
-                    ),
-                    CSS.decl(
-                        "--wc-legal-muted",
-                        "var(--muted-text-color, var(--text-muted, #667085))"
-                    ),
-                    CSS.decl(
-                        "--wc-legal-border",
-                        "var(--border-color, var(--border, #d9dee7))"
-                    ),
-                    CSS.decl(
-                        "--wc-legal-link",
-                        "var(--link-color, var(--accent, #315f7d))"
-                    ),
-                    CSS.decl(
-                        "--wc-legal-soft",
-                        "var(--surface-soft-color, color-mix(in srgb, currentColor 4%, transparent))"
-                    )
-                ),
+                themedRule(root, "box-sizing: border-box; width: min(880px, 100%); margin: 0 auto; padding: clamp(24px, 5vw, 56px) clamp(18px, 5vw, 52px); color: \(token(.ink)); background: \(token(.surface)); font-family: \(token(.body_font)); font-size: 1rem; line-height: 1.7"),
+                themedRule(root + " *", "box-sizing: border-box"),
 
-                CSS.rule(
-                    ".\(block) *",
-                    CSS.decl(
-                        "box-sizing",
-                        "border-box"
-                    )
-                ),
+                themedRule(e("header"), "padding-bottom: 28px; border-bottom: 1px solid \(token(.border))"),
+                themedRule(e("title"), "margin: 0; max-width: 18ch; \(heading); font-size: clamp(2.15rem, 6vw, 3.4rem); line-height: 1.02; letter-spacing: -.035em; text-wrap: balance"),
+                themedRule(e("lead"), "max-width: 68ch; margin: 16px 0 0; font-size: 1.06rem; line-height: 1.65; color: \(token(.muted))"),
+                themedRule(e("revision"), "display: flex; flex-wrap: wrap; gap: 8px 26px; margin: 26px 0 0; padding: 0; font-variant-numeric: tabular-nums"),
+                themedRule(e("revision-field"), "display: grid; grid-template-columns: auto auto; gap: 8px; align-items: baseline"),
+                themedRule(e("revision") + " dt", "margin: 0; font-size: .72rem; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; color: \(token(.muted))"),
+                themedRule(e("revision") + " dd", "margin: 0; font-size: .88rem; font-weight: 600"),
 
-                CSS.rule(
-                    ".\(block)__header",
-                    CSS.decl(
-                        "padding-bottom",
-                        "28px"
-                    ),
-                    CSS.decl(
-                        "border-bottom",
-                        "1px solid var(--wc-legal-border)"
-                    )
-                ),
+                themedRule(e("contents"), "margin: 0 0 42px; padding: 22px 0 24px; border-bottom: 1px solid \(token(.border))"),
+                themedRule(e("contents-title"), "margin: 0 0 12px; font-size: .72rem; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; color: \(token(.muted))"),
+                themedRule(e("contents-list"), "display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px 26px; margin: 0; padding-left: 0; list-style: none"),
+                themedRule(e("contents-list") + " li", "padding-left: 0; color: \(token(.muted))"),
+                themedRule(e("contents-list") + " a", "color: \(token(.link)); text-decoration: none"),
+                themedRule(e("contents-list") + " a:hover, " + e("contents-list") + " a:focus-visible", "text-decoration: underline; text-underline-offset: 3px"),
 
-                CSS.rule(
-                    ".\(block)__title",
-                    CSS.decl(
-                        "margin",
-                        "0"
-                    ),
-                    CSS.decl(
-                        "max-width",
-                        "18ch"
-                    ),
-                    CSS.decl(
-                        "font-family",
-                        "var(--wc-legal-heading-font, ui-serif, Georgia, Cambria, \"Times New Roman\", serif)"
-                    ),
-                    CSS.decl(
-                        "font-size",
-                        "clamp(2.15rem, 6vw, 3.4rem)"
-                    ),
-                    CSS.decl(
-                        "font-weight",
-                        "650"
-                    ),
-                    CSS.decl(
-                        "line-height",
-                        "1.02"
-                    ),
-                    CSS.decl(
-                        "letter-spacing",
-                        "-.035em"
-                    ),
-                    CSS.decl(
-                        "text-wrap",
-                        "balance"
-                    )
-                ),
+                themedRule(e("section"), "padding: 34px 0 38px; \(anchor)"),
+                themedRule(e("section") + " + " + e("section"), "border-top: 1px solid \(token(.border))"),
+                themedRule(e("section-heading"), "display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 18px; align-items: baseline; margin: 0 0 19px; \(heading); font-size: clamp(1.28rem, 3vw, 1.62rem); line-height: 1.22; letter-spacing: -.018em; text-wrap: balance"),
+                themedRule(e("section-number"), "font-variant-numeric: tabular-nums; white-space: nowrap; color: \(token(.muted))"),
+                themedRule(e("section-body"), "max-width: 76ch"),
+                themedRule(e("section-body") + " > :first-child", "margin-top: 0"),
+                themedRule(e("section-body") + " > :last-child", "margin-bottom: 0"),
+                themedRule(e("section-body") + " p", "margin: 0 0 1rem"),
+                themedRule(e("section-body") + " ul, " + e("section-body") + " ol", "margin: .7rem 0 1.15rem; padding-left: 1.35rem"),
+                themedRule(e("section-body") + " li + li", "margin-top: .45rem"),
 
-                CSS.rule(
-                    ".\(block)__lead",
-                    CSS.decl(
-                        "max-width",
-                        "68ch"
-                    ),
-                    CSS.decl(
-                        "margin",
-                        "16px 0 0"
-                    ),
-                    CSS.decl(
-                        "font-size",
-                        "1.06rem"
-                    ),
-                    CSS.decl(
-                        "line-height",
-                        "1.65"
-                    ),
-                    CSS.decl(
-                        "color",
-                        "var(--wc-legal-muted)"
-                    )
-                ),
+                themedRule(e("section-ref") + ", " + e("definition-ref"), "color: \(token(.link)); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px"),
+                themedRule(e("definition-ref"), "text-decoration-style: dotted"),
+                themedRule(e("definition-ref-wrap"), "position: relative; display: inline"),
+                themedRule(e("definition-preview"), "position: absolute; left: 0; bottom: calc(100% + 10px); z-index: 50; display: grid; gap: 4px; width: min(360px, 82vw); padding: 12px 14px; border: 1px solid \(token(.border)); border-radius: \(token(.preview_radius)); background: \(token(.preview_ground)); box-shadow: \(token(.preview_lift)); color: \(token(.ink)); opacity: 0; visibility: hidden; pointer-events: none; transform: translateY(5px); transition: opacity 120ms ease, transform 120ms ease, visibility 0s linear 120ms"),
+                themedRule(e("definition-ref-wrap") + ":hover " + e("definition-preview") + ", " + e("definition-ref-wrap") + ":focus-within " + e("definition-preview"), "opacity: 1; visibility: visible; transform: translateY(0); transition: opacity 120ms ease, transform 120ms ease, visibility 0s"),
+                themedRule(e("definition-preview-term"), "font-size: .9rem; line-height: 1.25"),
+                themedRule(e("definition-preview-meaning"), "font-size: .82rem; line-height: 1.45; color: \(token(.muted))"),
 
-                CSS.rule(
-                    ".\(block)__revision",
-                    CSS.decl(
-                        "display",
-                        "flex"
-                    ),
-                    CSS.decl(
-                        "flex-wrap",
-                        "wrap"
-                    ),
-                    CSS.decl(
-                        "gap",
-                        "8px 26px"
-                    ),
-                    CSS.decl(
-                        "margin",
-                        "26px 0 0"
-                    ),
-                    CSS.decl(
-                        "padding",
-                        "0"
-                    ),
-                    CSS.decl(
-                        "font-variant-numeric",
-                        "tabular-nums"
-                    )
-                ),
+                themedRule(e("definitions"), "margin: 1.15rem 0 0; padding: 0"),
+                themedRule(e("definition"), "display: grid; grid-template-columns: minmax(130px, .34fr) minmax(0, 1fr); gap: 18px 28px; padding: 17px 0; border-top: 1px solid \(token(.border)); \(anchor)"),
+                themedRule(e("definition-term"), "margin: 0; \(heading)"),
+                themedRule(e("definition-term") + " dfn", "font-style: normal"),
+                themedRule(e("definition-body"), "margin: 0"),
+                themedRule(e("definition-meaning"), "margin: 0"),
+                themedRule(e("definition-body") + " > :first-child", "margin-top: 0"),
+                themedRule(e("definition-body") + " > :last-child", "margin-bottom: 0"),
 
-                CSS.rule(
-                    ".\(block)__revision-field",
-                    CSS.decl(
-                        "display",
-                        "grid"
-                    ),
-                    CSS.decl(
-                        "grid-template-columns",
-                        "auto auto"
-                    ),
-                    CSS.decl(
-                        "gap",
-                        "8px"
-                    ),
-                    CSS.decl(
-                        "align-items",
-                        "baseline"
-                    )
-                ),
-
-                CSS.rule(
-                    ".\(block)__revision dt",
-                    CSS.decl(
-                        "margin",
-                        "0"
-                    ),
-                    CSS.decl(
-                        "font-size",
-                        ".72rem"
-                    ),
-                    CSS.decl(
-                        "font-weight",
-                        "750"
-                    ),
-                    CSS.decl(
-                        "letter-spacing",
-                        ".08em"
-                    ),
-                    CSS.decl(
-                        "text-transform",
-                        "uppercase"
-                    ),
-                    CSS.decl(
-                        "color",
-                        "var(--wc-legal-muted)"
-                    )
-                ),
-
-                CSS.rule(
-                    ".\(block)__revision dd",
-                    CSS.decl(
-                        "margin",
-                        "0"
-                    ),
-                    CSS.decl(
-                        "font-size",
-                        ".88rem"
-                    ),
-                    CSS.decl(
-                        "font-weight",
-                        "600"
-                    )
-                ),
-
-                CSS.rule(
-                    ".\(block)__contents",
-                    CSS.decl(
-                        "margin",
-                        "0 0 42px"
-                    ),
-                    CSS.decl(
-                        "padding",
-                        "22px 0 24px"
-                    ),
-                    CSS.decl(
-                        "border-bottom",
-                        "1px solid var(--wc-legal-border)"
-                    )
-                ),
-
-                CSS.rule(
-                    ".\(block)__contents-title",
-                    CSS.decl(
-                        "margin",
-                        "0 0 12px"
-                    ),
-                    CSS.decl(
-                        "font-size",
-                        ".72rem"
-                    ),
-                    CSS.decl(
-                        "font-weight",
-                        "800"
-                    ),
-                    CSS.decl(
-                        "letter-spacing",
-                        ".09em"
-                    ),
-                    CSS.decl(
-                        "text-transform",
-                        "uppercase"
-                    ),
-                    CSS.decl(
-                        "color",
-                        "var(--wc-legal-muted)"
-                    )
-                ),
-
-                CSS.rule(
-                    ".\(block)__contents-list",
-                    CSS.decl(
-                        "display",
-                        "grid"
-                    ),
-                    CSS.decl(
-                        "grid-template-columns",
-                        "repeat(2, minmax(0, 1fr))"
-                    ),
-                    CSS.decl(
-                        "gap",
-                        "7px 26px"
-                    ),
-                    CSS.decl(
-                        "margin",
-                        "0"
-                    ),
-                    CSS.decl(
-                        "padding-left",
-                        "0"
-                    ),
-                    CSS.decl(
-                        "list-style",
-                        "none"
-                    )
-                ),
-
-                CSS.rule(
-                    ".\(block)__contents-list li",
-                    CSS.decl(
-                        "padding-left",
-                        "0"
-                    ),
-                    CSS.decl(
-                        "color",
-                        "var(--wc-legal-muted)"
-                    )
-                ),
-
-                CSS.rule(
-                    ".\(block)__contents-list a",
-                    CSS.decl(
-                        "color",
-                        "var(--wc-legal-link)"
-                    ),
-                    CSS.decl(
-                        "text-decoration",
-                        "none"
-                    )
-                ),
-
-                CSS.rule(
-                    """
-                    .\(block)__contents-list a:hover, \
-                    .\(block)__contents-list a:focus-visible
-                    """,
-                    CSS.decl(
-                        "text-decoration",
-                        "underline"
-                    ),
-                    CSS.decl(
-                        "text-underline-offset",
-                        "3px"
-                    )
-                ),
-
-                CSS.rule(
-                    ".\(block)__section",
-                    CSS.decl(
-                        "padding",
-                        "34px 0 38px"
-                    ),
-                    CSS.decl(
-                        "scroll-margin-top",
-                        "88px"
-                    )
-                ),
-
-                CSS.rule(
-                    """
-                    .\(block)__section + \
-                    .\(block)__section
-                    """,
-                    CSS.decl(
-                        "border-top",
-                        "1px solid var(--wc-legal-border)"
-                    )
-                ),
-
-                CSS.rule(
-                    ".\(block)__section-heading",
-                    CSS.decl(
-                        "display",
-                        "grid"
-                    ),
-                    CSS.decl(
-                        "grid-template-columns",
-                        "auto minmax(0, 1fr)"
-                    ),
-                    CSS.decl(
-                        "column-gap",
-                        "18px"
-                    ),
-                    CSS.decl(
-                        "align-items",
-                        "baseline"
-                    ),
-                    CSS.decl(
-                        "margin",
-                        "0 0 19px"
-                    ),
-                    CSS.decl(
-                        "font-family",
-                        "var(--wc-legal-heading-font, ui-serif, Georgia, Cambria, \"Times New Roman\", serif)"
-                    ),
-                    CSS.decl(
-                        "font-size",
-                        "clamp(1.28rem, 3vw, 1.62rem)"
-                    ),
-                    CSS.decl(
-                        "font-weight",
-                        "650"
-                    ),
-                    CSS.decl(
-                        "line-height",
-                        "1.22"
-                    ),
-                    CSS.decl(
-                        "letter-spacing",
-                        "-.018em"
-                    ),
-                    CSS.decl(
-                        "text-wrap",
-                        "balance"
-                    )
-                ),
-
-                CSS.rule(
-                    ".\(block)__section-number",
-                    CSS.decl(
-                        "font-variant-numeric",
-                        "tabular-nums"
-                    ),
-                    CSS.decl(
-                        "white-space",
-                        "nowrap"
-                    ),
-                    CSS.decl(
-                        "color",
-                        "var(--wc-legal-muted)"
-                    )
-                ),
-
-                CSS.rule(
-                    ".\(block)__section-body",
-                    CSS.decl(
-                        "max-width",
-                        "76ch"
-                    )
-                ),
-
-                CSS.rule(
-                    """
-                    .\(block)__section-body \
-                    > :first-child
-                    """,
-                    CSS.decl(
-                        "margin-top",
-                        "0"
-                    )
-                ),
-
-                CSS.rule(
-                    """
-                    .\(block)__section-body \
-                    > :last-child
-                    """,
-                    CSS.decl(
-                        "margin-bottom",
-                        "0"
-                    )
-                ),
-
-                CSS.rule(
-                    ".\(block)__section-body p",
-                    CSS.decl(
-                        "margin",
-                        "0 0 1rem"
-                    )
-                ),
-
-                CSS.rule(
-                    """
-                    .\(block)__section-body ul, \
-                    .\(block)__section-body ol
-                    """,
-                    CSS.decl(
-                        "margin",
-                        ".7rem 0 1.15rem"
-                    ),
-                    CSS.decl(
-                        "padding-left",
-                        "1.35rem"
-                    )
-                ),
-
-                CSS.rule(
-                    """
-                    .\(block)__section-body \
-                    li + li
-                    """,
-                    CSS.decl(
-                        "margin-top",
-                        ".45rem"
-                    )
-                ),
-
-                CSS.rule(
-                    """
-                    .\(block)__section-ref, \
-                    .\(block)__definition-ref
-                    """,
-                    CSS.decl(
-                        "color",
-                        "var(--wc-legal-link)"
-                    ),
-                    CSS.decl(
-                        "text-decoration",
-                        "underline"
-                    ),
-                    CSS.decl(
-                        "text-decoration-thickness",
-                        "1px"
-                    ),
-                    CSS.decl(
-                        "text-underline-offset",
-                        "3px"
-                    )
-                ),
-
-                CSS.rule(
-                    ".\(block)__definition-ref",
-                    CSS.decl(
-                        "text-decoration-style",
-                        "dotted"
-                    )
-                ),
-
-                CSS.rule(
-                    ".\(block)__definition-ref-wrap",
-                    CSS.decl(
-                        "position",
-                        "relative"
-                    ),
-                    CSS.decl(
-                        "display",
-                        "inline"
-                    )
-                ),
-
-                CSS.rule(
-                    ".\(block)__definition-preview",
-                    CSS.decl(
-                        "position",
-                        "absolute"
-                    ),
-                    CSS.decl(
-                        "left",
-                        "0"
-                    ),
-                    CSS.decl(
-                        "bottom",
-                        "calc(100% + 10px)"
-                    ),
-                    CSS.decl(
-                        "z-index",
-                        "50"
-                    ),
-                    CSS.decl(
-                        "display",
-                        "grid"
-                    ),
-                    CSS.decl(
-                        "gap",
-                        "4px"
-                    ),
-                    CSS.decl(
-                        "width",
-                        "min(360px, 82vw)"
-                    ),
-                    CSS.decl(
-                        "padding",
-                        "12px 14px"
-                    ),
-                    CSS.decl(
-                        "border",
-                        "1px solid var(--wc-legal-border)"
-                    ),
-                    CSS.decl(
-                        "border-radius",
-                        "10px"
-                    ),
-                    CSS.decl(
-                        "background",
-                        "var(--wc-legal-surface)"
-                    ),
-                    CSS.decl(
-                        "box-shadow",
-                        "0 16px 42px rgba(15, 23, 42, .14)"
-                    ),
-                    CSS.decl(
-                        "color",
-                        "var(--wc-legal-ink)"
-                    ),
-                    CSS.decl(
-                        "opacity",
-                        "0"
-                    ),
-                    CSS.decl(
-                        "visibility",
-                        "hidden"
-                    ),
-                    CSS.decl(
-                        "pointer-events",
-                        "none"
-                    ),
-                    CSS.decl(
-                        "transform",
-                        "translateY(5px)"
-                    ),
-                    CSS.decl(
-                        "transition",
-                        """
-                        opacity 120ms ease, \
-                        transform 120ms ease, \
-                        visibility 0s linear 120ms
-                        """
-                    )
-                ),
-
-                CSS.rule(
-                    """
-                    .\(block)__definition-ref-wrap:hover \
-                    .\(block)__definition-preview, \
-                    .\(block)__definition-ref-wrap:focus-within \
-                    .\(block)__definition-preview
-                    """,
-                    CSS.decl(
-                        "opacity",
-                        "1"
-                    ),
-                    CSS.decl(
-                        "visibility",
-                        "visible"
-                    ),
-                    CSS.decl(
-                        "transform",
-                        "translateY(0)"
-                    ),
-                    CSS.decl(
-                        "transition",
-                        """
-                        opacity 120ms ease, \
-                        transform 120ms ease, \
-                        visibility 0s
-                        """
-                    )
-                ),
-
-                CSS.rule(
-                    ".\(block)__definition-preview-term",
-                    CSS.decl(
-                        "font-size",
-                        ".9rem"
-                    ),
-                    CSS.decl(
-                        "line-height",
-                        "1.25"
-                    )
-                ),
-
-                CSS.rule(
-                    ".\(block)__definition-preview-meaning",
-                    CSS.decl(
-                        "font-size",
-                        ".82rem"
-                    ),
-                    CSS.decl(
-                        "line-height",
-                        "1.45"
-                    ),
-                    CSS.decl(
-                        "color",
-                        "var(--wc-legal-muted)"
-                    )
-                ),
-
-                CSS.rule(
-                    ".\(block)__definitions",
-                    CSS.decl(
-                        "margin",
-                        "1.15rem 0 0"
-                    ),
-                    CSS.decl(
-                        "padding",
-                        "0"
-                    )
-                ),
-
-                CSS.rule(
-                    ".\(block)__definition",
-                    CSS.decl(
-                        "display",
-                        "grid"
-                    ),
-                    CSS.decl(
-                        "grid-template-columns",
-                        "minmax(130px, .34fr) minmax(0, 1fr)"
-                    ),
-                    CSS.decl(
-                        "gap",
-                        "18px 28px"
-                    ),
-                    CSS.decl(
-                        "padding",
-                        "17px 0"
-                    ),
-                    CSS.decl(
-                        "border-top",
-                        "1px solid var(--wc-legal-border)"
-                    ),
-                    CSS.decl(
-                        "scroll-margin-top",
-                        "88px"
-                    )
-                ),
-
-                CSS.rule(
-                    ".\(block)__definition-term",
-                    CSS.decl(
-                        "margin",
-                        "0"
-                    ),
-                    CSS.decl(
-                        "font-family",
-                        "var(--wc-legal-heading-font, ui-serif, Georgia, Cambria, \"Times New Roman\", serif)"
-                    ),
-                    CSS.decl(
-                        "font-weight",
-                        "650"
-                    )
-                ),
-
-                CSS.rule(
-                    ".\(block)__definition-term dfn",
-                    CSS.decl(
-                        "font-style",
-                        "normal"
-                    )
-                ),
-
-                CSS.rule(
-                    ".\(block)__definition-body",
-                    CSS.decl(
-                        "margin",
-                        "0"
-                    )
-                ),
-
-                CSS.rule(
-                    ".\(block)__definition-meaning",
-                    CSS.decl(
-                        "margin",
-                        "0"
-                    )
-                ),
-
-                CSS.rule(
-                    """
-                    .\(block)__definition-body \
-                    > :first-child
-                    """,
-                    CSS.decl(
-                        "margin-top",
-                        "0"
-                    )
-                ),
-
-                CSS.rule(
-                    """
-                    .\(block)__definition-body \
-                    > :last-child
-                    """,
-                    CSS.decl(
-                        "margin-bottom",
-                        "0"
-                    )
-                ),
-
-                CSS.rule(
-                    ".\(block)__unresolved-ref",
-                    CSS.decl(
-                        "padding",
-                        "0 .2em"
-                    ),
-                    CSS.decl(
-                        "border-radius",
-                        "4px"
-                    ),
-                    CSS.decl(
-                        "background",
-                        "color-mix(in srgb, #b42318 10%, transparent)"
-                    ),
-                    CSS.decl(
-                        "color",
-                        "#b42318"
-                    ),
-                    CSS.decl(
-                        "font-family",
-                        "ui-monospace, SFMono-Regular, Menlo, monospace"
-                    ),
-                    CSS.decl(
-                        "font-size",
-                        ".9em"
-                    )
-                )
+                themedRule(e("unresolved-ref"), "padding: 0 .2em; border-radius: 4px; background: color-mix(in srgb, \(token(.unresolved)) 10%, transparent); color: \(token(.unresolved)); font-family: \(themeValue(.font(.mono))); font-size: .9em"),
             ],
             media: [
                 CSS.media(
                     "(max-width: 700px)",
-                    CSS.rule(
-                        ".\(block)__contents-list",
-                        CSS.decl(
-                            "grid-template-columns",
-                            "1fr"
-                        )
-                    ),
-                    CSS.rule(
-                        ".\(block)__definition",
-                        CSS.decl(
-                            "grid-template-columns",
-                            "1fr"
-                        ),
-                        CSS.decl(
-                            "gap",
-                            "6px"
-                        )
-                    )
-                )
+                    themedRule(e("contents-list"), "grid-template-columns: 1fr"),
+                    themedRule(e("definition"), "grid-template-columns: 1fr; gap: 6px")
+                ),
             ]
         )
     }

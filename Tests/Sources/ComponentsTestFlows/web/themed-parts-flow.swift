@@ -36,6 +36,8 @@ enum ThemedPartsFlowSuite:
                 (PlaceList.block, PlaceList.css().render(), PlaceList.Token.allCases.map(PlaceList.variable)),
                 (AreaCheck.block, AreaCheck.css().render(), AreaCheck.Token.allCases.map(AreaCheck.variable)),
                 (NewsCard.block, NewsCard.css().render(), NewsCard.Token.allCases.map(NewsCard.variable)),
+                (ContentsRail.block, ContentsRail.css().render(), ContentsRail.Token.allCases.map(ContentsRail.variable)),
+                (LegalDocument.block, LegalDocument.css().render(), LegalDocument.Token.allCases.map(LegalDocument.variable)),
             ]
             let theme = Set(CSSTheme.Key.all.map { $0.variable().rawValue })
             let reads = try NSRegularExpression(pattern: "var\\((--[a-z0-9-]+)")
@@ -238,6 +240,12 @@ enum ThemedPartsFlowSuite:
             try Expect.true(news.contains("class=\"wc-news wc-news--featured\"") && news.contains("id=\"powned\"") && news.contains("<h2"), "news.card")
             try Expect.equal(news.components(separatedBy: "wc-news__link--primary").count - 1, 1, "news.one-primary")
             try Expect.true(news.contains("noopener") && news.contains("data-filter-values=\"press\""), "news.external-and-filter")
+
+            let contents = html(ContentsRail(entries: [.init(target: "a", number: "Artikel 1", title: "Definities"), .init(target: "b", title: "Betaling")]).node())
+            try Expect.true(contents.contains("data-contents") && contents.contains("data-position=\"{n} van {total}\""), "contents.markers")
+            try Expect.equal(contents.components(separatedBy: "aria-current=\"location\"").count - 1, 1, "contents.first-current")
+            try Expect.true(contents.contains("href=\"#b\"") && contents.contains("data-contents-target=\"b\"") && contents.contains("wc-contents__number"), "contents.entries")
+            try Expect.false(html(ContentsRail(entries: [], showsProgress: false).node()).contains("wc-contents__progress"), "contents.no-progress")
             return []
         },
     ]
