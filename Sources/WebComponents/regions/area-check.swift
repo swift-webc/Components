@@ -13,6 +13,13 @@ import JS
 /// the one place a beginning points to ("alkm" → Alkmaar). The field
 /// suggests the known places as you type.
 ///
+/// With a `lookup` (PDOK's Locatieserver for the Netherlands), a postcode
+/// ("1822 BK", or "1822") is looked up to its place and municipality, the
+/// field is filled with the place, and the answer says where it lies; a
+/// place it doesn't know ("Oudorp") is looked up to its municipality the
+/// same way. Only what was typed is sent, and only on Check. Without an
+/// answer from the lookup it answers as without one.
+///
 /// Without script the form does nothing; the page should say the same in
 /// words (the place lists).
 public struct AreaCheck: SelectableComponent, ThemedComponent, Sendable {
@@ -107,27 +114,61 @@ public struct AreaCheck: SelectableComponent, ThemedComponent, Sendable {
         }
     }
 
+    /// Where a postcode or an unknown place is looked up.
+    public enum Lookup: String, Sendable, Hashable {
+        /// PDOK Locatieserver: Dutch postcodes, places and municipalities.
+        case pdok = "https://api.pdok.nl/bzk/locatieserver/search/v3_1/free"
+    }
+
     public struct Copy: Sendable, Hashable {
         public var label: String
         public var placeholder: String
         public var submit: String
         /// When the field is empty.
         public var empty: String
+        /// While the lookup answers.
+        public var searching: String
+        /// What the lookup found: `{query}`, `{place}`, `{municipality}`.
+        public var found: String
+        /// What the lookup found, the place being its municipality.
+        public var foundPlace: String
 
         public init(
             label: String,
             placeholder: String,
             submit: String,
-            empty: String
+            empty: String,
+            searching: String,
+            found: String,
+            foundPlace: String
         ) {
             self.label = label
             self.placeholder = placeholder
             self.submit = submit
             self.empty = empty
+            self.searching = searching
+            self.found = found
+            self.foundPlace = foundPlace
         }
 
-        public static let dutch = Copy(label: "Waar woon je?", placeholder: "Plaats of gemeente", submit: "Check", empty: "Vul je woonplaats in.")
-        public static let english = Copy(label: "Where do you live?", placeholder: "Town or municipality", submit: "Check", empty: "Enter your town.")
+        public static let dutch = Copy(
+            label: "Waar woon je?",
+            placeholder: "Plaats, gemeente of postcode",
+            submit: "Check",
+            empty: "Vul je woonplaats of postcode in.",
+            searching: "Even zoeken…",
+            found: "{query} ligt in {place}, gemeente {municipality}.",
+            foundPlace: "{query} ligt in de gemeente {municipality}."
+        )
+        public static let english = Copy(
+            label: "Where do you live?",
+            placeholder: "Town, municipality or postcode",
+            submit: "Check",
+            empty: "Enter your town or postcode.",
+            searching: "Looking it up…",
+            found: "{query} is in {place}, municipality of {municipality}.",
+            foundPlace: "{query} is in the municipality of {municipality}."
+        )
     }
 
     public let entries: [Entry]
@@ -136,14 +177,17 @@ public struct AreaCheck: SelectableComponent, ThemedComponent, Sendable {
     public let unknown: Zone
     public let id: String
     public let copy: Copy
+    public let lookup: Lookup?
 
     public init(
         entries: [Entry],
         zones: [Zone],
         unknown: Zone,
         id: String = "wc-area-check",
-        copy: Copy = .dutch
+        copy: Copy = .dutch,
+        lookup: Lookup? = nil
     ) {
+        self.lookup = lookup
         self.entries = entries
         self.zones = zones
         self.unknown = unknown
@@ -163,6 +207,10 @@ public struct AreaCheck: SelectableComponent, ThemedComponent, Sendable {
         let zones: [String: Zone]
         let unknown: Zone
         let empty: String
+        let lookup: String?
+        let searching: String
+        let found: String
+        let foundPlace: String
     }
 
     /// The lookup as JSON, safe inside `<script>`.
@@ -180,7 +228,11 @@ public struct AreaCheck: SelectableComponent, ThemedComponent, Sendable {
             names: names,
             zones: Dictionary(zones.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first }),
             unknown: unknown,
-            empty: copy.empty
+            empty: copy.empty,
+            lookup: self.lookup?.rawValue,
+            searching: copy.searching,
+            found: copy.found,
+            foundPlace: copy.foundPlace
         )
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]
@@ -210,7 +262,7 @@ public struct AreaCheck: SelectableComponent, ThemedComponent, Sendable {
         return HTML.el(.form, HTML.attrs(["class": Self.block, "data-area-check": "", "id": id], .bool("novalidate", true))) {
             HTML.el(.label, ["class": e("label"), "for": field]) { HTML.text(copy.label) }
             HTML.div(["class": e("row")]) {
-                HTML.el(.input, ["id": field, "class": e("field"), "type": "text", "name": "plaats", "list": list, "autocomplete": "address-level2", "placeholder": copy.placeholder, "enterkeyhint": "search"])
+                HTML.el(.input, ["id": field, "class": e("field"), "type": "text", "name": "plaats", "list": list, "autocomplete": lookup == nil ? "address-level2" : "off", "placeholder": copy.placeholder, "enterkeyhint": "search"])
                 HTML.button(["type": "submit", "class": e("submit")]) { HTML.text(copy.submit) }
             }
             HTML.el(.datalist, ["id": list]) {
@@ -242,6 +294,7 @@ public struct AreaCheck: SelectableComponent, ThemedComponent, Sendable {
             themedRule(e("answer") + "[hidden]", "display: none"),
             themedRule(e("answer") + " strong", "font-weight: \(strong)"),
             themedRule(e("answer") + " p", "margin: 0; color: \(token(.muted))"),
+            themedRule(e("answer") + "[aria-busy=true]", "\(variable(.tone)): \(token(.muted))"),
             themedRule(e("answer") + " a", "justify-self: start; margin-top: 4px; color: \(token(.ink)); font-weight: \(strong)"),
         ]
         for tone in Zone.Tone.allCases {
@@ -277,12 +330,18 @@ public struct AreaCheck: SelectableComponent, ThemedComponent, Sendable {
       const starts = keys.filter((k) => k.startsWith(key));
       return starts.length === 1 ? starts[0] : null;
     };
-    const show = (zone, place) => {
+    const show = (zone, place, detail) => {
       answer.replaceChildren();
+      answer.removeAttribute('aria-busy');
       answer.dataset.toneStatus = zone.tone;
       const title = document.createElement('strong');
       title.textContent = zone.title.replaceAll('{place}', place);
       answer.append(title);
+      if (detail) {
+        const p = document.createElement('p');
+        p.textContent = detail;
+        answer.append(p);
+      }
       if (zone.message) {
         const p = document.createElement('p');
         p.textContent = zone.message.replaceAll('{place}', place);
@@ -296,7 +355,37 @@ public struct AreaCheck: SelectableComponent, ThemedComponent, Sendable {
       }
       answer.hidden = false;
     };
-    form.addEventListener('submit', (e) => {
+    // a place or municipality from the lookup, as an entry: the place
+    // itself, else its municipality
+    const exact = (text) => { const key = normalized(text); return data.entries[key] ? key : null; };
+    const postcode = /^(\d{4})\s*([a-z]{2})?$/i;
+    let pending = null;
+    const look = async (text) => {
+      const match = text.match(postcode);
+      const query = match ? (match[1] + (match[2] ? match[2].toUpperCase() : '')) : text;
+      const url = new URL(data.lookup);
+      url.searchParams.set('q', query);
+      url.searchParams.set('fq', match ? 'type:postcode' : 'type:woonplaats');
+      url.searchParams.set('rows', '1');
+      url.searchParams.set('fl', 'woonplaatsnaam,gemeentenaam,postcode');
+      pending?.abort();
+      pending = new AbortController();
+      const response = await fetch(url, { signal: pending.signal });
+      if (!response.ok) return null;
+      const doc = (await response.json())?.response?.docs?.[0];
+      if (!doc || !doc.woonplaatsnaam) return null;
+      const shown = match ? (match[2] ? match[1] + ' ' + match[2].toUpperCase() : match[1]) : doc.woonplaatsnaam;
+      return { query: shown, place: doc.woonplaatsnaam, municipality: doc.gemeentenaam || doc.woonplaatsnaam, postcode: Boolean(match) };
+    };
+    const answerFound = (found) => {
+      const key = exact(found.place) || exact(found.municipality);
+      const line = (found.postcode ? data.found : data.foundPlace)
+        .replaceAll('{query}', found.query).replaceAll('{place}', found.place).replaceAll('{municipality}', found.municipality);
+      // a postcode fills the field with its place
+      if (found.postcode) field.value = found.place;
+      show(key ? (data.zones[data.entries[key]] || data.unknown) : data.unknown, found.place, line);
+    };
+    form.addEventListener('submit', async (e) => {
       e.preventDefault();
       const text = field.value.trim();
       if (!text) {
@@ -304,9 +393,19 @@ public struct AreaCheck: SelectableComponent, ThemedComponent, Sendable {
         field.focus();
         return;
       }
-      const key = find(text);
-      if (key) show(data.zones[data.entries[key]] || data.unknown, data.names[key]);
-      else show(data.unknown, text);
+      const isPostcode = postcode.test(text);
+      const key = isPostcode ? null : find(text);
+      if (key) { show(data.zones[data.entries[key]] || data.unknown, data.names[key]); return; }
+      if (!data.lookup) { show(data.unknown, text); return; }
+      show({ tone: 'info', title: data.searching, message: '' }, '');
+      answer.setAttribute('aria-busy', 'true');
+      try {
+        const found = await look(text);
+        if (found) answerFound(found);
+        else show(data.unknown, text);
+      } catch (error) {
+        if (error?.name !== 'AbortError') show(data.unknown, text);
+      }
     });
     // a suggestion picked from the list answers at once
     field.addEventListener('change', () => { if (find(field.value) && data.entries[normalized(field.value)]) form.requestSubmit(); });

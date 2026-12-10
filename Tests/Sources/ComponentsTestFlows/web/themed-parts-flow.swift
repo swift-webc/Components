@@ -235,6 +235,9 @@ enum ThemedPartsFlowSuite:
             let checkHTML = html(check.node())
             try Expect.true(checkHTML.contains("<option value=\"Alkmaar\"") && !checkHTML.contains("<option value=\"Hollands Kroon\""), "check.suggestions")
             try Expect.true(check.data.contains("\"hollands kroon\":\"region\"") && !check.data.contains("</script>"), "check.data")
+            try Expect.false(check.data.contains("pdok"), "check.no-lookup-by-default")
+            let looked = AreaCheck(entries: [], zones: [], unknown: .init(id: "unknown", title: "?", message: "", tone: .warning), lookup: .pdok)
+            try Expect.true(looked.data.contains("api.pdok.nl") && looked.data.contains("{municipality}"), "check.pdok-lookup")
 
             let news = html(NewsCard(kind: "In de media", date: "20 oktober 2025", datetime: "2025-10-20", title: "PowNed", links: [.init(label: "Artikel", href: "https://x"), .init(label: "Video", href: "https://y")], id: "powned", filterValues: ["press"], variant: .featured, level: 2).node())
             try Expect.true(news.contains("class=\"wc-news wc-news--featured\"") && news.contains("id=\"powned\"") && news.contains("<h2"), "news.card")
