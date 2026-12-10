@@ -106,15 +106,20 @@ public struct ProductCard: SelectableComponent, ThemedComponent, Sendable {
     public let filterValues: [String]?
     public let copy: Copy
     public let level: Int
+    /// Shown instead of the product's own photo: the same photo served
+    /// from elsewhere.
+    public let photo: RecommendedProduct.Image?
 
     public init(
         _ product: RecommendedProduct,
+        photo: RecommendedProduct.Image? = nil,
         listNotes: [ListNote] = [],
         filterValues: [String]? = nil,
         copy: Copy = .dutch,
         level: Int = 3
     ) {
         self.product = product
+        self.photo = photo
         self.listNotes = listNotes
         self.filterValues = filterValues
         self.copy = copy
@@ -144,7 +149,7 @@ public struct ProductCard: SelectableComponent, ThemedComponent, Sendable {
         let facts = product.specification.rows
 
         return HTML.el(.article, attributes) {
-            if let image = product.image {
+            if let image = photo ?? product.image {
                 HTML.div(["class": e("photo")]) {
                     HTML.img(src: image.url.absoluteString, alt: image.alt, Self.imageAttributes(image))
                 }
