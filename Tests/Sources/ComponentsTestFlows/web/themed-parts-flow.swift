@@ -246,6 +246,7 @@ enum ThemedPartsFlowSuite:
             try Expect.equal(contents.components(separatedBy: "aria-current=\"location\"").count - 1, 1, "contents.first-current")
             try Expect.true(contents.contains("href=\"#b\"") && contents.contains("data-contents-target=\"b\"") && contents.contains("wc-contents__number"), "contents.entries")
             try Expect.false(html(ContentsRail(entries: [], showsProgress: false).node()).contains("wc-contents__progress"), "contents.no-progress")
+            try Expect.true(html(ContentsRail(entries: [], below: ".bar").node()).contains("data-below=\".bar\"") && !contents.contains("data-below"), "contents.below")
             return []
         },
     ]

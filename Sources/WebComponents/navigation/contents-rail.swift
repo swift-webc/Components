@@ -88,13 +88,19 @@ public struct ContentsRail: SelectableComponent, ThemedComponent, Sendable {
     /// The bar's position text: `{n}` and `{total}` are filled in.
     public let position: String
     public let showsProgress: Bool
+    /// A sticky header above the page (a selector): the rail sticks below
+    /// it, and links land below it and the rail's bar, measured as it
+    /// changes. Nil: the `top` token decides.
+    public let below: String?
 
     public init(
         label: String = "Inhoud",
         entries: [Entry],
         position: String = "{n} van {total}",
-        showsProgress: Bool = true
+        showsProgress: Bool = true,
+        below: String? = nil
     ) {
+        self.below = below
         self.label = label
         self.entries = entries
         self.position = position
@@ -113,7 +119,7 @@ public struct ContentsRail: SelectableComponent, ThemedComponent, Sendable {
 
     public func node() -> any HTMLNode {
         let e = Self.element
-        return HTML.el(.nav, ["class": Self.block, "aria-label": label, "data-contents": "", "data-position": position]) {
+        return HTML.el(.nav, HTML.attrs(["class": Self.block, "aria-label": label, "data-contents": "", "data-position": position], below.map { ["data-below": $0] } ?? [:])) {
             HTML.el(.details, ["class": e("fold"), "open": ""]) {
                 HTML.el(.summary, ["class": e("bar")]) {
                     HTML.span(["class": e("label")]) { HTML.text(label) }
@@ -160,14 +166,14 @@ public struct ContentsRail: SelectableComponent, ThemedComponent, Sendable {
 
         return CSSStyleSheet(
             rules: [
-                themedRule(root, "position: sticky; top: \(token(.top)); z-index: 5; display: grid; gap: 12px; width: \(token(.width)); max-height: calc(100vh - \(token(.top)) - 16px); color: \(token(.ink)); font-size: .92rem; line-height: 1.35"),
-                themedRule(e("fold"), "display: grid; min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin"),
+                themedRule(root, "position: sticky; top: \(token(.top)); z-index: 5; display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 12px; width: \(token(.width)); max-height: calc(100vh - \(token(.top)) - 16px); color: \(token(.ink)); font-size: .92rem; line-height: 1.35"),
+                themedRule(e("fold"), "display: block; min-height: 0; max-height: calc(100vh - \(token(.top)) - 40px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding-bottom: 4px"),
                 themedRule(e("bar"), "display: none"),
                 themedRule(e("title"), "margin: 0 0 10px; color: \(token(.muted)); font-size: .74rem; font-weight: \(strong); letter-spacing: .08em; text-transform: uppercase"),
                 themedRule(e("list"), "display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; border-left: 1px solid \(token(.edge))"),
                 themedRule(e("link"), "display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; margin-left: -1px; padding: 6px 10px 6px 12px; border-left: 2px solid transparent; border-radius: 0 \(token(.radius)) \(token(.radius)) 0; color: \(token(.muted)); text-decoration: none; transition: color \(fast) ease, background-color \(fast) ease, border-color \(fast) ease"),
                 themedRule(e("link") + ":hover", "color: \(token(.ink))"),
-                themedRule(e("link") + "[aria-current]", "border-left-color: \(token(.marker)); background: \(token(.current_ground)); color: \(token(.current)); font-weight: \(strong)"),
+                themedRule(e("link") + "[aria-current]", "border-left-color: \(token(.marker)); background: \(token(.current_ground)); color: \(token(.current))"),
                 themedRule(e("link") + ":focus-visible", "outline: var(--wc-focus-width, 2px) solid \(themeValue(.color(.focus))); outline-offset: 1px"),
                 themedRule(e("number"), "min-width: 1.6em; font-variant-numeric: tabular-nums"),
                 themedRule(e("progress"), "height: 3px; border-radius: 3px; background: \(token(.progress_track)); overflow: hidden"),
@@ -178,13 +184,14 @@ public struct ContentsRail: SelectableComponent, ThemedComponent, Sendable {
                 // a bar at the top that opens the list
                 CSS.media(
                     "(max-width: 959px)",
-                    themedRule(root, "width: auto; max-height: none; gap: 0; margin: 0 calc(-1 * \(token(.bleed))); border-bottom: 1px solid \(token(.edge)); background: \(token(.ground)); box-shadow: \(token(.lift))"),
+                    themedRule(root, "width: auto; max-height: none; grid-template-rows: auto auto; gap: 0; margin: 0 calc(-1 * \(token(.bleed))); border-bottom: 1px solid \(token(.edge)); background: \(token(.ground)); box-shadow: \(token(.lift))"),
                     themedRule(e("bar"), "display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 16px; cursor: pointer; list-style: none"),
                     themedRule(e("bar") + "::-webkit-details-marker", "display: none"),
                     themedRule(e("label"), "color: \(token(.muted)); font-size: .74rem; font-weight: \(strong); letter-spacing: .08em; text-transform: uppercase"),
                     themedRule(e("now"), "overflow: hidden; font-weight: \(strong); text-overflow: ellipsis; white-space: nowrap"),
                     themedRule(e("fold") + "[open] " + e("chevron"), "transform: translateY(2px) rotate(-135deg)"),
-                    themedRule(e("fold") + "[open] " + e("list"), "max-height: min(60vh, 520px); overflow: auto; padding: 4px 12px 14px 16px; border-left: 0"),
+                    themedRule(e("fold"), "max-height: none; overflow: visible"),
+                    themedRule(e("fold") + "[open] " + e("list"), "max-height: min(60vh, 520px); overflow: auto; overscroll-behavior: contain; padding: 4px 12px 14px 16px; border-left: 0"),
                     themedRule(e("title"), "display: none"),
                     themedRule(e("progress"), "height: 2px; border-radius: 0")
                 ),
@@ -221,9 +228,25 @@ public struct ContentsRail: SelectableComponent, ThemedComponent, Sendable {
         layout();
         wide.addEventListener('change', layout);
 
+        // below a sticky header: stick under it, and let links land under
+        // it (and under the bar on a narrow screen)
+        const header = rail.dataset.below ? document.querySelector(rail.dataset.below) : null;
+        const place = () => {
+          if (!header) return;
+          const height = Math.ceil(header.getBoundingClientRect().height);
+          rail.style.setProperty('--wc-contents-top', (height + (wide.matches ? 16 : 0)) + 'px');
+          const bar = wide.matches ? 0 : rail.querySelector('summary').offsetHeight;
+          document.documentElement.style.scrollPaddingTop = (height + bar + 16) + 'px';
+        };
+        if (header) {
+          place();
+          new ResizeObserver(place).observe(header);
+          wide.addEventListener('change', place);
+        }
+
         const offset = () => {
           const top = parseFloat(getComputedStyle(rail).top) || 0;
-          return top + (wide.matches ? 0 : rail.offsetHeight) + 24;
+          return top + (wide.matches ? 0 : rail.querySelector('summary').offsetHeight) + 24;
         };
 
         const mark = (index) => {
