@@ -266,6 +266,8 @@ enum ThemedPartsFlowSuite:
             try Expect.true(productHTML.contains("Wij ontvangen een vergoeding.") && productHTML.contains("wc-product__disclosure"), "product.disclosure")
             try Expect.true(productHTML.contains("data-list-note=\"puppy\"") && productHTML.contains("data-filter-values=\"puppy\""), "product.list-note-and-filter")
             try Expect.true(productHTML.contains("Lengte") && productHTML.contains("https://maker.test"), "product.details")
+            let linked = html(ProductCard(product, href: "/materieel/lijn/", shopHref: "/naar/lijn").node())
+            try Expect.true(linked.contains("href=\"/materieel/lijn/\"") && linked.contains("href=\"/naar/lijn\"") && !linked.contains("href=\"https://shop.test\""), "product.own-links")
 
             let contents = html(ContentsRail(entries: [.init(target: "a", number: "Artikel 1", title: "Definities"), .init(target: "b", title: "Betaling")]).node())
             try Expect.true(contents.contains("data-contents") && contents.contains("data-position=\"{n} van {total}\""), "contents.markers")

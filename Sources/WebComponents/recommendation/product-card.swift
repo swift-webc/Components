@@ -116,10 +116,18 @@ public struct ProductCard: SelectableComponent, ThemedComponent, Sendable {
     /// Shown instead of the product's own photo: the same photo served
     /// from elsewhere.
     public let photo: RecommendedProduct.Image?
+    /// The product's own page: the name links to it.
+    public let href: String?
+    /// Where the shop button goes instead of the shop itself: our own link
+    /// that forwards to it (`/naar/<product>`), so the shop's address can
+    /// change without the link changing.
+    public let shopHref: String?
 
     public init(
         _ product: RecommendedProduct,
         photo: RecommendedProduct.Image? = nil,
+        href: String? = nil,
+        shopHref: String? = nil,
         listNotes: [ListNote] = [],
         filterValues: [String]? = nil,
         copy: Copy = .dutch,
@@ -127,6 +135,8 @@ public struct ProductCard: SelectableComponent, ThemedComponent, Sendable {
     ) {
         self.product = product
         self.photo = photo
+        self.href = href
+        self.shopHref = shopHref
         self.listNotes = listNotes
         self.filterValues = filterValues
         self.copy = copy
@@ -169,7 +179,13 @@ public struct ProductCard: SelectableComponent, ThemedComponent, Sendable {
                 if let brand = product.brand {
                     HTML.p(["class": e("brand")]) { HTML.text(brand) }
                 }
-                HTML.el(heading, ["class": e("name")]) { HTML.text(product.name) }
+                HTML.el(heading, ["class": e("name")]) {
+                    if let href {
+                        HTML.a(href, ["class": e("page")]) { HTML.text(product.name) }
+                    } else {
+                        HTML.text(product.name)
+                    }
+                }
                 HTML.p(["class": e("summary")]) { HTML.text(product.summary) }
                 for note in listNotes {
                     HTML.p(HTML.attrs(["class": e("list-note"), "data-list-note": note.list], .bool("hidden", true))) {
@@ -179,7 +195,7 @@ public struct ProductCard: SelectableComponent, ThemedComponent, Sendable {
                 }
                 if let primary {
                     HTML.div(["class": e("action")]) {
-                        HTML.a(primary.url.absoluteString, ["class": e("button"), "target": "_blank", "rel": primary.referral == nil ? "noopener" : "noopener sponsored"]) {
+                        HTML.a(shopHref ?? primary.url.absoluteString, ["class": e("button"), "target": "_blank", "rel": primary.referral == nil ? "noopener" : "noopener sponsored"]) {
                             HTML.text(primary.label)
                             HTML.span(["aria-hidden": "true"]) { HTML.text(" ↗") }
                         }
@@ -265,6 +281,9 @@ public struct ProductCard: SelectableComponent, ThemedComponent, Sendable {
                 themedRule(e("experience"), "color: \(token(.muted))"),
                 themedRule(e("brand"), "margin: 0; color: \(token(.muted)); font-size: .85rem"),
                 themedRule(e("name"), "margin: 0; font-size: 1.1rem; font-weight: \(strong); line-height: 1.3; text-wrap: balance"),
+                themedRule(e("page"), "color: inherit; text-decoration: none"),
+                themedRule(e("page") + ":hover", "text-decoration: underline; text-underline-offset: 3px"),
+                themedRule(e("page") + ":focus-visible", "outline: var(--wc-focus-width, 2px) solid \(themeValue(.color(.focus))); outline-offset: 2px"),
                 themedRule(e("summary"), "margin: 0; color: \(token(.muted)); font-size: .95rem; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden"),
                 themedRule(e("list-note"), "margin: 2px 0 0; padding: 10px 12px; border-left: 3px solid \(token(.note_edge)); border-radius: 0 \(themeValue(.radius(.s))) \(themeValue(.radius(.s))) 0; background: \(token(.note_ground)); font-size: .92rem"),
                 themedRule(e("list-note") + "[hidden]", "display: none"),
