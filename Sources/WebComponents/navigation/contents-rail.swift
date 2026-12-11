@@ -8,8 +8,8 @@ import JS
 /// The contents of a long page beside it: a sticky list of its sections
 /// that marks the one being read (`aria-current="location"`) and shows how
 /// far along the reader is. On a narrow screen it folds into a bar at the
-/// top ("Inhoud · Artikel 4 van 16") that opens the list; choosing an
-/// entry closes it again.
+/// top ("Inhoud · 4 van 16", then the article) that opens the list;
+/// choosing an entry closes it again.
 ///
 /// The entries point at ids on the page (`#legal-terms-section-payment`);
 /// the script follows those elements as the page scrolls.
@@ -38,9 +38,9 @@ public struct ContentsRail: SelectableComponent, ThemedComponent, Sendable {
         case width
         /// How much has been read, 0 to 1: the script sets it.
         case read
-        /// How far the bar reaches past the column on a narrow screen,
-        /// to span the page's padding.
-        case bleed
+        /// The corners of the bar on a narrow screen, a card under the
+        /// header.
+        case bar_radius = "bar-radius"
     }
 
     public static func fallback(
@@ -61,7 +61,7 @@ public struct ContentsRail: SelectableComponent, ThemedComponent, Sendable {
         case .top: return .literal("16px")
         case .width: return .literal("17rem")
         case .read: return .literal("0")
-        case .bleed: return .literal("0px")
+        case .bar_radius: return .role(.radius(.l))
         }
     }
 
@@ -122,10 +122,17 @@ public struct ContentsRail: SelectableComponent, ThemedComponent, Sendable {
         return HTML.el(.nav, HTML.attrs(["class": Self.block, "aria-label": label, "data-contents": "", "data-position": position], below.map { ["data-below": $0] } ?? [:])) {
             HTML.el(.details, ["class": e("fold"), "open": ""]) {
                 HTML.el(.summary, ["class": e("bar")]) {
-                    HTML.span(["class": e("label")]) { HTML.text(label) }
+                    HTML.span(["class": e("heading")]) {
+                        HTML.span(["class": e("label")]) { HTML.text(label) }
+                        HTML.span(["class": e("where"), "data-contents-where": ""]) {
+                            if !entries.isEmpty {
+                                HTML.text(position.replacingOccurrences(of: "{n}", with: "1").replacingOccurrences(of: "{total}", with: "\(entries.count)"))
+                            }
+                        }
+                    }
                     HTML.span(["class": e("now"), "data-contents-now": "", "aria-live": "polite"]) {
                         if let first = entries.first {
-                            HTML.text(first.title)
+                            HTML.text((first.number.map { $0 + " · " } ?? "") + first.title)
                         }
                     }
                     HTML.span(["class": e("chevron"), "aria-hidden": "true"]) {}
@@ -167,7 +174,9 @@ public struct ContentsRail: SelectableComponent, ThemedComponent, Sendable {
         return CSSStyleSheet(
             rules: [
                 themedRule(root, "position: sticky; top: \(token(.top)); z-index: 5; display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 12px; width: \(token(.width)); max-height: calc(100vh - \(token(.top)) - 16px); color: \(token(.ink)); font-size: .92rem; line-height: 1.35"),
-                themedRule(e("fold"), "display: block; min-height: 0; max-height: calc(100vh - \(token(.top)) - 40px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding-bottom: 4px"),
+                themedRule(e("fold"), "display: block; min-height: 0; max-height: calc(100vh - \(token(.top)) - 40px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; padding-bottom: 4px"),
+                // it scrolls by itself when long, without a second scrollbar beside the page's
+                themedRule(e("fold") + "::-webkit-scrollbar", "display: none"),
                 themedRule(e("bar"), "display: none"),
                 themedRule(e("title"), "margin: 0 0 10px; color: \(token(.muted)); font-size: .74rem; font-weight: \(strong); letter-spacing: .08em; text-transform: uppercase"),
                 themedRule(e("list"), "display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; border-left: 1px solid \(token(.edge))"),
@@ -184,11 +193,16 @@ public struct ContentsRail: SelectableComponent, ThemedComponent, Sendable {
                 // a bar at the top that opens the list
                 CSS.media(
                     "(max-width: 959px)",
-                    themedRule(root, "width: auto; max-height: none; grid-template-rows: auto auto; gap: 0; margin: 0 calc(-1 * \(token(.bleed))); border-bottom: 1px solid \(token(.edge)); background: \(token(.ground)); box-shadow: \(token(.lift))"),
-                    themedRule(e("bar"), "display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 16px; cursor: pointer; list-style: none"),
+                    // a card under the header, like it
+                    themedRule(root, "width: auto; max-height: none; grid-template-rows: auto auto; gap: 0; margin: 0; overflow: hidden; border-radius: \(token(.bar_radius)); background: \(token(.ground)); box-shadow: \(token(.lift))"),
+                    themedRule(e("bar"), "display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 12px; min-height: 52px; padding: 9px 18px; cursor: pointer; list-style: none"),
                     themedRule(e("bar") + "::-webkit-details-marker", "display: none"),
-                    themedRule(e("label"), "color: \(token(.muted)); font-size: .74rem; font-weight: \(strong); letter-spacing: .08em; text-transform: uppercase"),
-                    themedRule(e("now"), "overflow: hidden; font-weight: \(strong); text-overflow: ellipsis; white-space: nowrap"),
+                    themedRule(e("heading"), "display: flex; gap: 6px; color: \(token(.muted)); font-size: .72rem; font-weight: \(strong); letter-spacing: .08em; text-transform: uppercase"),
+                    themedRule(e("where"), "font-variant-numeric: tabular-nums"),
+                    themedRule(e("where") + ":not(:empty)::before", "content: \"· \""),
+                    // the whole title, over two lines at most
+                    themedRule(e("now"), "grid-column: 1; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; font-weight: \(strong); line-height: 1.3"),
+                    themedRule(e("chevron"), "grid-column: 2; grid-row: 1 / span 2; flex: none; margin-left: 0"),
                     themedRule(e("fold") + "[open] " + e("chevron"), "transform: translateY(2px) rotate(-135deg)"),
                     themedRule(e("fold"), "max-height: none; overflow: visible"),
                     themedRule(e("fold") + "[open] " + e("list"), "max-height: min(60vh, 520px); overflow: auto; overscroll-behavior: contain; padding: 4px 12px 14px 16px; border-left: 0"),
@@ -217,6 +231,7 @@ public struct ContentsRail: SelectableComponent, ThemedComponent, Sendable {
       document.querySelectorAll('[data-contents]').forEach((rail) => {
         const fold = rail.querySelector('details');
         const now = rail.querySelector('[data-contents-now]');
+        const where = rail.querySelector('[data-contents-where]');
         const links = [...rail.querySelectorAll('[data-contents-target]')];
         const targets = links.map((link) => document.getElementById(link.dataset.contentsTarget));
         if (!links.length || targets.some((t) => !t)) return;
@@ -234,8 +249,9 @@ public struct ContentsRail: SelectableComponent, ThemedComponent, Sendable {
         const place = () => {
           if (!header) return;
           const height = Math.ceil(header.getBoundingClientRect().height);
-          rail.style.setProperty('--wc-contents-top', (height + (wide.matches ? 16 : 0)) + 'px');
-          const bar = wide.matches ? 0 : rail.querySelector('summary').offsetHeight;
+          const gap = wide.matches ? 16 : 8;
+          rail.style.setProperty('--wc-contents-top', (height + gap) + 'px');
+          const bar = wide.matches ? 0 : rail.querySelector('summary').offsetHeight + gap;
           document.documentElement.style.scrollPaddingTop = (height + bar + 16) + 'px';
         };
         if (header) {
@@ -259,8 +275,8 @@ public struct ContentsRail: SelectableComponent, ThemedComponent, Sendable {
           const link = links[index];
           const number = link.querySelector('[class$="__number"]');
           const title = link.querySelector('[class$="__entry"]').textContent;
-          const where = position.replace('{n}', index + 1).replace('{total}', links.length);
-          now.textContent = (number ? number.textContent + ' · ' : '') + title + ' (' + where + ')';
+          now.textContent = (number ? number.textContent + ' · ' : '') + title;
+          if (where) where.textContent = position.replace('{n}', index + 1).replace('{total}', links.length);
           // keep the marked entry in view inside the rail, never scroll the page
           const list = wide.matches ? fold : null;
           if (list && list.scrollHeight > list.clientHeight) {
