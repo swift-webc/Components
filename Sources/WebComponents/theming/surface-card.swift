@@ -49,22 +49,28 @@ public struct SurfaceCard: SelectableComponent, ThemedComponent, Sendable {
 
     public let variant: Variant
     public let element: Element
+    /// More attributes (a page script's `data-*` hook, `hidden`, `id`);
+    /// `class` stays the component's.
+    public let attributes: HTMLAttribute
     public let content: @Sendable () -> HTMLFragment
 
     public init(
         variant: Variant = .raised,
         element: Element = .div,
+        attributes: HTMLAttribute = [:],
         content: @escaping @Sendable () -> HTMLFragment
     ) {
         self.variant = variant
         self.element = element
+        self.attributes = attributes
         self.content = content
     }
 
     public var nodes: ReusableComponentNodes {
         let s = Self.selectors
         // one class attribute: `merge` would add a second
-        let attrs = HTMLAttribute.class(variant == .raised ? [s.root] : [s.root, s.modifier(variant.rawValue)])
+        var attrs = HTMLAttribute.class(variant == .raised ? [s.root] : [s.root, s.modifier(variant.rawValue)])
+        attrs.merge(attributes)
 
         return .body(
             [
@@ -93,6 +99,7 @@ public struct SurfaceCard: SelectableComponent, ThemedComponent, Sendable {
                     themed("color", token(.ink)),
                     themed("box-shadow", token(.lift))
                 ),
+                CSS.rule(root + "[hidden]", themed("display", "none")),
                 CSS.rule(
                     "." + s.modifier(Variant.soft.rawValue).rawValue,
                     themed(variable(.surface), CSSTheme.value(.color(.surface_soft)).description),

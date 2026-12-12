@@ -67,6 +67,11 @@ public extension FormFields {
                     ("font-size", token(.size(.s))),
                     ("margin", "0 0 \(token(.space(.m)))"),
                 ]),
+                rule(".\(block)__error", [
+                    ("color", token(.color(.danger))),
+                    ("font-size", token(.size(.s))),
+                    ("margin", "0"),
+                ]),
                 rule(".\(block)__input", [
                     ("font", "inherit"),
                     ("color", token(.color(.text))),

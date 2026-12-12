@@ -23,6 +23,16 @@ public struct FormFields:
         case number(minimum: Int? = nil)
         /// `today`: filled with the visitor's date; `locked`: read-only.
         case date(today: Bool = false, locked: Bool = false)
+        /// A login name: `autocomplete="username"`, no capitals or
+        /// spellcheck forced on it.
+        case username
+        /// `new`: choosing a password (`new-password`, at least `minimum`
+        /// characters); otherwise signing in with one (`current-password`).
+        case password(new: Bool = false, minimum: Int? = nil)
+        /// A code from an authenticator app (or a recovery code): the
+        /// numeric keyboard and the `one-time-code` autofill, so password
+        /// managers offer the code.
+        case oneTimeCode
     }
 
     public struct Option:
@@ -141,6 +151,27 @@ public struct FormFields:
         }
     }
 
+    /// One item on its own, outside a `FormFlow` (a sign-in form, an
+    /// account page): the same markup and classes, ids `<form>-<name>`.
+    /// Bring `stylesheet()` with it.
+    public static func field(
+        _ item: Item,
+        form: String
+    ) -> HTMLFragment {
+        render(item, form: form)
+    }
+
+    /// A message about the whole form (a refused sign-in, a failed save),
+    /// shown by the page's script: `role="alert"`, hidden until set.
+    public static func error(
+        _ attributes: HTMLAttribute = [:]
+    ) -> any HTMLNode {
+        var merged: HTMLAttribute = ["class": "\(block)__error", "role": "alert"]
+        merged.merge(attributes)
+        merged.merge(.bool("hidden", true))
+        return HTML.p(merged) { HTML.text("") }
+    }
+
     static func render(
         _ items: [Item],
         form: String
@@ -195,9 +226,16 @@ public struct FormFields:
             case .date(let today, let locked):
                 attributes.merge(["type": "date"])
                 if today { attributes.merge(["data-wc-today": locked ? "locked" : ""]) }
+            case .username:
+                attributes.merge(["type": "text", "autocomplete": autocomplete ?? "username", "autocapitalize": "none", "spellcheck": "false"])
+            case .password(let new, let minimum):
+                attributes.merge(["type": "password", "autocomplete": autocomplete ?? (new ? "new-password" : "current-password")])
+                if let minimum { attributes.merge(["minlength": "\(minimum)"]) }
+            case .oneTimeCode:
+                attributes.merge(["type": "text", "inputmode": "numeric", "autocomplete": autocomplete ?? "one-time-code", "autocapitalize": "none", "spellcheck": "false"])
             }
             switch kind {
-            case .email, .phone:
+            case .email, .phone, .username, .password, .oneTimeCode:
                 break
             default:
                 if let autocomplete { attributes.merge(["autocomplete": autocomplete]) }
