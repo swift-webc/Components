@@ -304,13 +304,52 @@ public struct CardNavigation:
         public var text: String?
         /// The bottom row's left side (copyright, legal).
         public var legal: String?
+        /// Beside it: the legal pages, and actions such as reopening the
+        /// cookie settings.
+        public var links: [Link]
+
+        /// A link in the bottom row: a page, or an action the page's own
+        /// script handles (a button with `data-footer-action="<name>"`).
+        public struct Link:
+            Sendable,
+            Hashable
+        {
+            public enum Target:
+                Sendable,
+                Hashable
+            {
+                case href(String)
+                case action(String)
+            }
+
+            public var label: String
+            public var target: Target
+
+            public init(
+                _ label: String,
+                href: String
+            ) {
+                self.label = label
+                self.target = .href(href)
+            }
+
+            public init(
+                _ label: String,
+                action: String
+            ) {
+                self.label = label
+                self.target = .action(action)
+            }
+        }
 
         public init(
             text: String? = nil,
-            legal: String? = nil
+            legal: String? = nil,
+            links: [Link] = []
         ) {
             self.text = text
             self.legal = legal
+            self.links = links
         }
     }
 
@@ -762,8 +801,26 @@ extension CardNavigation {
                     }
                 }
                 HTML.div(["class": e("footer-bottom")]) {
-                    if let legal = footerCopy.legal {
-                        HTML.p(["class": e("footer-legal")]) { HTML.text(legal) }
+                    if footerCopy.legal != nil || !footerCopy.links.isEmpty {
+                        HTML.div(["class": e("footer-start")]) {
+                            if let legal = footerCopy.legal {
+                                HTML.p(["class": e("footer-legal")]) { HTML.text(legal) }
+                            }
+                            if !footerCopy.links.isEmpty {
+                                HTML.ul(["class": e("footer-links")]) {
+                                    for link in footerCopy.links {
+                                        HTML.li {
+                                            switch link.target {
+                                            case .href(let href):
+                                                HTML.a(["class": e("footer-link"), "href": href]) { HTML.text(link.label) }
+                                            case .action(let name):
+                                                HTML.button(["type": "button", "class": e("footer-link"), "data-footer-action": name]) { HTML.text(link.label) }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     }
                     if let toggle = appearance.toggle() {
                         toggle.node()

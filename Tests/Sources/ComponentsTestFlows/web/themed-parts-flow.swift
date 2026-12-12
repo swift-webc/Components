@@ -150,6 +150,12 @@ enum ThemedPartsFlowSuite:
             try Expect.true(render(nav.sectionLinks(tree.context(for: offer))).contains("<nav"), "section.on-the-section-page")
             try Expect.false(render(nav.breadcrumbs(tree.context(for: offer))).contains("<nav"), "crumbs.not-on-top-level")
             try Expect.true(render(nav.footer(onChild)).contains("data-groups=\"2\""), "footer.sections")
+            var linked = nav
+            linked.footerCopy = .init(legal: "© Voorbeeld", links: [.init("Voorwaarden", href: "/voorwaarden/"), .init("Cookie-instellingen", action: "cookie-settings")])
+            let footer = render(linked.footer(onChild))
+            try Expect.true(footer.contains("<a class=\"wc-card-nav__footer-link\" href=\"/voorwaarden/\">"), "footer.link-as-page")
+            try Expect.true(footer.contains("data-footer-action=\"cookie-settings\"") && footer.contains("type=\"button\""), "footer.link-as-action")
+            try Expect.false(render(nav.footer(onChild)).contains("wc-card-nav__footer-links"), "footer.no-links-no-list")
 
             let css = nav.css().render()
             let stripped = css.replacingOccurrences(of: "var\\(--wc-[a-z0-9-]+, #[0-9a-fA-F]{6}\\)", with: "", options: .regularExpression)

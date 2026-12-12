@@ -170,6 +170,10 @@ extension CardNavigation {
                 r(e("footer-text"), "margin: 0; max-width: 30ch; color: \(soft); font-size: .92rem"),
                 r(e("footer-bottom"), "display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px; margin-top: 28px; padding-top: 18px; border-top: 1px solid \(line)"),
                 r(e("footer-legal"), "margin: 0; color: \(mute); font-size: .85rem"),
+                r(e("footer-start"), "display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px"),
+                r(e("footer-links"), "display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0; padding: 0; list-style: none"),
+                r(e("footer-link"), "padding: 0; border: 0; background: none; color: \(mute); font: inherit; font-size: .85rem; text-decoration: none; cursor: pointer"),
+                r(e("footer-link") + ":hover", "color: \(ink); text-decoration: underline; text-underline-offset: 3px"),
 
                 // breadcrumbs as small labels, the section row as a labeled switch
                 r(e("way"), "max-width: calc(\(wide) + 2 * \(gut)); margin: 0 auto; padding: 18px \(gut) 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px"),
