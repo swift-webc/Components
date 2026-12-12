@@ -147,6 +147,81 @@ public struct CardNavigation:
         }
     }
 
+    /// The visitor's account in the bar: "Inloggen" while signed out, their
+    /// initials (opening a short menu: their name, `links`, sign out)
+    /// while signed in. A built page can't know which, so both are in the
+    /// markup: `state` is the first paint, and the site's session check
+    /// switches it with `window.cardNavAccount({ initials, name })` (or
+    /// `null` for signed out). Sign out sends `card-nav:sign-out` on
+    /// `document` for the site to handle. The small-screen menu shows the
+    /// same at its top.
+    public struct Account:
+        Sendable,
+        Hashable
+    {
+        public struct Link:
+            Sendable,
+            Hashable
+        {
+            public var label: String
+            public var href: String
+
+            public init(
+                _ label: String,
+                href: String
+            ) {
+                self.label = label
+                self.href = href
+            }
+        }
+
+        public enum State: String, Sendable, Hashable {
+            case signedOut = "signed-out"
+            case signedIn = "signed-in"
+        }
+
+        /// Who shows as signed in before the script runs (a preview).
+        public struct Person:
+            Sendable,
+            Hashable
+        {
+            public var initials: String
+            public var name: String
+
+            public init(
+                initials: String,
+                name: String
+            ) {
+                self.initials = initials
+                self.name = name
+            }
+        }
+
+        public var signIn: Link
+        /// The account's own pages, the first being its overview.
+        public var links: [Link]
+        public var title: String
+        public var signOut: String
+        public var state: State
+        public var person: Person?
+
+        public init(
+            signIn: Link,
+            links: [Link],
+            title: String = "Mijn account",
+            signOut: String = "Uitloggen",
+            state: State = .signedOut,
+            person: Person? = nil
+        ) {
+            self.signIn = signIn
+            self.links = links
+            self.title = title
+            self.signOut = signOut
+            self.state = state
+            self.person = person
+        }
+    }
+
     public struct Phone:
         Sendable,
         Hashable
@@ -266,6 +341,7 @@ public struct CardNavigation:
     /// The call to action: in the bar, the panel and the menu.
     public var action: Action?
     public var contact: Contact?
+    public var account: Account?
     public var footerCopy: FooterCopy
     public var appearance: ThemeAppearance
     public var copy: Copy
@@ -284,8 +360,10 @@ public struct CardNavigation:
         copy: Copy = .dutch,
         breakpoints: Breakpoints = .init(),
         panelID: String = "card-nav-panel",
-        menuID: String = "card-nav-menu"
+        menuID: String = "card-nav-menu",
+        account: Account? = nil
     ) {
+        self.account = account
         self.brand = brand
         self.phone = phone
         self.mail = mail
@@ -374,6 +452,9 @@ extension CardNavigation {
                 }
             }
             HTML.div(["class": e("actions")]) {
+                if let account {
+                    accountControl(account)
+                }
                 if let phone {
                     HTML.a("tel:" + phone.dial, ["class": e("tel"), "aria-label": "\(copy.call) \(phone.shown)"]) {
                         HTML.raw(Self.phoneIcon)
@@ -478,6 +559,60 @@ extension CardNavigation {
         }
     }
 
+    /// The bar's account control: the sign-in link and the signed-in
+    /// initials with their menu; the state attribute shows one.
+    func accountControl(
+        _ account: Account
+    ) -> any HTMLNode {
+        let e = Self.element
+        let menuID = self.menuID + "-account"
+        return HTML.div(["class": e("account"), "data-card-nav-account": account.state.rawValue]) {
+            HTML.a(account.signIn.href, ["class": e("sign-in")]) {
+                HTML.raw(Self.personIcon)
+                HTML.span { HTML.text(account.signIn.label) }
+            }
+            HTML.div(["class": e("me")]) {
+                HTML.button(["type": "button", "class": e("me-button"), "data-card-nav": "account", "aria-expanded": "false", "aria-controls": menuID, "aria-label": account.title]) {
+                    HTML.span(["class": e("initials"), "data-card-nav-initials": ""]) { HTML.text(account.person?.initials ?? "") }
+                }
+                HTML.div(["id": menuID, "class": e("me-menu")]) {
+                    HTML.p(["class": e("me-name"), "data-card-nav-name": ""]) { HTML.text(account.person?.name ?? "") }
+                    HTML.ul(["role": "list"]) {
+                        for link in account.links {
+                            HTML.li { HTML.a(link.href, [:]) { HTML.text(link.label) } }
+                        }
+                    }
+                    HTML.button(["type": "button", "class": e("sign-out"), "data-card-nav": "sign-out"]) { HTML.text(account.signOut) }
+                }
+            }
+        }
+    }
+
+    /// The account at the top of the small-screen menu.
+    func accountBlock(
+        _ account: Account
+    ) -> any HTMLNode {
+        let e = Self.element
+        return HTML.div(["class": e("menu-account"), "data-card-nav-account": account.state.rawValue]) {
+            HTML.a(account.signIn.href, ["class": "\(e("button")) \(e("menu-sign-in"))"]) {
+                HTML.raw(Self.personIcon)
+                HTML.span { HTML.text(account.signIn.label) }
+            }
+            HTML.div(["class": e("menu-me")]) {
+                HTML.div(["class": e("menu-me-head")]) {
+                    HTML.span(["class": e("initials"), "data-card-nav-initials": ""]) { HTML.text(account.person?.initials ?? "") }
+                    HTML.p(["class": e("me-name"), "data-card-nav-name": ""]) { HTML.text(account.person?.name ?? "") }
+                }
+                HTML.ul(["role": "list"]) {
+                    for link in account.links {
+                        HTML.li { HTML.a(link.href, [:]) { HTML.text(link.label) } }
+                    }
+                }
+                HTML.button(["type": "button", "class": e("sign-out"), "data-card-nav": "sign-out"]) { HTML.text(account.signOut) }
+            }
+        }
+    }
+
     public func menuButton() -> any HTMLNode {
         HTML.button(["type": "button", "class": Self.element("menu-button"), "popovertarget": menuID, "aria-controls": menuID]) {
             HTML.text(copy.menu)
@@ -510,7 +645,8 @@ extension CardNavigation {
     ) -> [any HTMLNode] {
         let e = Self.element
         let items = (context.tree.home.map { [$0] } ?? []) + context.tree.items
-        var nodes: [any HTMLNode] = [
+        var nodes: [any HTMLNode] = account.map { [accountBlock($0)] } ?? []
+        nodes += [
             HTML.nav(["aria-label": copy.menu]) {
                 HTML.ul(["class": e("menu-list"), "role": "list"]) {
                     for item in items {
@@ -662,6 +798,7 @@ extension CardNavigation {
 extension CardNavigation {
     static let chevron = #"<svg class="wc-card-nav__chev" width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>"#
     static let arrowOut = #"<svg class="wc-card-nav__out" width="11" height="11" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>"#
+    static let personIcon = #"<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.75" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4.75 19.5c1.2-3.3 4-5 7.25-5s6.05 1.7 7.25 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>"#
     static let burger = #"<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16M4 16h16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>"#
     static let cross = #"<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>"#
     static let phoneIcon = #"<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.62 10.79a15.05 15.05 0 0 0 6.59 6.59l2.2-2.2a1 1 0 0 1 1.01-.24c1.12.37 2.33.57 3.58.57a1 1 0 0 1 1 1V21a1 1 0 0 1-1 1C10.3 22 2 13.7 2 3a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.46.57 3.58a1 1 0 0 1-.24 1.01l-2.21 2.2z" fill="currentColor"/></svg>"#

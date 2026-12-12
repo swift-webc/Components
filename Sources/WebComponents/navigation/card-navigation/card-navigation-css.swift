@@ -76,6 +76,30 @@ extension CardNavigation {
                 r(e("tel") + " svg", "color: \(blue)"),
                 r(e("tel") + " span", "display: none"),
                 r(e("cta"), "display: none"),
+
+                // the account: sign-in link or the initials with their menu, by state
+                r(e("account"), "position: relative; display: flex; align-items: center"),
+                r("[data-card-nav-account=\"signed-out\"] \(e("me")), [data-card-nav-account=\"signed-out\"] \(e("menu-me")), [data-card-nav-account=\"signed-in\"] \(e("sign-in")), [data-card-nav-account=\"signed-in\"] \(e("menu-sign-in"))", "display: none"),
+                r(e("sign-in"), "display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 44px; min-height: 44px; padding: 0 12px; border-radius: \(pill); color: \(ink); font-size: .92rem; font-weight: 500; text-decoration: none; white-space: nowrap; transition: background \(fast) \(ease)"),
+                r(e("sign-in") + ":hover", "background: \(ground)"),
+                r(e("sign-in") + " svg", "color: \(blue)"),
+                r(e("sign-in") + " span", "display: none"),
+                r(e("me-button"), "display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: pointer"),
+                r(e("initials"), "display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: \(blue); color: \(onBlue); font: \(strong) .85rem/1 \(font); letter-spacing: .02em"),
+                r(e("me-button") + ":hover " + e("initials") + ", " + e("me-button") + "[aria-expanded=true] " + e("initials"), "box-shadow: 0 0 0 3px color-mix(in oklab, \(blue) 25%, transparent)"),
+                r(e("me-menu"), "position: absolute; top: calc(100% + 10px); right: 0; z-index: 30; display: none; min-width: 15rem; padding: 8px; border-radius: \(rCard); background: \(card); box-shadow: \(t(.shadow(.medium))), \(t(.shadow(.high)))"),
+                r(e("me-menu") + ".is-open", "display: grid; gap: 2px"),
+                r(e("me-name"), "margin: 0; padding: 8px 12px 10px; font-weight: \(strong); color: \(ink); border-bottom: 1px solid \(line); overflow: hidden; text-overflow: ellipsis; white-space: nowrap"),
+                r("\(e("me-menu")) ul, \(e("menu-me")) ul", "margin: 0; padding: 4px 0; list-style: none"),
+                r("\(e("me-menu")) a, \(e("sign-out"))", "display: block; width: 100%; padding: 9px 12px; border: 0; border-radius: \(rInner); background: transparent; color: \(soft); font: 500 .95rem \(font); text-align: left; text-decoration: none; cursor: pointer"),
+                r("\(e("me-menu")) a:hover, \(e("sign-out")):hover", "color: \(ink); background: \(ground)"),
+                r(e("me-menu") + " " + e("sign-out"), "border-top: 1px solid \(line); border-radius: 0 0 \(rInner) \(rInner); margin-top: 2px"),
+                r(e("menu-account"), "margin: 0 0 18px"),
+                r(e("menu-sign-in"), "gap: 8px; width: 100%"),
+                r(e("menu-me"), "display: grid; gap: 4px; padding: 12px; border-radius: \(rCard); background: \(ground)"),
+                r(e("menu-me-head"), "display: flex; align-items: center; gap: 12px; padding: 4px 4px 8px"),
+                r(e("menu-me-head") + " " + e("me-name"), "padding: 0; border: 0"),
+                r("\(e("menu-me")) a", "display: block; padding: 10px 8px; color: \(ink); font-size: 1.05rem; font-weight: 500; text-decoration: none"),
                 r(e("menu-button"), "display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border: 0; border-radius: \(pill); background: \(t(.color(.action))); color: \(t(.color(.action_contrast))); font: \(strong) .9rem \(font); cursor: pointer"),
 
                 // "Meer": a card under the bar, sections side by side
@@ -167,7 +191,7 @@ extension CardNavigation {
                 // the call to action from `action`, the tagline with it
                 CSS.media("(min-width: \(b.action)px)", r(e("cta"), "display: inline-flex"), r(e("word") + " small", "display: block")),
                 // `.secondary` items and the number as text from `wide`
-                CSS.media("(min-width: \(b.wide)px)", r(e("wide"), "display: list-item"), r(e("tel") + " span", "display: inline")),
+                CSS.media("(min-width: \(b.wide)px)", r(e("wide"), "display: list-item"), r(e("tel") + " span", "display: inline"), r(e("sign-in") + " span", "display: inline")),
                 CSS.media(
                     "(max-width: \(b.action - 1)px)",
                     r(e("panel-grid") + ", " + (1...8).map { "\(e("panel-grid"))[data-groups=\"\($0)\"]" }.joined(separator: ", "), "grid-template-columns: repeat(2, minmax(0, 1fr))"),

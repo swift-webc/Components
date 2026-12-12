@@ -77,7 +77,9 @@ extension CardNavigation {
         // the number with its icon, the call to action
         let tel = phone.map { 24 + 16 + 8 + text($0.shown, rem: 0.92, per: 0.55) } ?? 0
         let cta = action.map { 44 + text($0.label, rem: 0.95) } ?? 0
-        let actions = tel + cta + (tel > 0 && cta > 0 ? 6 : 0)
+        // the account: "Inloggen" with its icon (wider than the initials)
+        let signIn = account.map { 24 + 18 + 8 + text($0.signIn.label, rem: 0.92) } ?? 0
+        let actions = signIn + tel + cta + (signIn > 0 ? 6 : 0) + (tel > 0 && cta > 0 ? 6 : 0)
         // the bar's two gaps between brand, links and actions
         return brand + links + more + actions + 24
     }

@@ -32,6 +32,38 @@ extension CardNavigation {
     }, true);
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(true); });
   });
+  // the account: the initials open their menu (outside click and Escape
+  // close it); the site's session check calls cardNavAccount
+  document.querySelectorAll('[data-card-nav="account"]').forEach((button) => {
+    const menu = document.getElementById(button.getAttribute('aria-controls'));
+    if (!menu) return;
+    const isOpen = () => button.getAttribute('aria-expanded') === 'true';
+    const close = (focus) => {
+      if (!isOpen()) return;
+      button.setAttribute('aria-expanded', 'false');
+      menu.classList.remove('is-open');
+      if (focus) button.focus();
+    };
+    button.addEventListener('click', () => {
+      if (isOpen()) { close(false); return; }
+      button.setAttribute('aria-expanded', 'true');
+      menu.classList.add('is-open');
+    });
+    document.addEventListener('click', (e) => {
+      if (isOpen() && !menu.contains(e.target) && !button.contains(e.target)) close(false);
+    }, true);
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(true); });
+  });
+  window.cardNavAccount = (person) => {
+    document.querySelectorAll('[data-card-nav-account]').forEach((node) => {
+      node.setAttribute('data-card-nav-account', person ? 'signed-in' : 'signed-out');
+    });
+    document.querySelectorAll('[data-card-nav-initials]').forEach((node) => { node.textContent = person ? person.initials : ''; });
+    document.querySelectorAll('[data-card-nav-name]').forEach((node) => { node.textContent = person ? person.name : ''; });
+  };
+  document.querySelectorAll('[data-card-nav="sign-out"]').forEach((button) => {
+    button.addEventListener('click', () => document.dispatchEvent(new CustomEvent('card-nav:sign-out')));
+  });
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   document.querySelectorAll('[data-card-nav="menu"]').forEach((sheet) => {
     let timer = 0;
