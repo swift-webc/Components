@@ -225,36 +225,51 @@ public struct RegionMap: SelectableComponent, ThemedComponent, Sendable {
         let projection = Projection(outline, width: width)
         let titleID = id + "-title"
         let summaryID = id + "-summary"
-        let glowID = id + "-glow"
+        let landID = id + "-land"
+        let land = areas.filter { !$0.highlighted }
+        let highlighted = areas.filter(\.highlighted)
 
+        func areaPath(
+            _ area: Area,
+            _ className: String
+        ) -> any HTMLNode {
+            HTMLElement(.path, attrs: ["class": className, "d": projection.path(area.shape)], children: [
+                HTMLElement(.title, attrs: [:], children: [HTML.text(area.name)]),
+            ])
+        }
+
+        // Painted bottom to top, so every edge is drawn the same way:
+        // the land; the focus tint on the land only; the province's
+        // outline; the highlighted areas as one shape (a wide edge under
+        // their fills, so only its outer half shows, around the whole
+        // shape); their fills with light borders between them; the
+        // focus circle's dashed line; the places.
         var children: [any HTMLNode] = [
             HTMLElement(.title, attrs: ["id": titleID], children: [HTML.text(title)]),
             HTMLElement(.desc, attrs: ["id": summaryID], children: [HTML.text(summary)]),
             HTMLElement(.defs, attrs: [:], children: [
-                HTMLElement(.radialGradient, attrs: ["id": glowID], children: [
-                    HTMLElement(.stop, attrs: ["offset": "0", "class": e("glow-inner")], children: []),
-                    HTMLElement(.stop, attrs: ["offset": "1", "class": e("glow-outer")], children: []),
+                HTMLElement(.clipPath, attrs: ["id": landID], children: [
+                    HTMLElement(.path, attrs: ["d": projection.path(outline)], children: []),
                 ]),
             ]),
-            HTMLElement(.g, attrs: ["class": e("areas")], children: areas.map { area in
-                HTMLElement(.path, attrs: [
-                    "class": area.highlighted ? "\(e("area")) \(e("area"))--highlighted" : e("area"),
-                    "d": projection.path(area.shape),
-                ], children: [
-                    HTMLElement(.title, attrs: [:], children: [HTML.text(area.name)]),
-                ])
-            }),
-            HTMLElement(.path, attrs: ["class": e("outline"), "d": projection.path(outline)], children: []),
+            HTMLElement(.g, attrs: ["class": e("areas")], children: land.map { areaPath($0, e("area")) }),
         ]
-        if let focus {
+        let circle = focus.map { focus -> (x: String, y: String, r: String) in
             let center = projection.point(lon: focus.lon, lat: focus.lat)
-            children.append(HTMLElement(.circle, attrs: [
-                "class": e("focus"),
-                "cx": Self.format(center.x),
-                "cy": Self.format(center.y),
-                "r": Self.format(projection.length(km: focus.radiusKm)),
-                "fill": "url(#\(glowID))",
-            ], children: []))
+            return (Self.format(center.x), Self.format(center.y), Self.format(projection.length(km: focus.radiusKm)))
+        }
+        if let circle {
+            children.append(HTMLElement(.circle, attrs: ["class": e("reach"), "cx": circle.x, "cy": circle.y, "r": circle.r, "clip-path": "url(#\(landID))"], children: []))
+        }
+        children.append(HTMLElement(.path, attrs: ["class": e("outline"), "d": projection.path(outline)], children: []))
+        if !highlighted.isEmpty {
+            children.append(HTMLElement(.g, attrs: ["class": e("core-edge"), "aria-hidden": "true"], children: highlighted.map { area in
+                HTMLElement(.path, attrs: ["d": projection.path(area.shape)], children: [])
+            }))
+            children.append(HTMLElement(.g, attrs: ["class": e("core")], children: highlighted.map { areaPath($0, "\(e("area")) \(e("area"))--highlighted") }))
+        }
+        if let circle {
+            children.append(HTMLElement(.circle, attrs: ["class": e("focus"), "cx": circle.x, "cy": circle.y, "r": circle.r], children: []))
         }
         children.append(HTMLElement(.g, attrs: ["class": e("places")], children: places.map { place in
             let p = projection.point(lon: place.lon, lat: place.lat)
@@ -300,12 +315,15 @@ public struct RegionMap: SelectableComponent, ThemedComponent, Sendable {
             rules: [
                 themedRule("." + block, "display: block; width: 100%; height: auto; overflow: visible"),
                 themedRule(e("area"), "fill: \(token(.land)); stroke: \(token(.land_edge)); stroke-width: .8; stroke-linejoin: round; transition: fill \(fast) ease"),
-                themedRule(e("area") + "--highlighted", "fill: \(token(.area)); stroke: \(token(.area_edge)); stroke-width: 1"),
+                // between highlighted areas: thin borders in the land's edge colour; around them all: the core edge
+                themedRule(e("area") + "--highlighted", "fill: \(token(.area)); stroke: color-mix(in oklab, \(token(.area_edge)) 30%, \(token(.area))); stroke-width: .7"),
                 themedRule(e("area") + ":hover", "fill: color-mix(in oklab, \(token(.area)) 70%, \(token(.land)))"),
+                themedRule(e("area") + "--highlighted:hover", "fill: color-mix(in oklab, \(token(.area)) 80%, \(token(.area_edge)))"),
+                themedRule(e("core-edge") + " path", "fill: \(token(.area_edge)); stroke: \(token(.area_edge)); stroke-width: 3; stroke-linejoin: round"),
                 themedRule(e("outline"), "fill: none; stroke: \(token(.outline)); stroke-width: 1.2; stroke-linejoin: round"),
-                themedRule(e("glow-inner"), "stop-color: \(token(.focus)); stop-opacity: .28"),
-                themedRule(e("glow-outer"), "stop-color: \(token(.focus)); stop-opacity: 0"),
-                themedRule(e("focus"), "stroke: \(token(.focus)); stroke-width: 1; stroke-dasharray: 3 4; stroke-opacity: .6"),
+                // the focus's reach: an even tint on the land around the core, under it
+                themedRule(e("reach"), "fill: \(token(.focus)); fill-opacity: .08; stroke: none"),
+                themedRule(e("focus"), "fill: none; stroke: \(token(.focus)); stroke-width: 1; stroke-dasharray: 3 4; stroke-opacity: .55"),
                 themedRule(e("dot"), "fill: \(token(.dot)); stroke: \(token(.halo)); stroke-width: 1; transition: r \(fast) ease, fill \(fast) ease"),
                 themedRule(e("dot") + "--core", "fill: \(token(.dot_core))"),
                 themedRule(e("hit"), "fill: transparent; pointer-events: all"),
