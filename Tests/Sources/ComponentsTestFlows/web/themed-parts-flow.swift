@@ -220,7 +220,8 @@ enum ThemedPartsFlowSuite:
                 focus: .init(lon: 4.75, lat: 52.63, radiusKm: 15)
             ).node())
             try Expect.true(map.contains("data-place=\"Alkmaar\"") && map.contains("wc-region-map__area--highlighted"), "map.places-and-areas")
-            try Expect.true(map.contains("url(#wc-region-map-glow)"), "map.focus")
+            // the focus: an even tint on the land (reach) and a dashed ring
+            try Expect.true(map.contains("wc-region-map__reach") && map.contains("wc-region-map__focus"), "map.focus")
             try Expect.equal(map.components(separatedBy: "wc-region-map__label").count - 1, 2, "map.core-labelled-near-not")
 
             let places = html(PlaceList(groups: [.init(title: "Kern", places: [.init("Alkmaar", core: true), .init("Heiloo", href: "/heiloo")])]).node())
