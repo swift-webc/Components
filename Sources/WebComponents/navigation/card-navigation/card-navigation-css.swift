@@ -83,7 +83,8 @@ extension CardNavigation {
                 r(e("sign-in"), "display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 44px; min-height: 44px; padding: 0 12px; border-radius: \(pill); color: \(ink); font-size: .92rem; font-weight: 500; text-decoration: none; white-space: nowrap; transition: background \(fast) \(ease)"),
                 r(e("sign-in") + ":hover", "background: \(ground)"),
                 r(e("sign-in") + " svg", "color: \(blue)"),
-                r(e("sign-in") + " span", "display: none"),
+                // the label stays the link's name for screen readers; the bar has no room for it beside the links
+                r(e("sign-in") + " span", "position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap"),
                 r(e("me-button"), "display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: pointer"),
                 r(e("initials"), "display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: \(blue); color: \(onBlue); font: \(strong) .85rem/1 \(font); letter-spacing: .02em"),
                 r(e("me-button") + ":hover " + e("initials") + ", " + e("me-button") + "[aria-expanded=true] " + e("initials"), "box-shadow: 0 0 0 3px color-mix(in oklab, \(blue) 25%, transparent)"),
@@ -191,7 +192,7 @@ extension CardNavigation {
                 // the call to action from `action`, the tagline with it
                 CSS.media("(min-width: \(b.action)px)", r(e("cta"), "display: inline-flex"), r(e("word") + " small", "display: block")),
                 // `.secondary` items and the number as text from `wide`
-                CSS.media("(min-width: \(b.wide)px)", r(e("wide"), "display: list-item"), r(e("tel") + " span", "display: inline"), r(e("sign-in") + " span", "display: inline")),
+                CSS.media("(min-width: \(b.wide)px)", r(e("wide"), "display: list-item"), r(e("tel") + " span", "display: inline")),
                 CSS.media(
                     "(max-width: \(b.action - 1)px)",
                     r(e("panel-grid") + ", " + (1...8).map { "\(e("panel-grid"))[data-groups=\"\($0)\"]" }.joined(separator: ", "), "grid-template-columns: repeat(2, minmax(0, 1fr))"),

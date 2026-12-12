@@ -147,7 +147,8 @@ public struct CardNavigation:
         }
     }
 
-    /// The visitor's account in the bar: "Inloggen" while signed out, their
+    /// The visitor's account in the bar: a person icon ("Inloggen" as its
+    /// name and tooltip) while signed out, their
     /// initials (opening a short menu: their name, `links`, sign out)
     /// while signed in. A built page can't know which, so both are in the
     /// markup: `state` is the first paint, and the site's session check
@@ -567,7 +568,7 @@ extension CardNavigation {
         let e = Self.element
         let menuID = self.menuID + "-account"
         return HTML.div(["class": e("account"), "data-card-nav-account": account.state.rawValue]) {
-            HTML.a(account.signIn.href, ["class": e("sign-in")]) {
+            HTML.a(account.signIn.href, ["class": e("sign-in"), "title": account.signIn.label]) {
                 HTML.raw(Self.personIcon)
                 HTML.span { HTML.text(account.signIn.label) }
             }
