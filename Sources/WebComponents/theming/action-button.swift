@@ -216,10 +216,10 @@ public struct ActionButton: SelectableComponent, ThemedComponent, Sendable {
                 CSS.rule(
                     danger + "[data-wc-armed]",
                     themed(variable(.fill), dangerColor),
-                    themed(variable(.ink), "#fff"),
+                    themed(variable(.ink), CSSTheme.value(.color(.danger_contrast)).description),
                     themed(variable(.edge), dangerColor),
                     themed(variable(.hover_fill), dangerColor),
-                    themed(variable(.hover_ink), "#fff")
+                    themed(variable(.hover_ink), CSSTheme.value(.color(.danger_contrast)).description)
                 ),
                 CSS.rule(
                     root + "[disabled], " + root + "[aria-busy=\"true\"]",
