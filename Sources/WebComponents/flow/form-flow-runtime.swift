@@ -650,6 +650,19 @@ public extension FormFlow {
                     const part = get(value, path.join("."));
                     return part === undefined ? null : part;
                 }
+                if (source.startsWith("$provider.")) {
+                    // a page script's value: `$provider.analytics.attribution`
+                    const path = source.slice(10).split(".");
+                    const name = path.pop();
+                    const owner = path.length ? get(window, path.join(".")) : window;
+                    try {
+                        const value = owner ? owner[name] : undefined;
+                        const result = typeof value === "function" ? await value.call(owner) : value;
+                        return result === undefined ? null : result;
+                    } catch (_) {
+                        return null;
+                    }
+                }
                 if (source.startsWith("$checked.")) return this.fields(source.slice(9)).some((field) => field.checked);
                 if (source.startsWith("$list.")) {
                     return this.fields(source.slice(6)).filter((field) => field.checked).map((field) => field.value);

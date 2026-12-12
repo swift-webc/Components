@@ -192,6 +192,8 @@ enum FormFlowFlowSuite: TestFlowRegistry {
             try Expect.true(html.contains("data-wc-grid"), "calendar.grid")
             try Expect.true(calendar.nodes.scripts.count == 1, "calendar.runtime-inline")
             try Expect.equal(FormFlow.Source.component("availability").value, .string("$component.availability"), "calendar.source")
+            try Expect.equal(FormFlow.Source.provider("analytics.attribution").value, .string("$provider.analytics.attribution"), "provider.source")
+            try Expect.true(FormFlow.runtimeSource.contains("source.startsWith(\"$provider.\")"), "provider.runtime")
 
             return []
         },

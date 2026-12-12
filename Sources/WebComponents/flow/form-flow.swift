@@ -77,6 +77,10 @@ public struct FormFlow:
         /// A component's value (`data-wc-name`), such as an
         /// `AvailabilityCalendar`'s chosen slots.
         case component(String)
+        /// A value a page script provides, by a path on `window`
+        /// (`analytics.attribution`): called when it is a function, null
+        /// when it is missing or throws.
+        case provider(String)
 
         public var value: JSONValue {
             switch self {
@@ -95,6 +99,7 @@ public struct FormFlow:
             case .now: return .string("$now")
             case .captcha: return .string("$captcha")
             case .component(let name): return .string("$component." + name)
+            case .provider(let path): return .string("$provider." + path)
             }
         }
 
