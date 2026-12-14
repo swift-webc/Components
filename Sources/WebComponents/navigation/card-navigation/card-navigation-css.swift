@@ -21,6 +21,7 @@ extension CardNavigation {
         let card = t(.color(.surface_raised))
         let ground = t(.color(.surface))
         let line = t(.color(.border_subtle))
+        let warning = t(.color(.warning))
         let rule = t(.color(.border))
         let pill = t(.radius(.pill))
         let rCard = t(.radius(.l))
@@ -88,6 +89,13 @@ extension CardNavigation {
                 r(e("me-button"), "display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: pointer"),
                 r(e("initials"), "display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: \(blue); color: \(onBlue); font: \(strong) .85rem/1 \(font); letter-spacing: .02em"),
                 r(e("me-button") + ":hover " + e("initials") + ", " + e("me-button") + "[aria-expanded=true] " + e("initials"), "box-shadow: 0 0 0 3px color-mix(in oklab, \(blue) 25%, transparent)"),
+                // a tier (team): a ring in the warning colour and its label under the initials
+                r(e("me--tier") + " " + e("me-button"), "height: auto; width: auto; min-width: 44px; padding: 2px 0; border-radius: \(rInner); gap: 3px"),
+                r(e("me--tier") + " " + e("initials"), "box-shadow: 0 0 0 2px \(card), 0 0 0 4px \(warning)"),
+                r(e("tier"), "display: inline-block; padding: 1px 7px; border-radius: \(pill); background: color-mix(in oklab, \(warning) 22%, transparent); color: color-mix(in oklab, \(warning) 55%, \(ink)); font: \(strong) .62rem/1.4 \(font); letter-spacing: .08em; text-transform: uppercase"),
+                r(e("me-tier"), "margin: 0; padding: 0 12px 10px; color: \(soft); font-size: .88rem; border-bottom: 1px solid \(line)"),
+                r(e("me-menu") + " " + e("me-name") + ":has(+ " + e("me-tier") + ")", "border-bottom: 0; padding-bottom: 4px"),
+                r(e("menu-me") + " " + e("me-tier"), "padding: 0 4px 8px"),
                 r(e("me-menu"), "position: absolute; top: calc(100% + 10px); right: 0; z-index: 30; display: none; min-width: 15rem; padding: 8px; border-radius: \(rCard); background: \(card); box-shadow: \(t(.shadow(.medium))), \(t(.shadow(.high)))"),
                 r(e("me-menu") + ".is-open", "display: grid; gap: 2px"),
                 r(e("me-name"), "margin: 0; padding: 8px 12px 10px; font-weight: \(strong); color: \(ink); border-bottom: 1px solid \(line); overflow: hidden; text-overflow: ellipsis; white-space: nowrap"),

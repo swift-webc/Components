@@ -198,6 +198,26 @@ public struct CardNavigation:
             }
         }
 
+        /// Which kind of account this host is for, shown with it: a label
+        /// under the initials ("Team") and a line under the name in the
+        /// menu ("Teamaccount"). A site whose accounts are all one kind
+        /// (staff on a team host) sets it; a client's account leaves it out.
+        public struct Tier:
+            Sendable,
+            Hashable
+        {
+            public var label: String
+            public var detail: String?
+
+            public init(
+                _ label: String,
+                detail: String? = nil
+            ) {
+                self.label = label
+                self.detail = detail
+            }
+        }
+
         public var signIn: Link
         /// The account's own pages, the first being its overview.
         public var links: [Link]
@@ -205,6 +225,7 @@ public struct CardNavigation:
         public var signOut: String
         public var state: State
         public var person: Person?
+        public var tier: Tier?
 
         public init(
             signIn: Link,
@@ -212,7 +233,8 @@ public struct CardNavigation:
             title: String = "Mijn account",
             signOut: String = "Uitloggen",
             state: State = .signedOut,
-            person: Person? = nil
+            person: Person? = nil,
+            tier: Tier? = nil
         ) {
             self.signIn = signIn
             self.links = links
@@ -220,6 +242,7 @@ public struct CardNavigation:
             self.signOut = signOut
             self.state = state
             self.person = person
+            self.tier = tier
         }
     }
 
@@ -386,6 +409,10 @@ public struct CardNavigation:
     public var appearance: ThemeAppearance
     public var copy: Copy
     public var breakpoints: Breakpoints
+    /// "Meer" and its panel: a site whose links all fit in the bar (a flat
+    /// tree, no contact card) leaves it out, and shows the scheme control
+    /// elsewhere.
+    public var showsMore: Bool
     public var panelID: String
     public var menuID: String
 
@@ -401,8 +428,10 @@ public struct CardNavigation:
         breakpoints: Breakpoints = .init(),
         panelID: String = "card-nav-panel",
         menuID: String = "card-nav-menu",
-        account: Account? = nil
+        account: Account? = nil,
+        showsMore: Bool = true
     ) {
+        self.showsMore = showsMore
         self.account = account
         self.brand = brand
         self.phone = phone
@@ -434,7 +463,9 @@ extension CardNavigation {
     ) -> any HTMLNode {
         HTML.el(.header, ["class": Self.block]) {
             card(context)
-            panel(context)
+            if showsMore {
+                panel(context)
+            }
         }
     }
 
@@ -450,7 +481,9 @@ extension CardNavigation {
             HTML.div(["class": Self.element("below")]) {
                 below
             }
-            panel(context)
+            if showsMore {
+                panel(context)
+            }
         }
     }
 
@@ -483,10 +516,12 @@ extension CardNavigation {
                             }
                         }
                     }
-                    HTML.li {
-                        HTML.button(["type": "button", "class": e("more"), "data-card-nav": "more", "aria-expanded": "false", "aria-controls": panelID]) {
-                            HTML.text(copy.more)
-                            HTML.raw(Self.chevron)
+                    if showsMore {
+                        HTML.li {
+                            HTML.button(["type": "button", "class": e("more"), "data-card-nav": "more", "aria-expanded": "false", "aria-controls": panelID]) {
+                                HTML.text(copy.more)
+                                HTML.raw(Self.chevron)
+                            }
                         }
                     }
                 }
@@ -611,12 +646,18 @@ extension CardNavigation {
                 HTML.raw(Self.personIcon)
                 HTML.span { HTML.text(account.signIn.label) }
             }
-            HTML.div(["class": e("me")]) {
-                HTML.button(["type": "button", "class": e("me-button"), "data-card-nav": "account", "aria-expanded": "false", "aria-controls": menuID, "aria-label": account.title]) {
+            HTML.div(["class": account.tier == nil ? e("me") : "\(e("me")) \(e("me--tier"))"]) {
+                HTML.button(["type": "button", "class": e("me-button"), "data-card-nav": "account", "aria-expanded": "false", "aria-controls": menuID, "aria-label": account.tier.map { "\(account.title), \($0.label)" } ?? account.title]) {
                     HTML.span(["class": e("initials"), "data-card-nav-initials": ""]) { HTML.text(account.person?.initials ?? "") }
+                    if let tier = account.tier {
+                        HTML.span(["class": e("tier"), "aria-hidden": "true"]) { HTML.text(tier.label) }
+                    }
                 }
                 HTML.div(["id": menuID, "class": e("me-menu")]) {
                     HTML.p(["class": e("me-name"), "data-card-nav-name": ""]) { HTML.text(account.person?.name ?? "") }
+                    if let tier = account.tier {
+                        tierLine(tier)
+                    }
                     HTML.ul(["role": "list"]) {
                         for link in account.links {
                             HTML.li { HTML.a(link.href, [:]) { HTML.text(link.label) } }
@@ -624,6 +665,19 @@ extension CardNavigation {
                     }
                     HTML.button(["type": "button", "class": e("sign-out"), "data-card-nav": "sign-out"]) { HTML.text(account.signOut) }
                 }
+            }
+        }
+    }
+
+    /// The tier under the name: its label as a chip, then the detail.
+    func tierLine(
+        _ tier: Account.Tier
+    ) -> any HTMLNode {
+        let e = Self.element
+        return HTML.p(["class": e("me-tier"), "data-card-nav-tier": ""]) {
+            HTML.span(["class": e("tier")]) { HTML.text(tier.label) }
+            if let detail = tier.detail {
+                HTML.text(" " + detail)
             }
         }
     }
@@ -642,6 +696,9 @@ extension CardNavigation {
                 HTML.div(["class": e("menu-me-head")]) {
                     HTML.span(["class": e("initials"), "data-card-nav-initials": ""]) { HTML.text(account.person?.initials ?? "") }
                     HTML.p(["class": e("me-name"), "data-card-nav-name": ""]) { HTML.text(account.person?.name ?? "") }
+                }
+                if let tier = account.tier {
+                    tierLine(tier)
                 }
                 HTML.ul(["role": "list"]) {
                     for link in account.links {
