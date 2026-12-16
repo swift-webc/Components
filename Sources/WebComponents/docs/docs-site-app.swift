@@ -1,4 +1,5 @@
 import Constructors
+import DSL
 import CSS
 import JS
 import HTML
@@ -131,6 +132,15 @@ public extension DocsSite {
             /// docs' own (`DocsThemeScript`), and the header shows it when
             /// the site passes it to `DocsSite.Header`.
             public var themeToggle: ThemeToggle?
+            /// The site's theme (`Theme.Language.….tokens()`): with it the
+            /// app brings the theme sheet under `appearance`, docs' own
+            /// variables on the theme's roles (`DocsSite.themeBridge`), the
+            /// chrome (`DocsSite.chromeStylesheet(header:)` on
+            /// `headerBlock`) and, unless given, the theme's toggle.
+            public var theme: Theme.Tokens?
+            public var appearance: ThemeAppearance
+            /// The header's BEM block (`DocsSite.Header.block`), for the chrome.
+            public var headerBlock: String?
 
             public init(
                 block: String,
@@ -141,7 +151,10 @@ public extension DocsSite {
                 footer: (@Sendable () -> ReusableComponentNodes)? = nil,
                 categoryMode: @escaping @Sendable (DocsProject, DocsCategory) -> DocsCategoryContentMode = { _, _ in .scrollDocument },
                 definitionRelatedLinks: @escaping DocsDefinitionRelatedLinkProvider = { _, _ in [] },
-                themeToggle: ThemeToggle? = nil
+                themeToggle: ThemeToggle? = nil,
+                theme: Theme.Tokens? = nil,
+                appearance: ThemeAppearance = .selectable(key: "theme"),
+                headerBlock: String? = nil
             ) {
                 self.block = block
                 self.header = header
@@ -151,7 +164,10 @@ public extension DocsSite {
                 self.footer = footer
                 self.categoryMode = categoryMode
                 self.definitionRelatedLinks = definitionRelatedLinks
-                self.themeToggle = themeToggle
+                self.theme = theme
+                self.appearance = appearance
+                self.headerBlock = headerBlock
+                self.themeToggle = themeToggle ?? (theme == nil ? nil : appearance.toggle(placement: .inline, showsLabel: true))
             }
         }
 
@@ -327,8 +343,18 @@ public extension DocsSite {
             chrome.themeToggle.map { [$0.headScript] } ?? DocsThemeScript.head
         }
 
+        /// The theme sheet, the bridge and the chrome first, so the
+        /// components' own sheets read the theme; the toggle's after.
         private var themeSheets: [CSSStyleSheet] {
-            chrome.themeToggle?.sheets ?? []
+            var sheets: [CSSStyleSheet] = []
+            if let theme = chrome.theme {
+                sheets.append(chrome.appearance.stylesheet(theme))
+                sheets.append(DocsSite.themeBridge)
+                if let block = chrome.headerBlock {
+                    sheets.append(DocsSite.chromeStylesheet(header: block))
+                }
+            }
+            return sheets + (chrome.themeToggle?.sheets ?? [])
         }
 
         private var themeScripts: [JSScript] {
