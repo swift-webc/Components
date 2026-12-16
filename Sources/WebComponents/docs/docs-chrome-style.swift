@@ -57,6 +57,42 @@ public extension DocsSite {
                 themedRule("\(header)__actions", "display: flex; align-items: center; gap: 8px; flex: none; margin-left: auto"),
                 themedRule("\(header)__menu", "display: none"),
 
+                // the theme toggle in the bar: icons only, compact
+                themedRule("\(header)__actions [data-theme-toggle] .wc-segmented", "padding: 2px; background: \(surface); box-shadow: none"),
+
+                // the search field, as the concept's pill; results drop below it
+                themedRule(".wc-docs-search", "position: relative; display: flex; align-items: center; flex: 0 1 240px; min-width: 150px; margin-left: auto"),
+                themedRule(".wc-docs-search__label", "position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap"),
+                themedRule(".wc-docs-search__input", "width: 100%; height: 36px; box-sizing: border-box; padding: 0 34px 0 14px; border: 1px solid \(line); border-radius: var(--wc-radius-pill); background: \(surface); color: \(ink); font: inherit; font-size: var(--wc-size-s); outline: none; -webkit-appearance: none; appearance: none"),
+                themedRule(".wc-docs-search__input::placeholder", "color: \(soft)"),
+                themedRule(".wc-docs-search__input:focus-visible", "border-color: \(mark); box-shadow: var(--wc-effect-focus-halo, 0 0 0 3px color-mix(in oklab, \(mark) 25%, transparent))"),
+                themedRule(".wc-docs-search__key", "position: absolute; right: 8px; display: grid; place-items: center; min-width: 20px; height: 20px; border-radius: var(--wc-radius-s); background: \(card); box-shadow: inset 0 0 0 1px \(line); color: \(soft); font-family: var(--wc-font-mono); font-size: .72rem; pointer-events: none"),
+                themedRule(".wc-docs-search__input:focus + .wc-docs-search__key", "display: none"),
+                themedRule(".wc-docs-search__results", "position: absolute; top: calc(100% + 8px); right: 0; width: min(420px, calc(100vw - 24px)); max-height: min(60vh, 420px); overflow: auto; scrollbar-width: none; margin: 0; padding: 6px; list-style: none; border-radius: var(--wc-radius-l); background: \(card); box-shadow: var(--wc-shadow-high); z-index: 1100"),
+                themedRule(".wc-docs-search__results[hidden]", "display: none"),
+                themedRule(".wc-docs-search__results a", "display: grid; gap: 2px; padding: 9px 12px; border-radius: var(--wc-radius-m); color: \(ink); text-decoration: none"),
+                themedRule(".wc-docs-search__results [aria-selected=\"true\"] a, .wc-docs-search__results a:hover", "background: \(tint)"),
+                themedRule(".wc-docs-search__title", "font-weight: var(--wc-weight-strong)"),
+                themedRule(".wc-docs-search__context", "color: \(soft); font-size: .82rem"),
+                themedRule(".wc-docs-search__empty", "padding: 10px 12px; color: \(soft)"),
+                themedRule("\(header)__search + \(header)__actions, .wc-docs-search + \(header)__actions", "margin-left: 0"),
+
+                // under the bar, as the concept: the trail as a small line, the chapters as chips; neither sticks
+                themedRule(".wc-docs-project-context-nav", "position: static; top: auto; border: 0; background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none"),
+                themedRule(".wc-docs-project-context-nav__inner", "max-width: var(--wc-layout-width); margin: 0 auto; padding: 14px var(--wc-layout-gutter) 0; box-sizing: content-box"),
+                themedRule(".wc-docs-project-context-nav__crumb", "color: \(soft); text-decoration: none"),
+                themedRule(".wc-docs-project-context-nav__crumb:hover", "color: \(ink)"),
+                themedRule(".wc-docs-project-context-nav__crumb--active", "color: \(ink); font-weight: var(--wc-weight-strong)"),
+                themedRule(".wc-docs-project-context-nav__toggle", "padding: 5px 12px; border-radius: var(--wc-radius-pill); box-shadow: inset 0 0 0 1px \(line); color: \(ink)"),
+                themedRule(".wc-docs-category-nav", "position: static; top: auto; min-height: 0; border: 0; background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none"),
+                themedRule(".wc-docs-category-nav__inner", "max-width: var(--wc-layout-width); margin: 0 auto; padding: 12px var(--wc-layout-gutter) 4px; box-sizing: content-box"),
+                themedRule(".wc-docs-category-nav__track", "display: flex; flex-wrap: wrap; gap: 8px"),
+                themedRule(".wc-docs-category-nav__link", "display: inline-flex; align-items: center; min-height: 0; padding: 7px 14px; border: 0; border-radius: var(--wc-radius-pill); background: transparent; box-shadow: inset 0 0 0 1px \(line); color: \(soft); font-weight: var(--wc-weight-strong); font-size: var(--wc-size-s); text-decoration: none; transition: background \(ease), color \(ease)"),
+                themedRule(".wc-docs-category-nav__link:hover", "color: \(ink); background: \(card)"),
+                themedRule(".wc-docs-category-nav__link[aria-current], .wc-docs-category-nav__link.is-active", "color: \(ink); background: \(tint); box-shadow: none"),
+                themedRule(".wc-docs-category-nav__description", "display: none"),
+                themedRule(".wc-docs-category-nav__label", "white-space: nowrap"),
+
                 // the hero's facts: reading time, topics, sources
                 themedRule(".wc-docs-scroll-document__facts", "display: flex; flex-wrap: wrap; gap: 10px 28px; margin: 22px 0 0; padding: 0"),
                 themedRule(".wc-docs-scroll-document__fact", "display: grid; gap: 2px"),
@@ -75,11 +111,11 @@ public extension DocsSite {
             ],
             media: [
                 CSSMedia(
-                    query: "(max-width: 1240px)",
+                    query: "(max-width: 1360px)",
                     rules: [themedRule("\(header)__link--external", "display: none")]
                 ),
                 CSSMedia(
-                    query: "(max-width: 1120px)",
+                    query: "(max-width: 1240px)",
                     rules: [
                         themedRule("\(header)__nav", "display: none"),
                         themedRule("[data-docs-scrolled] \(header)__now:not(:empty)", "display: block"),
@@ -88,6 +124,7 @@ public extension DocsSite {
                 CSSMedia(
                     query: "(max-width: 640px)",
                     rules: [
+                        themedRule(".wc-docs-search", "display: none"),
                         themedRule("\(header)__subtitle, \(header)__release-badge", "display: none"),
                         themedRule("#global-header\(header)", "padding: 8px 10px 0"),
                     ]

@@ -26,13 +26,14 @@ public enum ThemeAppearance: Sendable, Equatable {
     public func toggle(
         placement: ThemeToggle.Placement = .inline,
         labels: ThemeToggle.Labels = .dutch,
-        showsLabel: Bool = true
+        showsLabel: Bool = true,
+        icons: Bool = false
     ) -> ThemeToggle? {
         switch self {
         case .lightOnly:
             return nil
         case .selectable(let key, let initial):
-            return ThemeToggle(key: key, initial: initial, placement: placement, labels: labels, showsLabel: showsLabel)
+            return ThemeToggle(key: key, initial: initial, placement: placement, labels: labels, showsLabel: showsLabel, icons: icons)
         }
     }
 }

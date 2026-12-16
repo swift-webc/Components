@@ -87,14 +87,19 @@ public struct ThemeToggle: SelectableComponent, ThemedComponent, Sendable {
     /// The group's name shown before the options ("Weergave"), as in a
     /// footer or a menu; otherwise it is only the accessible name.
     public let showsLabel: Bool
+    /// Icons (half-filled circle, sun, moon) instead of the words; the
+    /// words stay each option's accessible name and tooltip.
+    public let icons: Bool
 
     public init(
         key: String = "wc-theme",
         initial: Mode = .system,
         placement: Placement = .floating,
         labels: Labels = .dutch,
-        showsLabel: Bool = false
+        showsLabel: Bool = false,
+        icons: Bool = false
     ) {
+        self.icons = icons
         self.key = key
         self.initial = initial
         self.placement = placement
@@ -126,9 +131,24 @@ public struct ThemeToggle: SelectableComponent, ThemedComponent, Sendable {
             SegmentedSwitch(
                 label: labels.group,
                 options: Mode.allCases.map { mode in
-                    .init(labels.label(mode), current: mode == initial, value: mode.rawValue)
+                    .init(labels.label(mode), current: mode == initial, value: mode.rawValue, icon: icons ? Self.icon(mode) : nil)
                 }
             ).nodes.body[0]
+        }
+    }
+
+    /// 16px glyphs in the text colour.
+    static func icon(
+        _ mode: Mode
+    ) -> String {
+        let open = #"<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">"#
+        switch mode {
+        case .system:
+            return open + #"<circle cx="8" cy="8" r="5.75"/><path d="M8 2.25a5.75 5.75 0 0 1 0 11.5z" fill="currentColor" stroke="none"/></svg>"#
+        case .light:
+            return open + #"<circle cx="8" cy="8" r="3"/><path d="M8 1.5v1.5M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1.06 1.06M11.54 11.54l1.06 1.06M3.4 12.6l1.06-1.06M11.54 4.46l1.06-1.06"/></svg>"#
+        case .dark:
+            return open + #"<path d="M13.25 9.6A5.5 5.5 0 0 1 6.4 2.75a5.5 5.5 0 1 0 6.85 6.85z"/></svg>"#
         }
     }
 

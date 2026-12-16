@@ -45,17 +45,22 @@ public struct SegmentedSwitch: SelectableComponent, ThemedComponent, Sendable {
         public let current: Bool
         /// `data-value`, for a script that reads which option was chosen.
         public let value: String?
+        /// Inline SVG shown instead of the label; the label stays the
+        /// option's accessible name (`aria-label`) and its tooltip.
+        public let icon: String?
 
         public init(
             _ label: String,
             href: String? = nil,
             current: Bool = false,
-            value: String? = nil
+            value: String? = nil,
+            icon: String? = nil
         ) {
             self.label = label
             self.href = href
             self.current = current
             self.value = value
+            self.icon = icon
         }
     }
 
@@ -85,14 +90,17 @@ public struct SegmentedSwitch: SelectableComponent, ThemedComponent, Sendable {
             if let value = option.value {
                 item.merge(["data-value": value])
             }
+            if option.icon != nil {
+                item.merge(["aria-label": option.label, "title": option.label, "data-icon": ""])
+            }
             if let href = option.href {
                 if option.current {
                     item.merge(["aria-current": "page"])
                 }
-                return HTML.a(href, item) { HTML.text(option.label) }
+                return HTML.a(href, item) { content(option) }
             }
             item.merge(["type": "button", "aria-pressed": option.current ? "true" : "false"])
-            return HTML.button(item) { HTML.text(option.label) }
+            return HTML.button(item) { content(option) }
         }
 
         return .body(
@@ -103,6 +111,15 @@ public struct SegmentedSwitch: SelectableComponent, ThemedComponent, Sendable {
             ],
             stylesheets: [Self.css()]
         )
+    }
+
+    private func content(
+        _ option: Option
+    ) -> any HTMLNode {
+        if let icon = option.icon {
+            return HTML.raw(icon)
+        }
+        return HTML.text(option.label)
     }
 
     public static func css() -> CSSStyleSheet {
@@ -141,6 +158,20 @@ public struct SegmentedSwitch: SelectableComponent, ThemedComponent, Sendable {
                     themed("text-decoration", "none"),
                     themed("cursor", "pointer"),
                     themed("transition", "background " + CSSTheme.value(.duration(.fast)).description + " " + CSSTheme.value(.easing).description)
+                ),
+                // an icon option: square, the glyph in the text colour
+                CSS.rule(
+                    option + "[data-icon]",
+                    themed("display", "inline-grid"),
+                    themed("place-items", "center"),
+                    themed("width", "30px"),
+                    themed("height", "28px"),
+                    themed("padding", "0")
+                ),
+                CSS.rule(
+                    option + "[data-icon] svg",
+                    themed("width", "16px"),
+                    themed("height", "16px")
                 ),
                 CSS.rule(option + ":hover", themed("color", token(.hover_ink))),
                 CSS.rule(option + ":focus-visible", ThemedFocus.declarations),
