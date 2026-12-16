@@ -76,81 +76,150 @@ public struct DocsReferenceSection: SelectableComponent {
         )
     }
 
+    /// A references list in the reading column: hairlines between
+    /// entries, not boxes; the citation number as a small chip before the
+    /// title; author, date and DOI on one muted line. Jumping to an entry
+    /// (`:target`) marks it with the link colour. Colours from the theme,
+    /// behind it the docs-era variables (`PreviewRoles`).
     public static func stylesheet() -> CSSStyleSheet {
-        CSSStyleSheet(
+        let root = "." + block
+        let items = "\(root) .ref-item, \(root) .footnote-item"
+        let chips = "\(root) .ref-backlink, \(root) .footnote-backlink"
+        let link = PreviewRoles.link
+        let border = PreviewRoles.border
+
+        return CSSStyleSheet(
             rules: [
-                CSS.rule(
-                    ".\(block)",
-                    CSS.decl("margin-top", "56px"),
-                    CSS.decl("padding-top", "28px"),
-                    CSS.decl("border-top", "1px solid var(--border-color)"),
-                    CSS.decl("scroll-margin-top", "calc(var(--wc-docs-sticky-offset, 112px) + 24px)")
+                themedRule(
+                    root,
+                    """
+                    margin-top: 64px;
+                    padding-top: 32px;
+                    border-top: 1px solid \(border);
+                    color: \(PreviewRoles.ink);
+                    scroll-margin-top: calc(var(--wc-docs-sticky-offset, 112px) + 24px)
+                    """
                 ),
-
-                CSS.rule(
-                    ".\(block)__group + .\(block)__group",
-                    CSS.decl("margin-top", "32px")
+                themedRule("\(root)__group + \(root)__group", "margin-top: 40px"),
+                themedRule(
+                    "\(root) h2",
+                    """
+                    margin: 0 0 6px;
+                    font-size: 1.35rem;
+                    letter-spacing: -.02em
+                    """
                 ),
-
-                CSS.rule(
-                    ".\(block) h2",
-                    CSS.decl("margin", "0 0 18px"),
-                    CSS.decl("font-size", "1.35rem"),
-                    CSS.decl("letter-spacing", "-.02em")
+                themedRule(
+                    "\(root)__list",
+                    """
+                    list-style: none;
+                    margin: 0 -12px;
+                    padding: 0
+                    """
                 ),
-
-                CSS.rule(
-                    ".\(block)__list",
-                    CSS.decl("list-style", "none"),
-                    CSS.decl("margin", "0"),
-                    CSS.decl("padding", "0")
+                themedRule(
+                    items,
+                    """
+                    margin: 0;
+                    padding: 14px 12px;
+                    border-bottom: 1px solid \(border);
+                    border-radius: \(PreviewRoles.radiusSmall);
+                    font-size: .95rem;
+                    line-height: 1.55;
+                    scroll-margin-top: calc(var(--wc-docs-sticky-offset, 112px) + 24px);
+                    transition: background-color 400ms ease, box-shadow 400ms ease
+                    """
                 ),
-
-                CSS.rule(
-                    ".\(block) .ref-item, .\(block) .footnote-item",
-                    CSS.decl("margin", "0 0 14px"),
-                    CSS.decl("padding", "12px 14px"),
-                    CSS.decl("border", "1px solid var(--border-color)"),
-                    CSS.decl("border-radius", "10px"),
-                    CSS.decl("background", "var(--surface-color, var(--background-color))")
+                themedRule("\(root) .ref-item:last-child, \(root) .footnote-item:last-child", "border-bottom-color: transparent"),
+                themedRule(
+                    "\(root) .ref-item:target, \(root) .footnote-item:target",
+                    """
+                    background: color-mix(in oklab, \(link) 8%, transparent);
+                    box-shadow: inset 3px 0 0 \(link)
+                    """
                 ),
-
-                CSS.rule(
-                    // ".\(block) .footnote-backlink",
-                    ".\(block) .footnote-backlink, .\(block) .ref-backlink",
-                    CSS.decl("font-weight", "760"),
-                    CSS.decl("color", "var(--link-color)"),
-                    CSS.decl("text-decoration", "none")
+                themedRule(
+                    chips,
+                    """
+                    display: inline-block;
+                    margin-right: .5em;
+                    padding: 0 .42em;
+                    border-radius: \(PreviewRoles.radiusSmall);
+                    background: color-mix(in oklab, \(link) 10%, transparent);
+                    color: \(link);
+                    font-family: \(PreviewRoles.mono);
+                    font-size: .78em;
+                    font-weight: 600;
+                    font-variant-numeric: tabular-nums;
+                    line-height: 1.6;
+                    vertical-align: .08em;
+                    text-decoration: none
+                    """
                 ),
-
-                CSS.rule(
-                    // ".\(block) .footnote-backlink:hover, .\(block) .footnote-backlink:focus-visible",
-                    ".\(block) .footnote-backlink:hover, .\(block) .footnote-backlink:focus-visible, .\(block) .ref-backlink:hover, .\(block) .ref-backlink:focus-visible",
-                    CSS.decl("text-decoration", "underline"),
-                    CSS.decl("text-decoration-thickness", ".08em"),
-                    CSS.decl("text-underline-offset", ".16em")
+                themedRule(
+                    "\(root) .ref-backlink:hover, \(root) .ref-backlink:focus-visible, \(root) .footnote-backlink:hover, \(root) .footnote-backlink:focus-visible",
+                    "background: color-mix(in oklab, \(link) 18%, transparent)"
                 ),
-
-                CSS.rule(
-                    ".\(block) .footnote-text",
-                    CSS.decl("line-height", "1.55")
+                themedRule("\(root) .ref-backlink--empty", "display: none"),
+                themedRule(
+                    "\(root) .ref-label",
+                    """
+                    margin-bottom: 2px;
+                    color: \(PreviewRoles.muted);
+                    font-size: .8rem;
+                    font-weight: 600;
+                    letter-spacing: .01em
+                    """
                 ),
-
-                CSS.rule(
-                    ".\(block) .ref-author, .\(block) .ref-date, .\(block) .ref-doi",
-                    CSS.decl("display", "block"),
-                    CSS.decl("margin-top", "4px"),
-                    CSS.decl("color", "var(--muted-text-color)")
+                themedRule(
+                    "\(root) .ref-title",
+                    """
+                    font-weight: 600;
+                    line-height: 1.4
+                    """
                 ),
-
-                CSS.rule(
-                    ".\(block) .ref-comment",
-                    CSS.decl("margin-top", "10px"),
-                    CSS.decl("padding", "10px 12px"),
-                    CSS.decl("border", "1px solid var(--border-color)"),
-                    CSS.decl("border-radius", "8px")
-                )
-            ]
+                themedRule(
+                    "\(root) .ref-title > a:not(.ref-backlink)",
+                    """
+                    color: inherit;
+                    text-decoration: none
+                    """
+                ),
+                themedRule(
+                    "\(root) .ref-title > a:not(.ref-backlink):hover, \(root) .ref-title > a:not(.ref-backlink):focus-visible",
+                    """
+                    color: \(link);
+                    text-decoration: underline;
+                    text-decoration-thickness: .08em;
+                    text-underline-offset: .16em
+                    """
+                ),
+                themedRule(
+                    "\(root) .ref-meta",
+                    """
+                    display: flex;
+                    flex-wrap: wrap;
+                    margin-top: 3px;
+                    color: \(PreviewRoles.muted);
+                    font-size: .88rem
+                    """
+                ),
+                themedRule("\(root) .ref-author, \(root) .ref-date, \(root) .ref-doi", "margin: 0"),
+                themedRule("\(root) .ref-meta > * + *::before", "content: \"·\"; margin: 0 .5em"),
+                themedRule("\(root) .ref-doi", "font-family: \(PreviewRoles.mono); font-size: .92em"),
+                themedRule(
+                    "\(root) .ref-comment",
+                    """
+                    margin-top: 10px;
+                    padding: 8px 12px;
+                    border-left: 2px solid \(border);
+                    color: \(PreviewRoles.muted);
+                    font-size: .9rem
+                    """
+                ),
+                themedRule("\(root) .footnote-text", "line-height: 1.55"),
+            ],
+            media: [PreviewRoles.reducedMotion(items)]
         )
     }
 }

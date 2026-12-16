@@ -196,23 +196,14 @@ public struct ReferencePreviewLink: ReusableComponent, Sendable {
                     CSS.decl("vertical-align", "super"),
                     CSS.decl("line-height", "1"),
                     CSS.decl("text-indent", "0"),
-                    CSS.decl("--wc-reference-preview-surface", "var(--surface-color, #fff)"),
-                    CSS.decl("--wc-reference-preview-soft", "var(--surface-soft-color, #f1f5f9)"),
-                    CSS.decl("--wc-reference-preview-border", "var(--border-color, rgba(15, 23, 42, .12))"),
-                    CSS.decl("--wc-reference-preview-ink", "var(--text-color, #202124)"),
-                    CSS.decl("--wc-reference-preview-muted", "var(--muted-text-color, rgba(32, 33, 36, .66))"),
-                    CSS.decl("--wc-reference-preview-accent", "var(--link-color, #2563eb)"),
+                    CSS.decl("--wc-reference-preview-surface", .raw(PreviewRoles.surface)),
+                    CSS.decl("--wc-reference-preview-soft", .raw(PreviewRoles.soft)),
+                    CSS.decl("--wc-reference-preview-border", .raw(PreviewRoles.border)),
+                    CSS.decl("--wc-reference-preview-ink", .raw(PreviewRoles.ink)),
+                    CSS.decl("--wc-reference-preview-muted", .raw(PreviewRoles.muted)),
+                    CSS.decl("--wc-reference-preview-accent", .raw(PreviewRoles.link)),
                     CSS.decl("--wc-reference-preview-font-family", "\"Instrument Sans\", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif"),
                     CSS.decl("font-family", "var(--wc-reference-preview-font-family)")
-                ),
-
-                CSS.rule(
-                    ".dark-mode .\(ClassName.root)",
-                    CSS.decl("--wc-reference-preview-surface", "var(--surface-color, #1b1c1f)"),
-                    CSS.decl("--wc-reference-preview-soft", "var(--surface-soft-color, #232429)"),
-                    CSS.decl("--wc-reference-preview-border", "var(--border-color, rgba(255, 255, 255, .13))"),
-                    CSS.decl("--wc-reference-preview-ink", "var(--text-color, #f4f4f5)"),
-                    CSS.decl("--wc-reference-preview-muted", "var(--muted-text-color, rgba(244, 244, 245, .68))")
                 ),
 
                 CSS.rule(
@@ -296,11 +287,13 @@ public struct ReferencePreviewLink: ReusableComponent, Sendable {
                     CSS.decl("max-height", "min(62vh, 460px)"),
                     CSS.decl("overflow", "auto"),
                     CSS.decl("-webkit-overflow-scrolling", "touch"),
+                    CSS.decl("scrollbar-width", "none"),
+                    CSS.decl("overscroll-behavior", "contain"),
                     CSS.decl("padding", "14px"),
                     CSS.decl("border", "1px solid var(--wc-reference-preview-border)"),
-                    CSS.decl("border-radius", "18px"),
-                    CSS.decl("background", "color-mix(in srgb, var(--wc-reference-preview-surface) 96%, var(--wc-reference-preview-ink) 4%)"),
-                    CSS.decl("box-shadow", "0 20px 52px rgba(15, 23, 42, .18)"),
+                    CSS.decl("border-radius", .raw(PreviewRoles.radius)),
+                    CSS.decl("background", "var(--wc-reference-preview-surface)"),
+                    CSS.decl("box-shadow", .raw(PreviewRoles.shadow)),
                     CSS.decl("color", "var(--wc-reference-preview-ink)"),
                     CSS.decl("font-size", ".9rem"),
                     CSS.decl("font-weight", "400"),
@@ -325,11 +318,6 @@ public struct ReferencePreviewLink: ReusableComponent, Sendable {
                     ".\(ClassName.root)[data-preview-placement=\"below\"] .\(ClassName.card)",
                     CSS.decl("transform", "translateX(-50%) translateY(-8px) scale(.985)"),
                     CSS.decl("transform-origin", "center top")
-                ),
-
-                CSS.rule(
-                    ".dark-mode .\(ClassName.card)",
-                    CSS.decl("box-shadow", "0 20px 48px rgba(0, 0, 0, .34)")
                 ),
 
                 // CSS.rule(
@@ -364,6 +352,11 @@ public struct ReferencePreviewLink: ReusableComponent, Sendable {
                 ),
 
                 CSS.rule(
+                    ".\(ClassName.card)::-webkit-scrollbar",
+                    CSS.decl("display", "none")
+                ),
+
+                CSS.rule(
                     ".\(ClassName.card)::after",
                     CSS.decl("content", "\"\""),
                     CSS.decl("position", "absolute"),
@@ -373,7 +366,7 @@ public struct ReferencePreviewLink: ReusableComponent, Sendable {
                     CSS.decl("height", "14px"),
                     CSS.decl("border-right", "1px solid var(--wc-reference-preview-border)"),
                     CSS.decl("border-bottom", "1px solid var(--wc-reference-preview-border)"),
-                    CSS.decl("background", "color-mix(in srgb, var(--wc-reference-preview-surface) 96%, var(--wc-reference-preview-ink) 4%)"),
+                    CSS.decl("background", "var(--wc-reference-preview-surface)"),
                     CSS.decl("transform", "translateX(-50%) rotate(45deg)")
                 ),
 
