@@ -21,6 +21,12 @@ import JS
 /// swipe). Closing leaves the page where it was, with the row brought to the
 /// last review read and focus on it. Filterable by `FilterChips` through
 /// `filterValues`.
+///
+/// A `translation` (Google's, say) waits in the card as an inert
+/// `<template>`; the reader offers it beside the original as a language
+/// switch (Nederlands | English). The choice holds for the visit; a visitor
+/// whose browser asks for no Dutch starts in the translation. Every text
+/// carries its `lang`, so a screen reader speaks it in the right voice.
 public struct ReviewCard: SelectableComponent, ThemedComponent, Sendable {
     public enum Namespace {}
     public typealias SelectorNamespace = Namespace
@@ -96,7 +102,36 @@ public struct ReviewCard: SelectableComponent, ThemedComponent, Sendable {
         }
     }
 
+    /// The review in another language, shown in the reader on request.
+    public struct Translation: Sendable, Hashable {
+        public let text: String
+        /// BCP 47: "en".
+        public let language: String
+        /// The switch's label, in that language: "English".
+        public let label: String
+        /// Under the text: "Automatically translated by Google".
+        public let note: String?
+
+        public init(
+            text: String,
+            language: String,
+            label: String,
+            note: String? = nil
+        ) {
+            self.text = text
+            self.language = language
+            self.label = label
+            self.note = note
+        }
+    }
+
     public struct Copy: Sendable, Hashable {
+        /// The page's language (BCP 47), the text's unless the card says.
+        public var language: String
+        /// That language by its own name, for the switch: "Nederlands".
+        public var languageName: String
+        /// The switch's name: "Taal".
+        public var languageSwitch: String
         public var more: String
         /// The reader's name before the author: "Beoordeling van".
         public var reader: String
@@ -108,6 +143,9 @@ public struct ReviewCard: SelectableComponent, ThemedComponent, Sendable {
         public var stars: String
 
         public init(
+            language: String,
+            languageName: String,
+            languageSwitch: String,
             more: String,
             reader: String,
             close: String,
@@ -116,6 +154,9 @@ public struct ReviewCard: SelectableComponent, ThemedComponent, Sendable {
             outOf: String,
             stars: String
         ) {
+            self.language = language
+            self.languageName = languageName
+            self.languageSwitch = languageSwitch
             self.more = more
             self.reader = reader
             self.close = close
@@ -125,11 +166,14 @@ public struct ReviewCard: SelectableComponent, ThemedComponent, Sendable {
             self.stars = stars
         }
 
-        public static let dutch = Copy(more: "Lees meer", reader: "Beoordeling van", close: "Sluiten", previous: "Vorige", next: "Volgende", outOf: "van", stars: "sterren")
-        public static let english = Copy(more: "Read more", reader: "Review by", close: "Close", previous: "Previous", next: "Next", outOf: "of", stars: "stars")
+        public static let dutch = Copy(language: "nl", languageName: "Nederlands", languageSwitch: "Taal", more: "Lees meer", reader: "Beoordeling van", close: "Sluiten", previous: "Vorige", next: "Volgende", outOf: "van", stars: "sterren")
+        public static let english = Copy(language: "en", languageName: "English", languageSwitch: "Language", more: "Read more", reader: "Review by", close: "Close", previous: "Previous", next: "Next", outOf: "of", stars: "stars")
     }
 
     public let text: String
+    /// The text's language (BCP 47); nil: `copy.language`.
+    public let language: String?
+    public let translation: Translation?
     public let author: String
     /// Shown as given: "17 november 2026".
     public let date: String?
@@ -150,6 +194,8 @@ public struct ReviewCard: SelectableComponent, ThemedComponent, Sendable {
 
     public init(
         text: String,
+        language: String? = nil,
+        translation: Translation? = nil,
         author: String,
         date: String? = nil,
         datetime: String? = nil,
@@ -163,6 +209,8 @@ public struct ReviewCard: SelectableComponent, ThemedComponent, Sendable {
         copy: Copy = .dutch
     ) {
         self.text = text
+        self.language = language
+        self.translation = translation.flatMap { $0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0 }
         self.author = author
         self.date = date
         self.datetime = datetime
@@ -184,6 +232,12 @@ public struct ReviewCard: SelectableComponent, ThemedComponent, Sendable {
 
     /// The text's paragraphs.
     var paragraphs: [String] {
+        Self.paragraphs(text)
+    }
+
+    static func paragraphs(
+        _ text: String
+    ) -> [String] {
         text.split(whereSeparator: \.isNewline)
             .map { $0.trimmingCharacters(in: .whitespaces) }
             .filter { !$0.isEmpty }
@@ -218,13 +272,20 @@ public struct ReviewCard: SelectableComponent, ThemedComponent, Sendable {
             if variant == .featured, let pull {
                 HTML.p(["class": e("pull")]) { HTML.text("“\(pull)”") }
             }
-            HTML.el(.blockquote, cut ? ["class": e("quote"), "data-review-cut": ""] : ["class": e("quote")]) {
+            HTML.el(.blockquote, cut ? ["class": e("quote"), "lang": language ?? copy.language, "data-review-cut": ""] : ["class": e("quote"), "lang": language ?? copy.language]) {
                 for paragraph in paragraphs {
                     HTML.p { HTML.text(paragraph) }
                 }
             }
+            if cut, let translation {
+                HTML.el(.template, translationAttributes(translation)) {
+                    for paragraph in Self.paragraphs(translation.text) {
+                        HTML.p { HTML.text(paragraph) }
+                    }
+                }
+            }
             if cut {
-                HTML.button(HTML.attrs(["type": "button", "class": e("more"), "aria-haspopup": "dialog", "data-reader": copy.reader, "data-close": copy.close, "data-previous": copy.previous, "data-next": copy.next, "data-out-of": copy.outOf], .bool("hidden", true))) {
+                HTML.button(HTML.attrs(["type": "button", "class": e("more"), "aria-haspopup": "dialog", "data-reader": copy.reader, "data-language-switch": copy.languageSwitch, "data-close": copy.close, "data-previous": copy.previous, "data-next": copy.next, "data-out-of": copy.outOf], .bool("hidden", true))) {
                     HTML.text(copy.more)
                 }
             }
@@ -319,13 +380,19 @@ public struct ReviewCard: SelectableComponent, ThemedComponent, Sendable {
                 themedRule(reader + "[open]", "display: grid; grid-template-rows: auto minmax(0, 1fr) auto; animation: wc-review-reader-in \(themeValue(.duration(.normal))) ease-out"),
                 themedRule(reader + "::backdrop", "background: rgb(0 0 0 / .45)"),
                 themedRule(r("bar"), "display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 10px 10px \(token(.padding)); border-bottom: 1px solid \(token(.edge))"),
-                themedRule(r("title"), "margin: 0; overflow: hidden; font-size: .9rem; font-weight: \(strong); color: \(token(.muted)); white-space: nowrap; text-overflow: ellipsis"),
+                themedRule(r("title"), "flex: 1 1 auto; min-width: 0; margin: 0; overflow: hidden; font-size: .9rem; font-weight: \(strong); color: \(token(.muted)); white-space: nowrap; text-overflow: ellipsis"),
                 themedRule(r("body"), "overflow-y: auto; overscroll-behavior: contain; padding: \(token(.padding)); outline: 0"),
                 themedRule(r("nav"), "display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px; padding-bottom: max(10px, env(safe-area-inset-bottom)); border-top: 1px solid \(token(.edge))"),
                 themedRule(r("count"), "color: \(token(.muted)); font-size: .9rem; font-variant-numeric: tabular-nums"),
                 themedRule(r("button"), "display: inline-flex; align-items: center; gap: 6px; min-height: 44px; min-width: 44px; justify-content: center; padding: 0 14px; border: 1px solid \(token(.edge)); border-radius: \(themeValue(.radius(.pill))); background: \(token(.ground)); color: \(token(.ink)); font: inherit; font-size: .92rem; font-weight: \(strong); cursor: pointer"),
                 themedRule(r("button") + ":disabled", "opacity: .4; cursor: default"),
                 themedRule(r("button") + ":focus-visible", "outline: var(--wc-focus-width, 2px) solid \(themeValue(.color(.focus))); outline-offset: 2px"),
+                themedRule(r("languages"), "display: inline-flex; flex: 0 0 auto; margin-left: auto; padding: 3px; border-radius: \(themeValue(.radius(.pill))); background: \(token(.tag_ground))"),
+                themedRule(r("languages") + "[hidden]", "display: none"),
+                themedRule(r("language"), "min-height: 36px; padding: 0 12px; border: 0; border-radius: \(themeValue(.radius(.pill))); background: none; color: \(token(.muted)); font: inherit; font-size: .85rem; font-weight: \(strong); cursor: pointer"),
+                themedRule(r("language") + "[aria-pressed=\"true\"]", "background: \(token(.ground)); color: \(token(.ink)); box-shadow: \(themeValue(.shadow(.low)))"),
+                themedRule(r("language") + ":focus-visible", "outline: var(--wc-focus-width, 2px) solid \(themeValue(.color(.focus))); outline-offset: 2px"),
+                themedRule(r("note"), "margin: 4px 0 0; color: \(token(.muted)); font-size: .82rem; font-style: italic"),
                 themedRule(r("close"), "padding: 0; border-color: transparent; font-size: 1.3rem; line-height: 1"),
                 themedRule(r("nav") + "[hidden]", "display: none"),
             ],
@@ -349,6 +416,24 @@ public struct ReviewCard: SelectableComponent, ThemedComponent, Sendable {
                 },
             ]
         )
+    }
+
+    /// The translation's `<template>`: its language, the switch's two labels
+    /// and the note.
+    func translationAttributes(
+        _ translation: Translation
+    ) -> HTMLAttribute {
+        let own = language ?? copy.language
+        var attributes: HTMLAttribute = [
+            "class": Self.element("translation"),
+            "lang": translation.language,
+            "data-label": translation.label,
+            "data-original-label": own == copy.language ? copy.languageName : own.uppercased(),
+        ]
+        if let note = translation.note {
+            attributes.merge(["data-note": note])
+        }
+        return attributes
     }
 
     public static var script: JSScript {
@@ -406,7 +491,23 @@ public struct ReviewCard: SelectableComponent, ThemedComponent, Sendable {
     const title = document.createElement('p');
     title.className = 'wc-review-reader__title';
     const close = button('close', '×', copy.close);
-    bar.append(title, close);
+    const languages = document.createElement('div');
+    languages.className = 'wc-review-reader__languages';
+    languages.setAttribute('role', 'group');
+    languages.setAttribute('aria-label', copy.languageSwitch);
+    languages.hidden = true;
+    ['original', 'translated'].forEach((which) => {
+      const b = document.createElement('button');
+      b.setAttribute('type', 'button');
+      b.className = 'wc-review-reader__language wc-review-reader__language--' + which;
+      b.addEventListener('click', () => {
+        if (!version) return;
+        store(b.getAttribute('lang'));
+        version.use(which === 'translated');
+      });
+      languages.appendChild(b);
+    });
+    bar.append(title, languages, close);
     const body = document.createElement('div');
     body.className = 'wc-review-reader__body';
     body.setAttribute('tabindex', '-1');
@@ -450,6 +551,55 @@ public struct ReviewCard: SelectableComponent, ThemedComponent, Sendable {
     document.body.appendChild(dialog);
     return dialog;
   };
+  // the reading language: chosen once, kept for the visit
+  const LANGUAGE = 'wc-review-language';
+  const stored = () => { try { return sessionStorage.getItem(LANGUAGE); } catch (_) { return null; } };
+  const store = (lang) => { try { sessionStorage.setItem(LANGUAGE, lang); } catch (_) {} };
+  const base = (lang) => String(lang || '').toLowerCase().split('-')[0];
+  const speaks = (lang) => {
+    const asked = navigator.languages && navigator.languages.length ? Array.from(navigator.languages) : [navigator.language || ''];
+    return asked.some((l) => base(l) === base(lang));
+  };
+  let version = null;
+  // the card's translation beside its text, and the switch between them
+  const versions = (card, whole) => {
+    const switcher = reader.querySelector('.wc-review-reader__languages');
+    const template = card.querySelector('.wc-review__translation');
+    whole.querySelectorAll('.wc-review__translation').forEach((t) => t.remove());
+    const quote = whole.querySelector('.wc-review__quote');
+    version = null;
+    switcher.hidden = !template || !quote;
+    if (switcher.hidden) return;
+    const own = quote.getAttribute('lang') || '';
+    const other = template.getAttribute('lang') || '';
+    const translated = document.createElement('blockquote');
+    translated.className = quote.className;
+    translated.setAttribute('lang', other);
+    Array.from((template.content || template).childNodes).forEach((node) => translated.appendChild(node.cloneNode(true)));
+    let note = null;
+    if (template.dataset.note) {
+      note = document.createElement('p');
+      note.className = 'wc-review-reader__note';
+      note.setAttribute('lang', other);
+      note.textContent = template.dataset.note;
+    }
+    const [original, translation] = switcher.querySelectorAll('.wc-review-reader__language');
+    original.textContent = template.dataset.originalLabel || own;
+    original.setAttribute('lang', own);
+    translation.textContent = template.dataset.label || other;
+    translation.setAttribute('lang', other);
+    const swap = (out, into) => { if (out.parentNode) { out.parentNode.insertBefore(into, out); out.remove(); } };
+    version = {
+      use(on) {
+        swap(on ? quote : translated, on ? translated : quote);
+        if (note) { if (on) translated.parentNode.insertBefore(note, translated.nextElementSibling); else note.remove(); }
+        original.setAttribute('aria-pressed', String(!on));
+        translation.setAttribute('aria-pressed', String(on));
+      },
+    };
+    const wanted = stored();
+    version.use(wanted ? base(wanted) === base(other) && base(wanted) !== base(own) : !speaks(own));
+  };
   const show = (index) => {
     if (index < 0 || index >= set.length) return;
     at = index;
@@ -462,6 +612,7 @@ public struct ReviewCard: SelectableComponent, ThemedComponent, Sendable {
     whole.removeAttribute('tabindex');
     whole.querySelectorAll('.wc-review__more').forEach((more) => more.remove());
     whole.querySelectorAll('[data-review-cut]').forEach((quote) => { quote.removeAttribute('data-review-cut'); quote.removeAttribute('data-overflow'); });
+    versions(card, whole);
     const body = reader.querySelector('.wc-review-reader__body');
     body.replaceChildren(whole);
     body.scrollTop = 0;
@@ -480,7 +631,7 @@ public struct ReviewCard: SelectableComponent, ThemedComponent, Sendable {
     const card = more.closest('.wc-review');
     if (!reader) {
       const d = more.dataset;
-      reader = make({ reader: d.reader || '', close: d.close || '×', previous: d.previous || '←', next: d.next || '→', outOf: d.outOf || '/' });
+      reader = make({ reader: d.reader || '', languageSwitch: d.languageSwitch || '', close: d.close || '×', previous: d.previous || '←', next: d.next || '→', outOf: d.outOf || '/' });
     }
     set = setOf(card);
     if (!set.includes(card)) set = [card];

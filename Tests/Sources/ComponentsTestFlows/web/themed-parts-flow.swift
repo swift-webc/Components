@@ -217,6 +217,10 @@ enum ThemedPartsFlowSuite:
             try Expect.equal(cardHTML.components(separatedBy: "<p>").count - 1, 2, "card.paragraphs")
             // "Lees meer" opens the reader; the card never opens in place
             try Expect.true(cardHTML.contains("aria-haspopup=\"dialog\"") && cardHTML.contains("data-next=\"Volgende\"") && !cardHTML.contains("aria-expanded"), "card.more-opens-reader")
+            try Expect.true(cardHTML.contains("lang=\"nl\"") && !cardHTML.contains("<template"), "card.lang-without-translation")
+            let translated = html(ReviewCard(text: "Een.", language: "nl", translation: .init(text: "One.", language: "en", label: "English", note: "By Google"), author: "A", variant: .compact).node())
+            try Expect.true(translated.contains("<template class=\"wc-review__translation\" lang=\"en\"") || (translated.contains("<template") && translated.contains("data-label=\"English\"") && translated.contains("data-original-label=\"Nederlands\"")), "card.translation-template")
+            try Expect.true(translated.contains("data-note=\"By Google\"") && translated.contains("One."), "card.translation-text")
             try Expect.true(!ReviewCard.css().render().contains("data-open") && ReviewCard.css().render().contains("wc-review-reader"), "card.reader-styles")
             let featured = html(ReviewCard(text: "Lang.", author: "A.B.", pull: "Kort.", route: .init(lead: "Ook?", label: "Meer", href: "/x"), variant: .featured).node())
             try Expect.true(featured.contains("wc-review__pull") && !featured.contains("data-review-cut") && featured.contains("href=\"/x\""), "card.featured")
