@@ -90,6 +90,9 @@ public extension DocsSite {
             public var afterGrid: @Sendable () -> HTMLFragment
             /// A project hub's search placeholder; nil uses the lexicon's.
             public var projectSearchPlaceholder: @Sendable (DocsProject) -> String?
+            /// The hubs' own search fields; off when the header searches
+            /// the site (`DocsSite.Search`).
+            public var search: Bool
 
             public init(
                 title: String,
@@ -98,8 +101,10 @@ public extension DocsSite {
                 searchPlaceholder: String? = nil,
                 projects: [DocsProject]? = nil,
                 afterGrid: @escaping @Sendable () -> HTMLFragment = { [] },
-                projectSearchPlaceholder: @escaping @Sendable (DocsProject) -> String? = { _ in nil }
+                projectSearchPlaceholder: @escaping @Sendable (DocsProject) -> String? = { _ in nil },
+                search: Bool = true
             ) {
+                self.search = search
                 self.title = title
                 self.lead = lead
                 self.eyebrow = eyebrow
@@ -141,6 +146,11 @@ public extension DocsSite {
             public var appearance: ThemeAppearance
             /// The header's BEM block (`DocsSite.Header.block`), for the chrome.
             public var headerBlock: String?
+            /// The site's tree for a page (`DocsSiteTree`): with it a
+            /// chapter's sidebar is the tree with the chapter's topics
+            /// nested, the parts switcher and the row of sibling chapters
+            /// go, previous and next close the chapter.
+            public var siteTree: (@Sendable (DocsNavigationContext) -> DocsSiteTree?)?
 
             public init(
                 block: String,
@@ -154,8 +164,10 @@ public extension DocsSite {
                 themeToggle: ThemeToggle? = nil,
                 theme: Theme.Tokens? = nil,
                 appearance: ThemeAppearance = .selectable(key: "theme"),
-                headerBlock: String? = nil
+                headerBlock: String? = nil,
+                siteTree: (@Sendable (DocsNavigationContext) -> DocsSiteTree?)? = nil
             ) {
+                self.siteTree = siteTree
                 self.block = block
                 self.header = header
                 self.parentBreadcrumbs = parentBreadcrumbs
@@ -212,7 +224,8 @@ public extension DocsSite {
                 eyebrow: hub.eyebrow,
                 searchPlaceholder: hub.searchPlaceholder,
                 afterGrid: hub.afterGrid(),
-                lexicon: lexicon
+                lexicon: lexicon,
+                search: hub.search
             ).nodes
 
             return shell(
@@ -230,7 +243,8 @@ public extension DocsSite {
                 title: project.label,
                 lead: project.description,
                 searchPlaceholder: hub.projectSearchPlaceholder(project),
-                lexicon: lexicon
+                lexicon: lexicon,
+                search: hub.search
             ).nodes
 
             return shell(
@@ -273,6 +287,7 @@ public extension DocsSite {
                 lexicon: lexicon,
                 definitionRelatedLinks: chrome.definitionRelatedLinks,
                 themeScript: chrome.themeToggle == nil,
+                tree: chrome.siteTree?(context),
                 header: {
                     chrome.header(context) + navigation
                 }
@@ -369,7 +384,8 @@ public extension DocsSite {
                 context: context,
                 lexicon: lexicon,
                 switcherLinks: chrome.switcherLinks(context),
-                includeStyles: false
+                includeStyles: false,
+                switcher: chrome.siteTree == nil
             ).nodes.body
         }
     }

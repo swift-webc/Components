@@ -17,6 +17,9 @@ public struct DocsProjectContextNav: SelectableComponent {
     /// relative.
     public let origin: String?
     public let includeStyles: Bool
+    /// The parts switcher beside the trail; off when the site tree lists
+    /// every part (`DocsSiteTree`).
+    public let showsSwitcher: Bool
 
     public init(
         site: DocsSite,
@@ -24,8 +27,10 @@ public struct DocsProjectContextNav: SelectableComponent {
         lexicon: DocsLexicon = .english,
         switcherLinks: [DocsNavigationCrumb]? = nil,
         origin: String? = nil,
-        includeStyles: Bool = true
+        includeStyles: Bool = true,
+        switcher: Bool = true
     ) {
+        self.showsSwitcher = switcher
         self.site = site
         self.context = context
         self.lexicon = lexicon
@@ -46,7 +51,9 @@ public struct DocsProjectContextNav: SelectableComponent {
                     HTML.div(["class": "\(Self.block)__inner"]) {
                         breadcrumbs()
 
-                        if effectiveSwitcherLinks.count > 1 {
+                        if !showsSwitcher {
+                            // the tree has it
+                        } else if effectiveSwitcherLinks.count > 1 {
                             switcher()
                         } else if let project = context.activeProject(in: site) {
                             HTML.a(

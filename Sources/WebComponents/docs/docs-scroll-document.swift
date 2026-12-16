@@ -21,6 +21,9 @@ public struct DocsScrollDocument: SelectableComponent {
     public let includeReferences: Bool
     public let includeStyles: Bool
     public let includeScript: Bool
+    /// After the references, inside the article: the way on (previous and
+    /// next chapter, `DocsSiblingLinks`).
+    public let after: HTMLFragment
 
     public init(
         category: DocsCategory,
@@ -29,8 +32,10 @@ public struct DocsScrollDocument: SelectableComponent {
         surface: Surface = .page,
         includeReferences: Bool = true,
         includeStyles: Bool = true,
-        includeScript: Bool = true
+        includeScript: Bool = true,
+        after: HTMLFragment = []
     ) {
+        self.after = after
         self.category = category
         self.kicker = kicker ?? category.subtitle ?? lexicon.contentKicker
         self.lexicon = lexicon
@@ -91,6 +96,8 @@ public struct DocsScrollDocument: SelectableComponent {
                     includeStyles: false
                 ).nodes.body
         }
+
+        contentChildren += after
 
         let readingControls = readingControlNodes()
         let contentDependencies = contentDependencyNodes()

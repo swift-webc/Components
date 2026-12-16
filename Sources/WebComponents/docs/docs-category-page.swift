@@ -15,6 +15,8 @@ public struct DocsCategoryPage: ReusableComponent {
     /// The docs' own theme script; off when the site runs the theme's
     /// toggle (`ThemeToggle`) instead.
     public let themeScript: Bool
+    /// The site's tree in the contents sidebar.
+    public let tree: DocsSiteTree?
 
     public init(
         knowledgeBase: DocsKnowledgeBase,
@@ -25,8 +27,10 @@ public struct DocsCategoryPage: ReusableComponent {
         lexicon: DocsLexicon = .english,
         definitionRelatedLinks: @escaping DocsDefinitionRelatedLinkProvider = { _, _ in [] },
         themeScript: Bool = true,
+        tree: DocsSiteTree? = nil,
         header: @escaping @Sendable () -> HTMLFragment
     ) {
+        self.tree = tree
         self.knowledgeBase = knowledgeBase
         self.category = category
         self.categoryNavCategories = categoryNavCategories
@@ -39,7 +43,10 @@ public struct DocsCategoryPage: ReusableComponent {
     }
 
     public var nodes: ReusableComponentNodes {
-        let navNodes = DocsCategoryNav(
+        let siblings = categoryNavCategories ?? knowledgeBase.categories
+        // with the site's tree the siblings are in the sidebar: no row of
+        // them on top, previous and next at the end instead
+        let navNodes = tree != nil ? ReusableComponentNodes() : DocsCategoryNav(
             categories: categoryNavCategories
                 ?? knowledgeBase.categories,
             activeID: category.id,
@@ -56,7 +63,9 @@ public struct DocsCategoryPage: ReusableComponent {
             definitionRelatedLinks: definitionRelatedLinks,
             includeReferences: true,
             includeStyles: true,
-            includeScript: true
+            includeScript: true,
+            tree: tree,
+            after: tree == nil ? [] : [DocsSiblingLinks.around(category, in: siblings, lexicon: lexicon).element]
         ).nodes
 
         let body: HTMLFragment = [

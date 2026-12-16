@@ -23,13 +23,14 @@ public struct DocsHubPage: SelectableComponent {
         eyebrow: String? = nil,
         searchPlaceholder: String? = nil,
         lexicon: DocsLexicon = .english,
-        includeStyles: Bool = true
+        includeStyles: Bool = true,
+        search: Bool = true
     ) {
         self.knowledgeBase = knowledgeBase
         self.title = title
         self.lead = lead
         self.eyebrow = eyebrow ?? knowledgeBase.subtitle ?? knowledgeBase.title
-        self.searchPlaceholder = searchPlaceholder ?? lexicon.searchKnowledgeBasePlaceholder
+        self.searchPlaceholder = search ? (searchPlaceholder ?? lexicon.searchKnowledgeBasePlaceholder) : nil
         self.lexicon = lexicon
         self.includeStyles = includeStyles
     }

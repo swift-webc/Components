@@ -19,6 +19,9 @@ public struct DocsScopedTOC: SelectableComponent {
     /// The drawer's close button.
     public let closeLabel: String
     public let includeStyles: Bool
+    /// The site's tree: drawn in place of the flat list, with the page's
+    /// topics nested under the current page (`DocsSiteTree`).
+    public let tree: DocsSiteTree?
 
     public init(
         id: String = "toc",
@@ -27,8 +30,10 @@ public struct DocsScopedTOC: SelectableComponent {
         currentHref: String? = nil,
         drawer: Bool = true,
         closeLabel: String = "Sluit inhoud",
-        includeStyles: Bool = true
+        includeStyles: Bool = true,
+        tree: DocsSiteTree? = nil
     ) {
+        self.tree = tree
         self.id = id
         self.navigation = navigation
         self.title = title
@@ -53,7 +58,7 @@ public struct DocsScopedTOC: SelectableComponent {
     /// The sidebar `<nav>` (named by its title, which is no heading: it
     /// precedes the page's `<h1>`) and, with `drawer`, its modal copy.
     public var nodes: ReusableComponentNodes {
-        guard !navigation.roots.isEmpty else {
+        guard !navigation.roots.isEmpty || tree != nil else {
             return .init()
         }
 
@@ -76,10 +81,16 @@ public struct DocsScopedTOC: SelectableComponent {
                     HTML.text(title)
                 }
 
-                HTML.ul(["id": listID]) {
-                    renderRoots(
-                        navigation.roots
-                    )
+                if let tree {
+                    HTML.div(["id": listID]) {
+                        tree.list(topics: renderRoots(navigation.roots))
+                    }
+                } else {
+                    HTML.ul(["id": listID]) {
+                        renderRoots(
+                            navigation.roots
+                        )
+                    }
                 }
             }
         ]
@@ -134,10 +145,14 @@ public struct DocsScopedTOC: SelectableComponent {
                     HTML.text(title)
                 }
 
-                HTML.ul {
-                    renderRoots(
-                        navigation.roots
-                    )
+                if let tree {
+                    tree.list(topics: renderRoots(navigation.roots))
+                } else {
+                    HTML.ul {
+                        renderRoots(
+                            navigation.roots
+                        )
+                    }
                 }
             }
         }

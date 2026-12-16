@@ -60,14 +60,20 @@ public struct DocsLexicon: Sendable {
         public let sources: String
         public let minutes: String
         public let minutesLeft: String
+        public let previous: String
+        public let next: String
 
         public init(
             readingTime: String,
             topics: String,
             sources: String,
             minutes: String,
-            minutesLeft: String
+            minutesLeft: String,
+            previous: String = "Previous",
+            next: String = "Next"
         ) {
+            self.previous = previous
+            self.next = next
             self.readingTime = readingTime
             self.topics = topics
             self.sources = sources
@@ -76,7 +82,7 @@ public struct DocsLexicon: Sendable {
         }
 
         public static let english = Reading(readingTime: "Reading time", topics: "Topics", sources: "Sources", minutes: "{n} min", minutesLeft: "{n} min left")
-        public static let dutch = Reading(readingTime: "Leestijd", topics: "Onderwerpen", sources: "Bronnen", minutes: "{n} min", minutesLeft: "nog {n} min")
+        public static let dutch = Reading(readingTime: "Leestijd", topics: "Onderwerpen", sources: "Bronnen", minutes: "{n} min", minutesLeft: "nog {n} min", previous: "Vorige", next: "Volgende")
 
         /// `minutes` with `n` in it.
         public func minutes(

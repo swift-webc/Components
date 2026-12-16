@@ -25,14 +25,16 @@ public struct DocsProjectHubPage: SelectableComponent {
         searchPlaceholder: String? = nil,
         afterGrid: HTMLFragment = [],
         lexicon: DocsLexicon = .english,
-        includeStyles: Bool = true
+        includeStyles: Bool = true,
+        search: Bool = true
     ) {
         self.title = title
         self.lead = lead
         self.projects = projects
         self.lexicon = lexicon
         self.eyebrow = eyebrow ?? lexicon.docs
-        self.searchPlaceholder = searchPlaceholder ?? lexicon.searchProjectsPlaceholder
+        // off when the site's header searches (`DocsSite.Search`)
+        self.searchPlaceholder = search ? (searchPlaceholder ?? lexicon.searchProjectsPlaceholder) : nil
         self.afterGrid = afterGrid
         self.includeStyles = includeStyles
     }

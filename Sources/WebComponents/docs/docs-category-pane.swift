@@ -23,6 +23,10 @@ public struct DocsCategoryPane: ReusableComponent {
     public let includeReferences: Bool
     public let includeStyles: Bool
     public let includeScript: Bool
+    /// The site's tree for the contents sidebar (`DocsScopedTOC.tree`).
+    public let tree: DocsSiteTree?
+    /// After the chapter, inside its article (previous and next).
+    public let after: HTMLFragment
 
     public init(
         category: DocsCategory,
@@ -33,8 +37,12 @@ public struct DocsCategoryPane: ReusableComponent {
         definitionRelatedLinks: @escaping DocsDefinitionRelatedLinkProvider = { _, _ in [] },
         includeReferences: Bool = true,
         includeStyles: Bool = true,
-        includeScript: Bool = true
+        includeScript: Bool = true,
+        tree: DocsSiteTree? = nil,
+        after: HTMLFragment = []
     ) {
+        self.tree = tree
+        self.after = after
         self.category = category
         self.mode = mode
         self.surface = surface
@@ -55,7 +63,8 @@ public struct DocsCategoryPane: ReusableComponent {
             currentHref: currentHref,
             drawer: embeddedID == nil,
             closeLabel: lexicon.closeNavigationLabel,
-            includeStyles: false
+            includeStyles: false,
+            tree: embeddedID == nil ? tree : nil
         ).nodes
 
         return .init(
@@ -150,7 +159,8 @@ public struct DocsCategoryPane: ReusableComponent {
                 surface: documentSurface,
                 includeReferences: includeReferences,
                 includeStyles: includeStyles,
-                includeScript: includeScript
+                includeScript: includeScript,
+                after: after
             ).nodes
 
         case .definitionsIndex:
@@ -191,6 +201,8 @@ public struct DocsCategoryPane: ReusableComponent {
 
         var sheets: [CSSStyleSheet] = [
             DocsScopedTOC.stylesheet(),
+            DocsSiteTree.stylesheet(),
+            DocsSiblingLinks.stylesheet(),
             Self.stylesheet()
         ]
 
