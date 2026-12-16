@@ -447,7 +447,7 @@ public struct ArticleAuthorSection: ReusableComponent, Sendable {
                     ".\(ClassName.root)",
                     CSS.decl("box-sizing", "border-box"),
                     CSS.decl("margin", "18px 0 34px"),
-                    CSS.decl("font-family", #"var(--docs-ui-font, "Instrument Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif)"#),
+                    CSS.decl("font-family", #"var(--docs-ui-font, var(--wc-font-body, "Instrument Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif))"#),
                     CSS.decl("color", "var(--text-color, #262626)")
                 ),
 

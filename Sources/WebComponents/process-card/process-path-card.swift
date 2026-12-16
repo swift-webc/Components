@@ -391,7 +391,7 @@ public struct ProcessPathCard: ReusableComponent, Sendable {
 
                 CSS.rule(
                     ".\(ClassName.index)",
-                    CSS.decl("font-family", "\"DM Mono\", ui-monospace, SFMono-Regular, Menlo, monospace"),
+                    CSS.decl("font-family", "var(--wc-font-mono, \"DM Mono\", ui-monospace, SFMono-Regular, Menlo, monospace)"),
                     CSS.decl("font-size", ".72rem"),
                     CSS.decl("font-weight", "700"),
                     CSS.decl("letter-spacing", "-.04em")

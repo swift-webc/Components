@@ -202,7 +202,7 @@ public struct ReferencePreviewLink: ReusableComponent, Sendable {
                     CSS.decl("--wc-reference-preview-ink", .raw(PreviewRoles.ink)),
                     CSS.decl("--wc-reference-preview-muted", .raw(PreviewRoles.muted)),
                     CSS.decl("--wc-reference-preview-accent", .raw(PreviewRoles.link)),
-                    CSS.decl("--wc-reference-preview-font-family", "\"Instrument Sans\", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif"),
+                    CSS.decl("--wc-reference-preview-font-family", "var(--wc-font-body, \"Instrument Sans\", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif)"),
                     CSS.decl("font-family", "var(--wc-reference-preview-font-family)")
                 ),
 

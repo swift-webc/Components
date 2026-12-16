@@ -253,7 +253,7 @@ public struct DocsSectionIndex: ReusableComponent {
                     CSS.decl("height", "24px"),
                     CSS.decl("padding", "0 8px"),
                     CSS.decl("border-radius", "999px"),
-                    CSS.decl("font-family", "\"DM Mono\", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace"),
+                    CSS.decl("font-family", "var(--wc-font-mono, \"DM Mono\", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace)"),
                     CSS.decl("font-size", ".72rem"),
                     CSS.decl("font-weight", "640"),
                     CSS.decl("color", "var(--muted-text-color)"),

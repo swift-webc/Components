@@ -197,7 +197,7 @@ public struct HoverPreviewLink: SelectableComponent {
                     CSS.decl("--wc-hover-preview-accent-same-site", .raw(PreviewRoles.link)),
                     CSS.decl("--wc-hover-preview-accent-external", .raw("var(--external-link-color, " + PreviewRoles.link + ")")),
                     CSS.decl("--wc-hover-preview-accent", "var(--wc-hover-preview-accent-same-site)"),
-                    CSS.decl("--wc-hover-preview-font-family", "\"Instrument Sans\", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif"),
+                    CSS.decl("--wc-hover-preview-font-family", "var(--wc-font-body, \"Instrument Sans\", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif)"),
                     CSS.decl("font-family", "var(--wc-hover-preview-font-family)")
                 ),
 

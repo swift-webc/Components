@@ -133,7 +133,8 @@ public struct DocsThemeToggle: SelectableComponent {
 /// localStorage) wins; without one the page follows the OS
 /// (`prefers-color-scheme`), also when that changes. `head` holds what must
 /// run before the page paints: the `color-scheme` meta and a tiny
-/// synchronous script that sets `dark-mode` on `<html>`.
+/// synchronous script that sets `dark-mode` and `data-theme` on `<html>`
+/// (the class for docs' own rules, the attribute for the theme's).
 public struct DocsThemeScript: ReusableComponent {
     public init() {}
 
@@ -156,7 +157,7 @@ public struct DocsThemeScript: ReusableComponent {
         ]
     }
 
-    static let headSource = #"(()=>{let t=null;try{t=localStorage.getItem('theme')}catch(_){}if(t!=='dark'&&t!=='light')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.classList.toggle('dark-mode',t==='dark')})();"#
+    static let headSource = #"(()=>{let t=null;try{t=localStorage.getItem('theme')}catch(_){}if(t!=='dark'&&t!=='light')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';const r=document.documentElement;r.classList.toggle('dark-mode',t==='dark');r.dataset.theme=t})();"#
 
     private static let source = #"""
     (() => {
@@ -194,6 +195,8 @@ public struct DocsThemeScript: ReusableComponent {
             const isDark = theme === 'dark';
 
             document.documentElement.classList.toggle('dark-mode', isDark);
+            // the theme's roles (`--wc-*`) switch on `data-theme`
+            document.documentElement.dataset.theme = isDark ? 'dark' : 'light';
             if (persist) {
                 try { localStorage.setItem(storageKey, isDark ? 'dark' : 'light'); } catch (_) {}
             }
@@ -213,6 +216,17 @@ public struct DocsThemeScript: ReusableComponent {
 
             systemDark.addEventListener?.('change', (event) => {
                 if (!stored()) apply(event.matches ? 'dark' : 'light', false);
+            });
+
+            // paper is light: print (and save as PDF) in the light scheme, then restore
+            let beforePrint = null;
+            window.addEventListener('beforeprint', () => {
+                beforePrint = current();
+                apply('light', false);
+            });
+            window.addEventListener('afterprint', () => {
+                if (beforePrint) apply(beforePrint, false);
+                beforePrint = null;
             });
 
             document.addEventListener('click', (event) => {

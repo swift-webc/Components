@@ -480,7 +480,7 @@ public struct PrintableReportView: ReusableComponent, Sendable {
                     CSS.decl("padding", "32px"),
                     CSS.decl("color", "#111827"),
                     CSS.decl("background", "#fff"),
-                    CSS.decl("font-family", #""Instrument Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif"#),
+                    CSS.decl("font-family", #"var(--wc-font-body, "Instrument Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif)"#),
                     CSS.decl("line-height", "1.45")
                 ),
 

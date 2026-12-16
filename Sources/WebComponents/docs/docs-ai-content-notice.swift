@@ -208,7 +208,7 @@ public struct DocsAIContentNotice:
                     ),
                     CSS.decl(
                         "font-family",
-                        "\"DM Mono\", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace"
+                        "var(--wc-font-mono, \"DM Mono\", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace)"
                     ),
                     CSS.decl("font-size", ".68rem"),
                     CSS.decl("font-weight", "700"),

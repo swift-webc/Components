@@ -743,7 +743,7 @@ public struct DocsBibliographyBrowser: ReusableComponent {
                     CSS.decl("padding", "0 12px"),
                     CSS.decl("border", "1px solid var(--border-color)"),
                     CSS.decl("border-radius", "999px"),
-                    CSS.decl("font-family", "\"DM Mono\", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace"),
+                    CSS.decl("font-family", "var(--wc-font-mono, \"DM Mono\", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace)"),
                     CSS.decl("font-size", ".78rem"),
                     CSS.decl("color", "var(--muted-text-color)")
                 ),
@@ -831,7 +831,7 @@ public struct DocsBibliographyBrowser: ReusableComponent {
                     CSS.decl("padding", "0 5px"),
                     CSS.decl("border-radius", "999px"),
                     CSS.decl("background", "color-mix(in srgb, currentColor 10%, transparent)"),
-                    CSS.decl("font-family", "\"DM Mono\", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace"),
+                    CSS.decl("font-family", "var(--wc-font-mono, \"DM Mono\", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace)"),
                     CSS.decl("font-size", ".68rem")
                 ),
 

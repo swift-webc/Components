@@ -746,7 +746,7 @@ public struct DocsReleaseNotesPage: ReusableComponent, Sendable {
                     CSS.decl("border-radius", "999px"),
                     CSS.decl("background", "color-mix(in srgb, var(--wc-docs-release-accent) 10%, transparent)"),
                     CSS.decl("color", "var(--text-color)"),
-                    CSS.decl("font-family", "\"DM Mono\", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace"),
+                    CSS.decl("font-family", "var(--wc-font-mono, \"DM Mono\", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace)"),
                     CSS.decl("font-size", ".78rem"),
                     CSS.decl("font-weight", "650")
                 ),
@@ -855,7 +855,7 @@ public struct DocsReleaseNotesPage: ReusableComponent, Sendable {
 
                 CSS.rule(
                     ".\(block)__version",
-                    CSS.decl("font-family", "\"DM Mono\", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace"),
+                    CSS.decl("font-family", "var(--wc-font-mono, \"DM Mono\", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace)"),
                     CSS.decl("font-size", ".82rem"),
                     CSS.decl("font-weight", "680"),
                     CSS.decl("color", "var(--text-color)")
@@ -958,7 +958,7 @@ public struct DocsReleaseNotesPage: ReusableComponent, Sendable {
                     CSS.decl("margin-top", ".08em"),
                     CSS.decl("border", "1px solid currentColor"),
                     CSS.decl("border-radius", "999px"),
-                    CSS.decl("font-family", "\"DM Mono\", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace"),
+                    CSS.decl("font-family", "var(--wc-font-mono, \"DM Mono\", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace)"),
                     CSS.decl("font-size", ".72rem"),
                     CSS.decl("font-weight", "850"),
                     CSS.decl("line-height", "1"),
@@ -1064,7 +1064,7 @@ public struct DocsReleaseNotesPage: ReusableComponent, Sendable {
                     CSS.decl("padding", "6px"),
                     CSS.decl("border-radius", "12px"),
                     CSS.decl("background", "color-mix(in srgb, var(--text-color) 7%, transparent)"),
-                    CSS.decl("font-family", "\"DM Mono\", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace"),
+                    CSS.decl("font-family", "var(--wc-font-mono, \"DM Mono\", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace)"),
                     CSS.decl("font-size", ".76rem"),
                     CSS.decl("line-height", "1.45")
                 ),

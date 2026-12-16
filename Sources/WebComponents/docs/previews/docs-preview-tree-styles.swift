@@ -29,7 +29,7 @@ extension DocsPreviewTree {
                     ),
                     CSS.decl(
                         "font-family",
-                        "\"Instrument Sans\", system-ui, sans-serif"
+                        "var(--wc-font-body, \"Instrument Sans\", system-ui, sans-serif)"
                     )
                 ),
 

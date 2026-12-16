@@ -243,7 +243,7 @@ public struct QuizCard:
                     CSS.decl("height", "42px"),
                     CSS.decl("border-radius", "14px"),
                     CSS.decl("background", "color-mix(in srgb, var(--text-color) 7%, transparent)"),
-                    CSS.decl("font-family", "\"DM Mono\", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace"),
+                    CSS.decl("font-family", "var(--wc-font-mono, \"DM Mono\", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace)"),
                     CSS.decl("font-size", ".82rem"),
                     CSS.decl("font-weight", "620"),
                     CSS.decl("color", "var(--muted-text-color)")

@@ -96,7 +96,7 @@ enum QuizRuntimePanelStyles {
 
                 CSS.rule(
                     ".wc-quiz-timer strong",
-                    CSS.decl("font-family", "\"DM Mono\", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace"),
+                    CSS.decl("font-family", "var(--wc-font-mono, \"DM Mono\", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace)"),
                     CSS.decl("font-size", ".82rem"),
                     CSS.decl("color", "var(--text-color)")
                 ),

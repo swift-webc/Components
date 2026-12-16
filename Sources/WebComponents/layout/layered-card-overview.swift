@@ -527,7 +527,7 @@ public struct LayeredCardOverview: ReusableComponent, Sendable {
                     ".\(ClassName.groupIndex)",
                     CSS.decl("display", "inline-block"),
                     CSS.decl("min-width", "1.8ch"),
-                    CSS.decl("font-family", "\"DM Mono\", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace"),
+                    CSS.decl("font-family", "var(--wc-font-mono, \"DM Mono\", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace)"),
                     CSS.decl("font-size", ".58rem"),
                     CSS.decl("font-weight", "600"),
                     CSS.decl("line-height", "1"),
