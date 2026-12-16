@@ -277,6 +277,18 @@ public extension DocsSite {
 
             let chrome = chrome
             let navigation = contextNavigation(context)
+            let tree = chrome.siteTree?(context)
+            // with the tree the contents are the rail (its own bar on phones);
+            // the header's menu opens the site's drawer, as on the hubs
+            let drawer: ReusableComponentNodes = tree == nil ? .init() : (chrome.drawer.map { globalNavigation in
+                DocsMobileNavigationDrawer(
+                    site: site,
+                    context: context,
+                    lexicon: lexicon,
+                    globalNavigation: globalNavigation(context),
+                    includeStyles: false
+                ).nodes
+            } ?? .init())
 
             let page = DocsCategoryPage(
                 knowledgeBase: project.knowledgeBase,
@@ -287,17 +299,17 @@ public extension DocsSite {
                 lexicon: lexicon,
                 definitionRelatedLinks: chrome.definitionRelatedLinks,
                 themeScript: chrome.themeToggle == nil,
-                tree: chrome.siteTree?(context),
+                tree: tree,
                 header: {
-                    chrome.header(context) + navigation
+                    chrome.header(context) + navigation + drawer.body
                 }
             ).nodes
 
             return .init(
-                head: themeHead + page.head,
+                head: themeHead + drawer.head + page.head,
                 body: page.body,
-                stylesheets: page.stylesheets + themeSheets,
-                scripts: page.scripts + DocsProjectContextNavScript().nodes.scripts + themeScripts
+                stylesheets: page.stylesheets + drawer.stylesheets + themeSheets,
+                scripts: page.scripts + drawer.scripts + DocsProjectContextNavScript().nodes.scripts + themeScripts
             )
         }
 

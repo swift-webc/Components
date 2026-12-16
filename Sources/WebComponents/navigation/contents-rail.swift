@@ -49,14 +49,14 @@ public struct ContentsRail: SelectableComponent, ThemedComponent, Sendable {
         switch token {
         case .ink: return .role(.color(.text))
         case .muted: return .role(.color(.text_muted))
-        case .current: return .role(.color(.brand))
-        case .current_ground: return .role(.color(.brand_soft))
-        case .marker: return .role(.color(.brand))
+        case .current: return .role(.color(.text))
+        case .current_ground: return .literal("transparent")
+        case .marker: return .role(.color(.accent_mark))
         case .edge: return .role(.color(.border_subtle))
         case .ground: return .role(.color(.surface_raised))
         case .lift: return .role(.shadow(.low))
         case .radius: return .role(.radius(.m))
-        case .progress: return .role(.color(.brand))
+        case .progress: return .role(.color(.accent_mark))
         case .progress_track: return .role(.color(.border_subtle))
         case .top: return .literal("16px")
         case .width: return .literal("17rem")
@@ -92,14 +92,20 @@ public struct ContentsRail: SelectableComponent, ThemedComponent, Sendable {
     /// it, and links land below it and the rail's bar, measured as it
     /// changes. Nil: the `top` token decides.
     public let below: String?
+    /// The site's tree around the entries (docs): its pages, the way to
+    /// this one open, the entries nested under it (`DocsSiteTree`). The
+    /// script follows only the entries.
+    public let tree: DocsSiteTree?
 
     public init(
         label: String = "Inhoud",
         entries: [Entry],
         position: String = "{n} van {total}",
         showsProgress: Bool = true,
-        below: String? = nil
+        below: String? = nil,
+        tree: DocsSiteTree? = nil
     ) {
+        self.tree = tree
         self.below = below
         self.label = label
         self.entries = entries
@@ -119,7 +125,10 @@ public struct ContentsRail: SelectableComponent, ThemedComponent, Sendable {
 
     public func node() -> any HTMLNode {
         let e = Self.element
-        return HTML.el(.nav, HTML.attrs(["class": Self.block, "aria-label": label, "data-contents": "", "data-position": position], below.map { ["data-below": $0] } ?? [:])) {
+        var attributes: HTMLAttribute = ["class": Self.block, "aria-label": label, "data-contents": "", "data-position": position]
+        if let below { attributes.merge(["data-below": below]) }
+        if tree != nil { attributes.merge(["data-contents-tree": ""]) }
+        return HTML.el(.nav, attributes) {
             HTML.el(.details, ["class": e("fold"), "open": ""]) {
                 HTML.el(.summary, ["class": e("bar")]) {
                     HTML.span(["class": e("heading")]) {
@@ -138,28 +147,37 @@ public struct ContentsRail: SelectableComponent, ThemedComponent, Sendable {
                     HTML.span(["class": e("chevron"), "aria-hidden": "true"]) {}
                 }
                 HTML.p(["class": e("title")]) { HTML.text(label) }
-                HTML.ol(["class": e("list")]) {
-                    for (index, entry) in entries.enumerated() {
-                        HTML.li {
-                            HTML.a(
-                                "#" + entry.target,
-                                HTML.attrs(
-                                    ["class": e("link"), "data-contents-target": entry.target, "data-index": "\(index + 1)"],
-                                    index == 0 ? ["aria-current": "location"] : [:]
-                                )
-                            ) {
-                                if let number = entry.number {
-                                    HTML.span(["class": e("number")]) { HTML.text(number) }
-                                }
-                                HTML.span(["class": e("entry")]) { HTML.text(entry.title) }
-                            }
-                        }
-                    }
+                if let tree {
+                    tree.list(topics: items())
+                } else {
+                    HTML.ol(["class": e("list")]) { items() }
                 }
             }
             if showsProgress {
                 HTML.div(["class": e("progress"), "aria-hidden": "true"]) {
                     HTML.span(["class": e("progress-fill")]) {}
+                }
+            }
+        }
+    }
+
+    /// The entries as list items: the plain list's, or the topics the tree
+    /// nests under the current page.
+    private func items() -> [any HTMLNode] {
+        let e = Self.element
+        return entries.enumerated().map { index, entry in
+            HTML.li {
+                HTML.a(
+                    "#" + entry.target,
+                    HTML.attrs(
+                        ["class": e("link"), "data-contents-target": entry.target, "data-index": "\(index + 1)"],
+                        index == 0 ? ["aria-current": "location"] : [:]
+                    )
+                ) {
+                    if let number = entry.number {
+                        HTML.span(["class": e("number")]) { HTML.text(number) }
+                    }
+                    HTML.span(["class": e("entry")]) { HTML.text(entry.title) }
                 }
             }
         }
@@ -179,12 +197,15 @@ public struct ContentsRail: SelectableComponent, ThemedComponent, Sendable {
                 themedRule(e("fold") + "::-webkit-scrollbar", "display: none"),
                 themedRule(e("bar"), "display: none"),
                 themedRule(e("title"), "margin: 0 0 10px; color: \(token(.muted)); font-size: .74rem; font-weight: \(strong); letter-spacing: .08em; text-transform: uppercase"),
-                themedRule(e("list"), "display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; border-left: 1px solid \(token(.edge))"),
-                themedRule(e("link"), "display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; margin-left: -1px; padding: 6px 10px 6px 12px; border-left: 2px solid transparent; border-radius: 0 \(token(.radius)) \(token(.radius)) 0; color: \(token(.muted)); text-decoration: none; transition: color \(fast) ease, background-color \(fast) ease, border-color \(fast) ease"),
+                themedRule(e("list") + ", " + root + " .wc-docs-tree__topics", "display: grid; gap: 1px; margin: 0; padding: 0; list-style: none; border-left: 2px solid \(token(.edge))"),
+                themedRule(root + " .wc-docs-tree__topics", "margin: 4px 0 10px 10px"),
+                themedRule(root + "[data-contents-tree] " + e("title"), "position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap"),
+                themedRule(e("link"), "display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; margin-left: -2px; padding: 5px 10px 5px 12px; border-left: 2px solid transparent; border-radius: 0 \(token(.radius)) \(token(.radius)) 0; color: \(token(.muted)); text-decoration: none; transition: color \(fast) ease, background-color \(fast) ease, border-color \(fast) ease"),
                 themedRule(e("link") + ":hover", "color: \(token(.ink))"),
                 themedRule(e("link") + "[aria-current]", "border-left-color: \(token(.marker)); background: \(token(.current_ground)); color: \(token(.current))"),
                 themedRule(e("link") + ":focus-visible", "outline: var(--wc-focus-width, 2px) solid \(themeValue(.color(.focus))); outline-offset: 1px"),
-                themedRule(e("number"), "min-width: 1.6em; font-variant-numeric: tabular-nums"),
+                themedRule(e("number"), "min-width: 1.2em; opacity: .55; font-variant-numeric: tabular-nums"),
+                themedRule(e("link") + "[aria-current] " + e("number"), "opacity: .8"),
                 themedRule(e("progress"), "height: 3px; border-radius: 3px; background: \(token(.progress_track)); overflow: hidden"),
                 themedRule(e("progress-fill"), "display: block; height: 100%; width: 100%; background: \(token(.progress)); transform-origin: left; transform: scaleX(\(token(.read)))"),
                 themedRule(e("chevron"), "width: 9px; height: 9px; margin-left: auto; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-2px) rotate(45deg); transition: transform \(fast) ease"),
@@ -205,7 +226,7 @@ public struct ContentsRail: SelectableComponent, ThemedComponent, Sendable {
                     themedRule(e("chevron"), "grid-column: 2; grid-row: 1 / span 2; flex: none; margin-left: 0"),
                     themedRule(e("fold") + "[open] " + e("chevron"), "transform: translateY(2px) rotate(-135deg)"),
                     themedRule(e("fold"), "max-height: none; overflow: visible"),
-                    themedRule(e("fold") + "[open] " + e("list"), "max-height: min(60vh, 520px); overflow: auto; overscroll-behavior: contain; padding: 4px 12px 14px 16px; border-left: 0"),
+                    themedRule(e("fold") + "[open] " + e("list") + ", " + e("fold") + "[open] > .wc-docs-tree", "max-height: min(60vh, 520px); overflow: auto; overscroll-behavior: contain; padding: 4px 12px 14px 16px; border-left: 0"),
                     themedRule(e("title"), "display: none"),
                     themedRule(e("progress"), "height: 2px; border-radius: 0")
                 ),

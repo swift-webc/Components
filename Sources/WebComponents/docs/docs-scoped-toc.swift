@@ -19,9 +19,6 @@ public struct DocsScopedTOC: SelectableComponent {
     /// The drawer's close button.
     public let closeLabel: String
     public let includeStyles: Bool
-    /// The site's tree: drawn in place of the flat list, with the page's
-    /// topics nested under the current page (`DocsSiteTree`).
-    public let tree: DocsSiteTree?
 
     public init(
         id: String = "toc",
@@ -30,10 +27,8 @@ public struct DocsScopedTOC: SelectableComponent {
         currentHref: String? = nil,
         drawer: Bool = true,
         closeLabel: String = "Sluit inhoud",
-        includeStyles: Bool = true,
-        tree: DocsSiteTree? = nil
+        includeStyles: Bool = true
     ) {
-        self.tree = tree
         self.id = id
         self.navigation = navigation
         self.title = title
@@ -58,14 +53,14 @@ public struct DocsScopedTOC: SelectableComponent {
     /// The sidebar `<nav>` (named by its title, which is no heading: it
     /// precedes the page's `<h1>`) and, with `drawer`, its modal copy.
     public var nodes: ReusableComponentNodes {
-        guard !navigation.roots.isEmpty || tree != nil else {
+        guard !navigation.roots.isEmpty else {
             return .init()
         }
 
         let titleID = "\(id)-title"
         var attributes: HTMLAttribute = [
             "id": id,
-            "class": tree == nil ? "toc open \(Self.block)" : "toc open \(Self.block) \(Self.block)--tree",
+            "class": "toc open \(Self.block)",
             "aria-labelledby": titleID,
             "data-wc-docs-toc": id,
             "data-docs-mobile-menu-desktop-open": "true"
@@ -81,16 +76,10 @@ public struct DocsScopedTOC: SelectableComponent {
                     HTML.text(title)
                 }
 
-                if let tree {
-                    HTML.div(["id": listID]) {
-                        tree.list(topics: treeTopics(navigation.roots))
-                    }
-                } else {
-                    HTML.ul(["id": listID]) {
-                        renderRoots(
-                            navigation.roots
-                        )
-                    }
+                HTML.ul(["id": listID]) {
+                    renderRoots(
+                        navigation.roots
+                    )
                 }
             }
         ]
@@ -136,7 +125,7 @@ public struct DocsScopedTOC: SelectableComponent {
 
             HTML.nav(
                 [
-                    "class": tree == nil ? "\(Self.block) \(Self.block)--drawer" : "\(Self.block) \(Self.block)--drawer \(Self.block)--tree",
+                    "class": "\(Self.block) \(Self.block)--drawer",
                     "aria-labelledby": titleID,
                     "data-wc-docs-toc": drawerID
                 ]
@@ -145,34 +134,12 @@ public struct DocsScopedTOC: SelectableComponent {
                     HTML.text(title)
                 }
 
-                if let tree {
-                    tree.list(topics: treeTopics(navigation.roots))
-                } else {
-                    HTML.ul {
-                        renderRoots(
-                            navigation.roots
-                        )
-                    }
+                HTML.ul {
+                    renderRoots(
+                        navigation.roots
+                    )
                 }
             }
-        }
-    }
-
-    /// The page's topics as the tree nests them: plain links (the scroll
-    /// spy marks the one being read), no group labels.
-    private func treeTopics(
-        _ nodes: [NavigationNode]
-    ) -> HTMLFragment {
-        nodes.flatMap { node -> HTMLFragment in
-            guard let path = node.path else { return treeTopics(node.children) }
-            return [
-                HTML.li {
-                    link(label: node.label, href: path)
-                    if node.hasChildren {
-                        HTML.ul(["role": "list"]) { treeTopics(node.children) }
-                    }
-                }
-            ]
         }
     }
 

@@ -63,15 +63,18 @@ public struct DocsCategoryPane: ReusableComponent {
             currentHref: currentHref,
             drawer: embeddedID == nil,
             closeLabel: lexicon.closeNavigationLabel,
-            includeStyles: false,
-            tree: embeddedID == nil ? tree : nil
+            includeStyles: false
         ).nodes
 
         return .init(
             head: tocNodes.head + contentNodes.head,
             body: [
                 HTML.div(rootAttributes()) {
-                    tocNodes.body
+                    if let rail {
+                        rail.node()
+                    } else {
+                        tocNodes.body
+                    }
                     mainNodes(contentNodes.body)
                 }
             ],
@@ -173,11 +176,34 @@ public struct DocsCategoryPane: ReusableComponent {
         }
     }
 
+    /// With the site's tree, on a page: the contents are `ContentsRail`
+    /// (its structure, the tree around the chapter's topics), not the
+    /// sidebar list and its drawer.
+    private var rail: ContentsRail? {
+        guard let tree, embeddedID == nil else { return nil }
+        func entries(_ nodes: [NavigationNode]) -> [(String, String)] {
+            nodes.flatMap { node -> [(String, String)] in
+                guard let path = node.path, path.hasPrefix("#") else { return entries(node.children) }
+                return [(String(path.dropFirst()), node.label)] + entries(node.children)
+            }
+        }
+        let found = entries(navigation().roots)
+        return ContentsRail(
+            label: lexicon.tocTitle,
+            entries: found.enumerated().map { index, entry in
+                // the references close the chapter, unnumbered
+                ContentsRail.Entry(target: entry.0, number: entry.0 == "references" ? nil : "\(index + 1)", title: entry.1)
+            },
+            below: "#global-header",
+            tree: tree
+        )
+    }
+
     private func rootAttributes() -> HTMLAttribute {
         switch surface {
         case .page:
             return [
-                "class": "container wc-docs-category-pane wc-docs-category-pane--page",
+                "class": rail == nil ? "container wc-docs-category-pane wc-docs-category-pane--page" : "container wc-docs-category-pane wc-docs-category-pane--page wc-docs-category-pane--rail",
                 "data-wc-docs-category-pane": category.id,
                 "data-docs-category-pane-surface": "page"
             ]
@@ -201,6 +227,7 @@ public struct DocsCategoryPane: ReusableComponent {
 
         var sheets: [CSSStyleSheet] = [
             DocsScopedTOC.stylesheet(),
+            ContentsRail.css(),
             DocsSiteTree.stylesheet(),
             DocsSiblingLinks.stylesheet(),
             Self.stylesheet()
@@ -228,7 +255,7 @@ public struct DocsCategoryPane: ReusableComponent {
         var scripts: [JSScript] = []
 
         if case .page = surface {
-            scripts += DocsMobileTOCMenuScript().nodes.scripts
+            scripts += rail == nil ? DocsMobileTOCMenuScript().nodes.scripts : [ContentsRail.script]
 
             if case .scrollDocument = mode {
                 scripts += DocsReadingPreferencesScript().nodes.scripts
@@ -260,6 +287,14 @@ public struct DocsCategoryPane: ReusableComponent {
                 CSS.rule(
                     ".wc-docs-category-pane > *",
                     CSS.decl("min-width", "0")
+                ),
+
+                // the rail beside the chapter: the column's width, room on its sides
+                CSS.rule(
+                    ".wc-docs-category-pane--rail > .wc-contents",
+                    CSS.decl("--wc-contents-width", "auto"),
+                    CSS.decl("align-self", "start"),
+                    CSS.decl("margin", "16px 20px 0 var(--wc-layout-gutter, 20px)")
                 ),
 
                 CSS.rule(
@@ -299,6 +334,27 @@ public struct DocsCategoryPane: ReusableComponent {
                         ".wc-docs-category-pane--page",
                         CSS.decl("display", "block"),
                         CSS.decl("width", "100%")
+                    ),
+
+                    // with the rail: its column stays until the rail folds into its bar
+                    CSS.rule(
+                        ".wc-docs-category-pane--page.wc-docs-category-pane--rail",
+                        CSS.decl("display", "grid"),
+                        CSS.decl("grid-template-columns", "250px minmax(0, 1fr)")
+                    )
+                ),
+
+                CSS.media(
+                    "(max-width: 959px)",
+
+                    CSS.rule(
+                        ".wc-docs-category-pane--page.wc-docs-category-pane--rail",
+                        CSS.decl("display", "block")
+                    ),
+
+                    CSS.rule(
+                        ".wc-docs-category-pane--rail > .wc-contents",
+                        CSS.decl("margin", "8px var(--wc-layout-gutter, 16px) 0")
                     )
                 ),
 
