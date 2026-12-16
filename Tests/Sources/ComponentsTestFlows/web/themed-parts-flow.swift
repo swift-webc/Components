@@ -159,8 +159,9 @@ enum ThemedPartsFlowSuite:
             var detailed = nav
             detailed.footerCopy = .init(text: "Wat we doen.", details: [.init(lines: ["Straat 1", "1234 AB Plaats"], kind: .address), .init("Openingstijden", lines: ["Elke dag 9:00 – 21:00"])])
             let details = render(detailed.footer(onChild))
-            try Expect.true(details.contains("<address class=\"wc-card-nav__footer-detail\"><span class=\"wc-card-nav__footer-detail-line\">Straat 1</span><span class=\"wc-card-nav__footer-detail-line\">1234 AB Plaats</span></address>"), "footer.address-lines")
-            try Expect.true(details.contains("<span class=\"wc-card-nav__footer-detail-label\">Openingstijden</span>"), "footer.detail-label")
+            let compact = details.replacingOccurrences(of: ">\\s+<", with: "><", options: .regularExpression).replacingOccurrences(of: ">\\s+([^<]*?)\\s+<", with: ">$1<", options: .regularExpression)
+            try Expect.true(compact.contains("<address class=\"wc-card-nav__footer-detail\"><span class=\"wc-card-nav__footer-detail-line\">Straat 1</span><span class=\"wc-card-nav__footer-detail-line\">1234 AB Plaats</span></address>"), "footer.address-lines")
+            try Expect.true(compact.contains("<span class=\"wc-card-nav__footer-detail-label\">Openingstijden</span>"), "footer.detail-label")
 
             let css = nav.css().render()
             let stripped = css.replacingOccurrences(of: "var\\(--wc-[a-z0-9-]+, #[0-9a-fA-F]{6}\\)", with: "", options: .regularExpression)
