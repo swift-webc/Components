@@ -111,7 +111,9 @@ public struct Wayfinding: Sendable {
                         }
                     }
                     HTML.el(.details, ["class": "\(b)__menu"]) {
-                        HTML.el(.summary, ["aria-label": copy.pages]) { HTML.text(currentLabel) }
+                        HTML.el(.summary, ["aria-label": copy.pages]) {
+                            HTML.span(["class": "\(b)__label"]) { HTML.text(currentLabel) }
+                        }
                         HTML.ul(["role": "list"]) {
                             for (label, item) in options { HTML.li { option(label, item) } }
                         }
@@ -139,10 +141,11 @@ public struct Wayfinding: Sendable {
                 themedRule("\(b)__trail", "display: flex; align-items: center; gap: 6px; min-width: 0; margin: 0; padding: 0; list-style: none; white-space: nowrap"),
                 themedRule("\(b)__trail > li", "display: flex; align-items: center; gap: 6px; min-width: 0"),
                 themedRule("\(b)__trail > li + li::before", "content: \"›\"; color: \(soft); opacity: .7"),
-                themedRule("\(b)__step a", "color: \(soft); text-decoration: none"),
+                themedRule("\(b)__trail > li\(b)__step", "flex: 0 1 auto; max-width: 16em"),
+                themedRule("\(b)__step a", "display: block; overflow: hidden; text-overflow: ellipsis; color: \(soft); text-decoration: none"),
                 themedRule("\(b)__step a:hover", "color: \(ink); text-decoration: underline; text-underline-offset: 3px"),
                 themedRule("\(b)__step--fold", "color: \(soft)"),
-                themedRule("\(b)__here", "flex: 1 1 auto; min-width: 0"),
+                themedRule("\(b)__trail > li\(b)__here", "flex: 0 1 auto; min-width: 0; max-width: 100%"),
 
                 // the switch: pills when few, otherwise the ▾ menu; the plain name only beside a tree
                 themedRule("\(b)__current", "display: none; color: \(ink); font-weight: var(--wc-weight-strong, 600); overflow: hidden; text-overflow: ellipsis"),
@@ -152,10 +155,11 @@ public struct Wayfinding: Sendable {
                 themedRule("\(b)__pills a[aria-current]", "background: \(card); color: \(ink); box-shadow: \(low)"),
                 themedRule("\(b)[data-way=\"pills\"] \(b)__menu", "display: none"),
 
-                themedRule("\(b)__menu", "position: relative"),
-                themedRule("\(b)__menu summary", "display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px; border-radius: \(pill); box-shadow: inset 0 0 0 1px \(line); color: \(ink); font-weight: var(--wc-weight-strong, 600); list-style: none; cursor: pointer"),
+                themedRule("\(b)__menu", "position: relative; min-width: 0; max-width: 100%"),
+                themedRule("\(b)__label", "min-width: 0; overflow: hidden; text-overflow: ellipsis"),
+                themedRule("\(b)__menu summary", "display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px; border-radius: \(pill); box-shadow: inset 0 0 0 1px \(line); color: \(ink); font-weight: var(--wc-weight-strong, 600); list-style: none; cursor: pointer; max-width: 100%; box-sizing: border-box"),
                 themedRule("\(b)__menu summary::-webkit-details-marker", "display: none"),
-                themedRule("\(b)__menu summary::after", "content: \"\"; width: 6px; height: 6px; margin-top: -3px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg)"),
+                themedRule("\(b)__menu summary::after", "content: \"\"; flex: none; width: 6px; height: 6px; margin-top: -3px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg)"),
                 themedRule("\(b)__menu[open] summary::after", "margin-top: 3px; transform: rotate(-135deg)"),
                 themedRule("\(b)__menu ul", "position: absolute; left: 0; top: calc(100% + 8px); z-index: 50; min-width: 220px; max-height: min(60vh, 420px); overflow: auto; scrollbar-width: none; margin: 0; padding: 6px; list-style: none; border-radius: \(radius); background: \(card); box-shadow: \(high)"),
                 themedRule("\(b)__menu ul a", "display: block; padding: 8px 12px; border-radius: var(--wc-radius-m, 8px); color: \(ink); text-decoration: none; white-space: nowrap"),
@@ -165,9 +169,9 @@ public struct Wayfinding: Sendable {
             media: [
                 // narrow, by the row's own width: "‹ parent" and the switch as a menu
                 CSSMedia(query: "@container way (max-width: 560px)", rules: [
-                    themedRule("\(b)__step", "display: none"),
-                    themedRule("\(b)__step:nth-last-child(2)", "display: flex"),
-                    themedRule("\(b)__step:nth-last-child(2) a::before", "content: \"‹ \""),
+                    themedRule("\(b)__trail > li\(b)__step", "display: none"),
+                    themedRule("\(b)__trail > li\(b)__step:nth-last-child(2)", "display: flex; flex: 0 1 auto; max-width: 45%"),
+                    themedRule("\(b)__trail > li\(b)__step:nth-last-child(2) a::before", "content: \"‹ \""),
                     themedRule("\(b)__trail > li + li::before", "content: none"),
                     themedRule("\(b)__trail", "gap: 12px"),
                     themedRule("\(b)__pills", "display: none"),
