@@ -19,10 +19,10 @@ extension DocsPreviewTree {
                     CSS.decl("width", "100%"),
                     CSS.decl("min-width", "0"),
                     CSS.decl("overflow", "hidden"),
-                    CSS.decl("border", "1px solid var(--border-color)"),
+                    CSS.decl("border", "1px solid var(--wc-color-border-subtle, var(--border-color))"),
                     CSS.decl("border-radius", "18px"),
-                    CSS.decl("background", "var(--background-color)"),
-                    CSS.decl("color", "var(--text-color)"),
+                    CSS.decl("background", "var(--wc-color-surface, var(--background-color))"),
+                    CSS.decl("color", "var(--wc-color-text, var(--text-color))"),
                     CSS.decl(
                         "box-shadow",
                         "0 20px 56px rgba(15, 23, 42, .10)"
@@ -73,11 +73,11 @@ extension DocsPreviewTree {
                     CSS.decl("padding", "18px 12px 26px"),
                     CSS.decl(
                         "border-right",
-                        "1px solid var(--border-color)"
+                        "1px solid var(--wc-color-border-subtle, var(--border-color))"
                     ),
                     CSS.decl(
                         "background",
-                        "var(--surface-soft-color)"
+                        "var(--wc-color-surface-soft, var(--surface-soft-color))"
                     ),
                     CSS.decl("overscroll-behavior", "contain"),
                     CSS.decl("scrollbar-width", "thin")
@@ -110,11 +110,11 @@ extension DocsPreviewTree {
                     "\(root)__tree-item[aria-selected=\"true\"] > \(root)__node-row",
                     CSS.decl(
                         "background",
-                        "color-mix(in srgb, var(--link-color) 10%, transparent)"
+                        "color-mix(in srgb, var(--wc-color-link, var(--link-color)) 10%, transparent)"
                     ),
                     CSS.decl(
                         "box-shadow",
-                        "inset 3px 0 0 var(--link-color)"
+                        "inset 3px 0 0 var(--wc-color-link, var(--link-color))"
                     )
                 ),
 
@@ -131,7 +131,7 @@ extension DocsPreviewTree {
                     CSS.decl("padding", "0"),
                     CSS.decl("border", "0"),
                     CSS.decl("background", "transparent"),
-                    CSS.decl("color", "var(--muted-text-color)"),
+                    CSS.decl("color", "var(--wc-color-text-muted, var(--muted-text-color))"),
                     CSS.decl("cursor", "pointer")
                 ),
 
@@ -162,7 +162,7 @@ extension DocsPreviewTree {
 
                 CSS.rule(
                     "\(root)__node-kind",
-                    CSS.decl("color", "var(--muted-text-color)"),
+                    CSS.decl("color", "var(--wc-color-text-muted, var(--muted-text-color))"),
                     CSS.decl("font-size", ".63rem"),
                     CSS.decl("font-weight", "700"),
                     CSS.decl("letter-spacing", ".08em"),
@@ -186,20 +186,20 @@ extension DocsPreviewTree {
                     CSS.decl("width", "28px"),
                     CSS.decl("height", "28px"),
                     CSS.decl("border-radius", "8px"),
-                    CSS.decl("color", "var(--muted-text-color)"),
+                    CSS.decl("color", "var(--wc-color-text-muted, var(--muted-text-color))"),
                     CSS.decl("text-decoration", "none")
                 ),
 
                 CSS.rule(
                     "\(root)__node-open:hover",
-                    CSS.decl("background", "var(--surface-color)"),
-                    CSS.decl("color", "var(--link-color)"),
+                    CSS.decl("background", "var(--wc-color-surface-raised, var(--surface-color))"),
+                    CSS.decl("color", "var(--wc-color-link, var(--link-color))"),
                     CSS.decl("text-decoration", "none")
                 ),
 
                 CSS.rule(
                     "\(root)__toggle:focus-visible, \(root)__select:focus-visible, \(root)__node-open:focus-visible",
-                    CSS.decl("outline", "2px solid var(--link-color)"),
+                    CSS.decl("outline", "2px solid var(--wc-color-link, var(--link-color))"),
                     CSS.decl("outline-offset", "1px")
                 ),
 
@@ -208,7 +208,7 @@ extension DocsPreviewTree {
                     CSS.decl("min-width", "0"),
                     CSS.decl("overflow", "auto"),
                     CSS.decl("padding", "clamp(26px, 4vw, 46px)"),
-                    CSS.decl("background", "var(--surface-color)"),
+                    CSS.decl("background", "var(--wc-color-surface-raised, var(--surface-color))"),
                     CSS.decl("overscroll-behavior", "contain"),
                     CSS.decl("scrollbar-width", "thin")
                 ),
@@ -216,7 +216,7 @@ extension DocsPreviewTree {
                 CSS.rule(
                     "\(root)__panel-kind",
                     CSS.decl("margin", "0 0 8px"),
-                    CSS.decl("color", "var(--link-color)"),
+                    CSS.decl("color", "var(--wc-color-link, var(--link-color))"),
                     CSS.decl("font-size", ".68rem"),
                     CSS.decl("font-weight", "750"),
                     CSS.decl("letter-spacing", ".1em"),
@@ -234,7 +234,7 @@ extension DocsPreviewTree {
                 CSS.rule(
                     "\(root)__path",
                     CSS.decl("margin", "12px 0 0"),
-                    CSS.decl("color", "var(--muted-text-color)"),
+                    CSS.decl("color", "var(--wc-color-text-muted, var(--muted-text-color))"),
                     CSS.decl("font-size", ".76rem"),
                     CSS.decl("line-height", "1.45")
                 ),
@@ -263,11 +263,11 @@ extension DocsPreviewTree {
                     CSS.decl("display", "grid"),
                     CSS.decl("gap", "4px"),
                     CSS.decl("padding", "15px"),
-                    CSS.decl("border", "1px solid var(--border-color)"),
+                    CSS.decl("border", "1px solid var(--wc-color-border-subtle, var(--border-color))"),
                     CSS.decl("border-radius", "12px"),
                     CSS.decl(
                         "background",
-                        "var(--surface-soft-color)"
+                        "var(--wc-color-surface-soft, var(--surface-soft-color))"
                     )
                 ),
 
@@ -279,7 +279,7 @@ extension DocsPreviewTree {
 
                 CSS.rule(
                     "\(root)__metric-label",
-                    CSS.decl("color", "var(--muted-text-color)"),
+                    CSS.decl("color", "var(--wc-color-text-muted, var(--muted-text-color))"),
                     CSS.decl("font-size", ".72rem")
                 ),
 
@@ -298,10 +298,10 @@ extension DocsPreviewTree {
                     CSS.decl("gap", "16px"),
                     CSS.decl("width", "100%"),
                     CSS.decl("padding", "11px 13px"),
-                    CSS.decl("border", "1px solid var(--border-color)"),
+                    CSS.decl("border", "1px solid var(--wc-color-border-subtle, var(--border-color))"),
                     CSS.decl("border-radius", "10px"),
                     CSS.decl("background", "transparent"),
-                    CSS.decl("color", "var(--text-color)"),
+                    CSS.decl("color", "var(--wc-color-text, var(--text-color))"),
                     CSS.decl("font", "inherit"),
                     CSS.decl("text-align", "left"),
                     CSS.decl("cursor", "pointer")
@@ -311,15 +311,15 @@ extension DocsPreviewTree {
                     "\(root)__child:hover",
                     CSS.decl(
                         "background",
-                        "var(--surface-soft-color)"
+                        "var(--wc-color-surface-soft, var(--surface-soft-color))"
                     ),
-                    CSS.decl("border-color", "var(--link-color)")
+                    CSS.decl("border-color", "var(--wc-color-link, var(--link-color))")
                 ),
 
                 CSS.rule(
                     "\(root)__unavailable",
                     CSS.decl("margin", "22px 0 0"),
-                    CSS.decl("color", "var(--muted-text-color)"),
+                    CSS.decl("color", "var(--wc-color-text-muted, var(--muted-text-color))"),
                     CSS.decl("font-size", ".78rem")
                 ),
 
@@ -331,17 +331,17 @@ extension DocsPreviewTree {
                     CSS.decl("gap", "18px"),
                     CSS.decl("min-height", "58px"),
                     CSS.decl("padding", "12px 20px"),
-                    CSS.decl("border-top", "1px solid var(--border-color)"),
+                    CSS.decl("border-top", "1px solid var(--wc-color-border-subtle, var(--border-color))"),
                     CSS.decl(
                         "background",
-                        "var(--surface-soft-color)"
+                        "var(--wc-color-surface-soft, var(--surface-soft-color))"
                     )
                 ),
 
                 CSS.rule(
                     "\(root)__current",
                     CSS.decl("overflow", "hidden"),
-                    CSS.decl("color", "var(--muted-text-color)"),
+                    CSS.decl("color", "var(--wc-color-text-muted, var(--muted-text-color))"),
                     CSS.decl("font-size", ".8rem"),
                     CSS.decl("text-overflow", "ellipsis"),
                     CSS.decl("white-space", "nowrap")
@@ -350,7 +350,7 @@ extension DocsPreviewTree {
                 CSS.rule(
                     "\(root)__destination",
                     CSS.decl("flex", "0 0 auto"),
-                    CSS.decl("color", "var(--link-color)"),
+                    CSS.decl("color", "var(--wc-color-link, var(--link-color))"),
                     CSS.decl("font-size", ".9rem"),
                     CSS.decl("font-weight", "720"),
                     CSS.decl("text-decoration", "none")
@@ -402,7 +402,7 @@ extension DocsPreviewTree {
                         CSS.decl("border-right", "0"),
                         CSS.decl(
                             "border-bottom",
-                            "1px solid var(--border-color)"
+                            "1px solid var(--wc-color-border-subtle, var(--border-color))"
                         )
                     ),
 

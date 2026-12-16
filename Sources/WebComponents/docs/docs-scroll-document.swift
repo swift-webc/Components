@@ -789,7 +789,7 @@ public struct DocsScrollDocument: SelectableComponent {
                     CSS.decl("font-weight", "750"),
                     CSS.decl("letter-spacing", ".12em"),
                     CSS.decl("text-transform", "uppercase"),
-                    CSS.decl("color", "var(--muted-text-color)")
+                    CSS.decl("color", "var(--wc-color-text-muted, var(--muted-text-color))")
                 ),
 
                 CSS.rule(
@@ -806,7 +806,7 @@ public struct DocsScrollDocument: SelectableComponent {
                     CSS.decl("margin", "18px 0 0"),
                     CSS.decl("font-size", "1.08rem"),
                     CSS.decl("line-height", "1.56"),
-                    CSS.decl("color", "var(--muted-text-color)")
+                    CSS.decl("color", "var(--wc-color-text-muted, var(--muted-text-color))")
                 ),
 
                 CSS.rule(
@@ -829,7 +829,7 @@ public struct DocsScrollDocument: SelectableComponent {
                     ".\(block)__section-header",
                     CSS.decl("margin", "0 0 28px"),
                     CSS.decl("padding-bottom", "16px"),
-                    CSS.decl("border-bottom", "1px solid var(--border-color)")
+                    CSS.decl("border-bottom", "1px solid var(--wc-color-border-subtle, var(--border-color))")
                 ),
 
                 CSS.rule(
@@ -844,7 +844,7 @@ public struct DocsScrollDocument: SelectableComponent {
                     ".\(block)__section-header p",
                     CSS.decl("margin", "10px 0 0"),
                     CSS.decl("line-height", "1.52"),
-                    CSS.decl("color", "var(--muted-text-color)")
+                    CSS.decl("color", "var(--wc-color-text-muted, var(--muted-text-color))")
                 ),
 
                 CSS.rule(
@@ -886,7 +886,7 @@ public struct DocsScrollDocument: SelectableComponent {
                     ".\(block)__item-summary",
                     CSS.decl("margin", "8px 0 0"),
                     CSS.decl("line-height", "1.5"),
-                    CSS.decl("color", "var(--muted-text-color)")
+                    CSS.decl("color", "var(--wc-color-text-muted, var(--muted-text-color))")
                 ),
 
                 CSS.rule(

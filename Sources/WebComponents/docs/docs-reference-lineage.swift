@@ -251,7 +251,7 @@ public struct DocsReferenceLineage: ReusableComponent, Sendable {
                 CSS.rule(
                     ".\(block)",
                     CSS.decl("margin", "1.5rem 0"),
-                    CSS.decl("color", "var(--text-color, currentColor)")
+                    CSS.decl("color", "var(--wc-color-text, var(--text-color, currentColor))")
                 ),
                 CSS.rule(
                     ".\(block)__caption",
@@ -266,7 +266,7 @@ public struct DocsReferenceLineage: ReusableComponent, Sendable {
                 CSS.rule(
                     ".\(block)__summary",
                     CSS.decl("font-size", ".9rem"),
-                    CSS.decl("color", "color-mix(in srgb, var(--text-color, currentColor) 55%, transparent)")
+                    CSS.decl("color", "color-mix(in srgb, var(--wc-color-text, var(--text-color, currentColor)) 55%, transparent)")
                 ),
                 CSS.rule(
                     ".\(block)__body",
@@ -312,7 +312,7 @@ public struct DocsReferenceLineage: ReusableComponent, Sendable {
                     ".\(block)__link--conceptual",
                     CSS.decl("background", "transparent"),
                     CSS.decl("font-style", "italic"),
-                    CSS.decl("box-shadow", "inset 0 0 0 1px color-mix(in srgb, var(--text-color, currentColor) 30%, transparent)")
+                    CSS.decl("box-shadow", "inset 0 0 0 1px color-mix(in srgb, var(--wc-color-text, var(--text-color, currentColor)) 30%, transparent)")
                 ),
                 CSS.rule(
                     ".\(block)__link--unverified::after",
@@ -321,7 +321,7 @@ public struct DocsReferenceLineage: ReusableComponent, Sendable {
                 ),
                 CSS.rule(
                     ".\(block)__node",
-                    CSS.decl("fill", "var(--background-color, Canvas)"),
+                    CSS.decl("fill", "var(--wc-color-surface, var(--background-color, Canvas))"),
                     CSS.decl("stroke", "currentColor"),
                     CSS.decl("stroke-width", "2")
                 ),
@@ -368,7 +368,7 @@ public struct DocsReferenceLineage: ReusableComponent, Sendable {
                     CSS.decl("border-radius", "999px"),
                     CSS.decl("color", "inherit"),
                     CSS.decl("text-decoration", "none"),
-                    CSS.decl("background", "color-mix(in srgb, var(--text-color, currentColor) 8%, transparent)"),
+                    CSS.decl("background", "color-mix(in srgb, var(--wc-color-text, var(--text-color, currentColor)) 8%, transparent)"),
                     CSS.decl("flex", "0 1 auto"),
                     CSS.decl("overflow", "hidden"),
                     CSS.decl("text-overflow", "ellipsis")
@@ -380,7 +380,7 @@ public struct DocsReferenceLineage: ReusableComponent, Sendable {
                 CSS.rule(
                     ".\(block)__work",
                     CSS.decl("font-size", ".85rem"),
-                    CSS.decl("color", "color-mix(in srgb, var(--text-color, currentColor) 55%, transparent)"),
+                    CSS.decl("color", "color-mix(in srgb, var(--wc-color-text, var(--text-color, currentColor)) 55%, transparent)"),
                     CSS.decl("overflow", "hidden"),
                     CSS.decl("text-overflow", "ellipsis"),
                     CSS.decl("white-space", "nowrap")

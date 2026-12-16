@@ -250,7 +250,7 @@ public struct BoxContentTimeline:
                     CSS.decl("display", "inline-block"),
                     CSS.decl("width", "2px"),
                     CSS.decl("height", "44px"),
-                    CSS.decl("background", "var(--flow-arrow-color, var(--text-color, #0f172a))"),
+                    CSS.decl("background", "var(--flow-arrow-color, var(--wc-color-text, var(--text-color, #0f172a)))"),
                     CSS.decl("border-radius", "999px")
                 ),
 
@@ -265,7 +265,7 @@ public struct BoxContentTimeline:
                     CSS.decl("height", "0"),
                     CSS.decl("border-left", "7px solid transparent"),
                     CSS.decl("border-right", "7px solid transparent"),
-                    CSS.decl("border-top", "10px solid var(--flow-arrow-color, var(--text-color, #0f172a))")
+                    CSS.decl("border-top", "10px solid var(--flow-arrow-color, var(--wc-color-text, var(--text-color, #0f172a)))")
                 )
             ],
             media: [

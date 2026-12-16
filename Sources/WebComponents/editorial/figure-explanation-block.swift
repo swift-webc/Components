@@ -217,11 +217,11 @@ public extension FigureExplanationBlock {
             rules: [
                 CSS.rule(
                     s.root,
-                    decl(v.mediaBackground, "var(--surface-strong, var(--code-bg-color, #ffffff))"),
-                    decl(v.mediaBorder, "var(--border-color, rgba(15, 23, 42, 0.10))"),
+                    decl(v.mediaBackground, "var(--surface-strong, var(--wc-color-surface-soft, var(--code-bg-color, #ffffff)))"),
+                    decl(v.mediaBorder, "var(--wc-color-border-subtle, var(--border-color, rgba(15, 23, 42, 0.10)))"),
                     decl(v.mediaShadow, "var(--shadow-soft, none)"),
-                    decl(v.captionText, "var(--ref-meta-text-color, var(--text-color, #0f172a))"),
-                    decl(v.explanationText, "var(--text-color, #0f172a)"),
+                    decl(v.captionText, "var(--ref-meta-text-color, var(--wc-color-text, var(--text-color, #0f172a)))"),
+                    decl(v.explanationText, "var(--wc-color-text, var(--text-color, #0f172a))"),
 
                     CSS.decl("display", "grid"),
                     CSS.decl("gap", "14px"),

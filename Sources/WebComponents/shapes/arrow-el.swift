@@ -203,7 +203,7 @@ extension Arrow {
                     CSS.decl("display", "inline-block"),
                     CSS.decl("width", "54px"),
                     CSS.decl("height", "2px"),
-                    CSS.decl("color", "var(--flow-arrow-color, var(--text-color, #0f172a))"),
+                    CSS.decl("color", "var(--flow-arrow-color, var(--wc-color-text, var(--text-color, #0f172a)))"),
                     CSS.decl("background", "currentColor"),
                     CSS.decl("border-radius", "999px")
                 ),
@@ -249,7 +249,7 @@ extension Arrow {
                     CSS.decl("font-size", "0.9rem"),
                     CSS.decl(
                         "color",
-                        "var(--flow-label-color, var(--ref-meta-text-color, var(--text-color, #0f172a)))"
+                        "var(--flow-label-color, var(--ref-meta-text-color, var(--wc-color-text, var(--text-color, #0f172a))))"
                     ),
                     CSS.decl("line-height", "1.15"),
                     CSS.decl("text-align", "center"),

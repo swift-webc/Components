@@ -172,16 +172,16 @@ public struct DocsAIContentNotice:
                     CSS.decl("padding", "14px 16px"),
                     CSS.decl(
                         "border",
-                        "1px solid color-mix(in srgb, var(--text-color) 12%, transparent)"
+                        "1px solid color-mix(in srgb, var(--wc-color-text, var(--text-color)) 12%, transparent)"
                     ),
                     CSS.decl("border-radius", "14px"),
                     CSS.decl(
                         "background",
-                        "color-mix(in srgb, var(--surface-color, var(--background-color)) 95%, var(--text-color) 5%)"
+                        "color-mix(in srgb, var(--wc-color-surface-raised, var(--surface-color, var(--background-color))) 95%, var(--wc-color-text, var(--text-color)) 5%)"
                     ),
                     CSS.decl(
                         "color",
-                        "var(--text-color)"
+                        "var(--wc-color-text, var(--text-color))"
                     )
                 ),
 
@@ -196,15 +196,15 @@ public struct DocsAIContentNotice:
                     CSS.decl("border-radius", "10px"),
                     CSS.decl(
                         "border",
-                        "1px solid color-mix(in srgb, var(--link-color) 24%, transparent)"
+                        "1px solid color-mix(in srgb, var(--wc-color-link, var(--link-color)) 24%, transparent)"
                     ),
                     CSS.decl(
                         "background",
-                        "color-mix(in srgb, var(--link-color) 9%, transparent)"
+                        "color-mix(in srgb, var(--wc-color-link, var(--link-color)) 9%, transparent)"
                     ),
                     CSS.decl(
                         "color",
-                        "color-mix(in srgb, var(--link-color) 74%, var(--text-color))"
+                        "color-mix(in srgb, var(--wc-color-link, var(--link-color)) 74%, var(--wc-color-text, var(--text-color)))"
                     ),
                     CSS.decl(
                         "font-family",
@@ -235,7 +235,7 @@ public struct DocsAIContentNotice:
                     CSS.decl("font-size", ".78rem"),
                     CSS.decl(
                         "color",
-                        "var(--muted-text-color, color-mix(in srgb, var(--text-color) 68%, transparent))"
+                        "var(--wc-color-text-muted, var(--muted-text-color, color-mix(in srgb, var(--text-color) 68%, transparent)))"
                     )
                 ),
 
@@ -258,7 +258,7 @@ public struct DocsAIContentNotice:
                     CSS.decl("line-height", "1.5"),
                     CSS.decl(
                         "color",
-                        "var(--muted-text-color, color-mix(in srgb, var(--text-color) 68%, transparent))"
+                        "var(--wc-color-text-muted, var(--muted-text-color, color-mix(in srgb, var(--text-color) 68%, transparent)))"
                     )
                 )
             ],

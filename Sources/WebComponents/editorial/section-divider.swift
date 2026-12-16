@@ -139,7 +139,7 @@ public extension SectionDivider {
                     CSS.decl("display", "block"),
                     CSS.decl("flex", "1 1 auto"),
                     CSS.decl("height", "1px"),
-                    CSS.decl("background", "var(--border-color, rgba(15, 23, 42, 0.14))")
+                    CSS.decl("background", "var(--wc-color-border-subtle, var(--border-color, rgba(15, 23, 42, 0.14)))")
                 ),
 
                 CSS.rule(
@@ -150,7 +150,7 @@ public extension SectionDivider {
                     CSS.decl("font-weight", "650"),
                     CSS.decl("letter-spacing", "0.05em"),
                     CSS.decl("text-transform", "uppercase"),
-                    CSS.decl("color", "var(--ref-meta-text-color, var(--text-color, #0f172a))"),
+                    CSS.decl("color", "var(--ref-meta-text-color, var(--wc-color-text, var(--text-color, #0f172a)))"),
                     CSS.decl("opacity", "0.8")
                 ),
 

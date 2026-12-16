@@ -230,9 +230,9 @@ public struct DocsActionCard: ReusableComponent, Sendable {
                     CSS.decl("display", "block"),
                     CSS.decl("padding", "22px"),
                     CSS.decl("border-radius", "18px"),
-                    CSS.decl("border", "1px solid var(--project-hub-border, var(--border-color, rgba(0, 0, 0, .12)))"),
-                    CSS.decl("background", "var(--project-hub-surface, var(--surface-color, #ffffff))"),
-                    CSS.decl("color", "var(--project-hub-text, var(--text-color, #222222))"),
+                    CSS.decl("border", "1px solid var(--project-hub-border, var(--wc-color-border-subtle, var(--border-color, rgba(0, 0, 0, .12))))"),
+                    CSS.decl("background", "var(--project-hub-surface, var(--wc-color-surface-raised, var(--surface-color, #ffffff)))"),
+                    CSS.decl("color", "var(--project-hub-text, var(--wc-color-text, var(--text-color, #222222)))"),
                     CSS.decl("text-decoration", "none"),
                     CSS.decl("box-sizing", "border-box"),
                     CSS.decl("min-height", "172px")
@@ -241,7 +241,7 @@ public struct DocsActionCard: ReusableComponent, Sendable {
                 CSS.rule(
                     ".\(block):hover",
                     CSS.decl("text-decoration", "none"),
-                    CSS.decl("background", "var(--project-hub-soft, var(--surface-soft-color, #eeeeee))")
+                    CSS.decl("background", "var(--project-hub-soft, var(--wc-color-surface-soft, var(--surface-soft-color, #eeeeee)))")
                 ),
 
                 CSS.rule(
@@ -252,7 +252,7 @@ public struct DocsActionCard: ReusableComponent, Sendable {
                     CSS.decl("font-weight", "750"),
                     CSS.decl("letter-spacing", ".1em"),
                     CSS.decl("text-transform", "uppercase"),
-                    CSS.decl("color", "var(--project-hub-muted, var(--muted-text-color, rgba(0, 0, 0, .62)))")
+                    CSS.decl("color", "var(--project-hub-muted, var(--wc-color-text-muted, var(--muted-text-color, rgba(0, 0, 0, .62))))")
                 ),
 
                 CSS.rule(
@@ -272,9 +272,9 @@ public struct DocsActionCard: ReusableComponent, Sendable {
                     CSS.decl("height", "34px"),
                     CSS.decl("flex", "0 0 34px"),
                     CSS.decl("border-radius", "12px"),
-                    CSS.decl("border", "1px solid color-mix(in srgb, var(--link-color, currentColor) 28%, transparent)"),
-                    CSS.decl("background", "color-mix(in srgb, var(--link-color, currentColor) 10%, transparent)"),
-                    CSS.decl("color", "var(--link-color, currentColor)")
+                    CSS.decl("border", "1px solid color-mix(in srgb, var(--wc-color-link, var(--link-color, currentColor)) 28%, transparent)"),
+                    CSS.decl("background", "color-mix(in srgb, var(--wc-color-link, var(--link-color, currentColor)) 10%, transparent)"),
+                    CSS.decl("color", "var(--wc-color-link, var(--link-color, currentColor))")
                 ),
 
                 CSS.rule(
@@ -285,21 +285,21 @@ public struct DocsActionCard: ReusableComponent, Sendable {
                 CSS.rule(
                     ".\(block)__icon--quiz",
                     CSS.decl("border-radius", "999px"),
-                    CSS.decl("background", "color-mix(in srgb, var(--link-color, currentColor) 16%, transparent)")
+                    CSS.decl("background", "color-mix(in srgb, var(--wc-color-link, var(--link-color, currentColor)) 16%, transparent)")
                 ),
 
                 CSS.rule(
                     ".\(block)__icon--resource",
                     CSS.decl("border-radius", "10px"),
-                    CSS.decl("background", "color-mix(in srgb, var(--link-color, currentColor) 8%, transparent)")
+                    CSS.decl("background", "color-mix(in srgb, var(--wc-color-link, var(--link-color, currentColor)) 8%, transparent)")
                 ),
 
                 CSS.rule(
                     ".\(block)__icon--bibliography",
                     CSS.decl("border-radius", "9px"),
-                    CSS.decl("color", "color-mix(in srgb, var(--text-color, currentColor) 54%, var(--link-color, currentColor) 46%)"),
-                    CSS.decl("background", "color-mix(in srgb, var(--link-color, currentColor) 7%, transparent)"),
-                    CSS.decl("border-color", "color-mix(in srgb, var(--text-color, currentColor) 12%, var(--link-color, currentColor) 18%)")
+                    CSS.decl("color", "color-mix(in srgb, var(--wc-color-text, var(--text-color, currentColor)) 54%, var(--wc-color-link, var(--link-color, currentColor)) 46%)"),
+                    CSS.decl("background", "color-mix(in srgb, var(--wc-color-link, var(--link-color, currentColor)) 7%, transparent)"),
+                    CSS.decl("border-color", "color-mix(in srgb, var(--wc-color-text, var(--text-color, currentColor)) 12%, var(--wc-color-link, var(--link-color, currentColor)) 18%)")
                 ),
 
                 CSS.rule(
@@ -341,7 +341,7 @@ public struct DocsActionCard: ReusableComponent, Sendable {
                     ".\(block) p",
                     CSS.decl("margin", "12px 0 0"),
                     CSS.decl("line-height", "1.55"),
-                    CSS.decl("color", "var(--project-hub-muted, var(--muted-text-color, rgba(0, 0, 0, .62)))")
+                    CSS.decl("color", "var(--project-hub-muted, var(--wc-color-text-muted, var(--muted-text-color, rgba(0, 0, 0, .62))))")
                 ),
 
                 CSS.rule(
@@ -350,7 +350,7 @@ public struct DocsActionCard: ReusableComponent, Sendable {
                     CSS.decl("margin", "18px 0 0"),
                     CSS.decl("font-size", ".82rem"),
                     CSS.decl("font-weight", "650"),
-                    CSS.decl("color", "var(--project-hub-muted, var(--muted-text-color, rgba(0, 0, 0, .62)))")
+                    CSS.decl("color", "var(--project-hub-muted, var(--wc-color-text-muted, var(--muted-text-color, rgba(0, 0, 0, .62))))")
                 )
             ]
         )
@@ -424,7 +424,7 @@ public struct DocsActionSection: ReusableComponent, Sendable {
                     CSS.decl("margin", "26px 0 0"),
                     CSS.decl("padding", "24px"),
                     CSS.decl("border-radius", "24px"),
-                    CSS.decl("border", "1px solid var(--project-hub-border, var(--border-color, rgba(0, 0, 0, .12)))"),
+                    CSS.decl("border", "1px solid var(--project-hub-border, var(--wc-color-border-subtle, var(--border-color, rgba(0, 0, 0, .12))))"),
                     CSS.decl("background", "color-mix(in srgb, var(--project-hub-surface, #ffffff) 82%, transparent)")
                 ),
 
@@ -466,7 +466,7 @@ public struct DocsActionSection: ReusableComponent, Sendable {
                     CSS.decl("max-width", "none"),
                     CSS.decl("margin", "0"),
                     CSS.decl("line-height", "1.55"),
-                    CSS.decl("color", "var(--project-hub-muted, var(--muted-text-color, rgba(0, 0, 0, .62)))")
+                    CSS.decl("color", "var(--project-hub-muted, var(--wc-color-text-muted, var(--muted-text-color, rgba(0, 0, 0, .62))))")
                 ),
 
                 CSS.rule(

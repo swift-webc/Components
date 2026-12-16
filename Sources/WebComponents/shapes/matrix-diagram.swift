@@ -579,7 +579,7 @@ extension MatrixDiagram {
                     flowLabelInnerSpan,
                     CSS.decl(
                         "color",
-                        "var(--ref-meta-text-color, var(--text-color, #0f172a))"
+                        "var(--ref-meta-text-color, var(--wc-color-text, var(--text-color, #0f172a)))"
                     )
                 ),
 
@@ -626,7 +626,7 @@ extension MatrixDiagram {
                     CSS.decl("transform", "translateX(-50%)"),
                     CSS.decl("width", "1px"),
                     CSS.decl("height", "100%"),
-                    CSS.decl("background", "var(--border-color, rgba(0,0,0,0.12))")
+                    CSS.decl("background", "var(--wc-color-border-subtle, var(--border-color, rgba(0,0,0,0.12)))")
                 ),
 
                 CSS.rule(
@@ -638,13 +638,13 @@ extension MatrixDiagram {
                     CSS.decl("transform", "translateY(-50%)"),
                     CSS.decl("width", "100%"),
                     CSS.decl("height", "1px"),
-                    CSS.decl("background", "var(--border-color, rgba(0,0,0,0.12))")
+                    CSS.decl("background", "var(--wc-color-border-subtle, var(--border-color, rgba(0,0,0,0.12)))")
                 ),
 
                 CSS.rule(
                     ".\(axis)",
                     CSS.decl("font-size", "0.95rem"),
-                    CSS.decl("color", "var(--ref-meta-text-color, var(--text-color, #0f172a))"),
+                    CSS.decl("color", "var(--ref-meta-text-color, var(--wc-color-text, var(--text-color, #0f172a)))"),
                     CSS.decl("line-height", "1.2")
                 ),
 

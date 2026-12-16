@@ -415,22 +415,22 @@ public struct LayeredCardOverview: ReusableComponent, Sendable {
                     CSS.decl("width", "min(900px, 100%)"),
                     CSS.decl("max-width", "100%"),
                     CSS.decl("margin", "1.25rem 0 2rem"),
-                    CSS.decl("color", "var(--text-color, #17202a)"),
-                    CSS.decl("--wc-layered-overview-ink", "var(--text-color, #17202a)"),
-                    CSS.decl("--wc-layered-overview-muted", "var(--muted-text-color, rgba(32, 33, 36, .68))"),
-                    CSS.decl("--wc-layered-overview-border", "var(--border-color, rgba(15, 23, 42, .13))"),
+                    CSS.decl("color", "var(--wc-color-text, var(--text-color, #17202a))"),
+                    CSS.decl("--wc-layered-overview-ink", "var(--wc-color-text, var(--text-color, #17202a))"),
+                    CSS.decl("--wc-layered-overview-muted", "var(--wc-color-text-muted, var(--muted-text-color, rgba(32, 33, 36, .68)))"),
+                    CSS.decl("--wc-layered-overview-border", "var(--wc-color-border-subtle, var(--border-color, rgba(15, 23, 42, .13)))"),
                     CSS.decl("--wc-layered-overview-border-strong", "color-mix(in srgb, var(--wc-layered-overview-ink) 18%, var(--wc-layered-overview-border))"),
-                    CSS.decl("--wc-layered-overview-surface", "var(--surface-color, #fff)"),
+                    CSS.decl("--wc-layered-overview-surface", "var(--wc-color-surface-raised, var(--surface-color, #fff))"),
                     CSS.decl("--wc-layered-overview-soft", "color-mix(in srgb, var(--wc-layered-overview-ink) 3%, transparent)")
                 ),
 
                 CSS.rule(
                     ":root[data-theme=\"dark\"] .\(ClassName.root)",
-                    CSS.decl("--wc-layered-overview-ink", "var(--text-color, #f4f4f5)"),
-                    CSS.decl("--wc-layered-overview-muted", "var(--muted-text-color, rgba(244, 244, 245, .70))"),
-                    CSS.decl("--wc-layered-overview-border", "var(--border-color, rgba(255, 255, 255, .13))"),
+                    CSS.decl("--wc-layered-overview-ink", "var(--wc-color-text, var(--text-color, #f4f4f5))"),
+                    CSS.decl("--wc-layered-overview-muted", "var(--wc-color-text-muted, var(--muted-text-color, rgba(244, 244, 245, .70)))"),
+                    CSS.decl("--wc-layered-overview-border", "var(--wc-color-border-subtle, var(--border-color, rgba(255, 255, 255, .13)))"),
                     CSS.decl("--wc-layered-overview-border-strong", "color-mix(in srgb, var(--wc-layered-overview-ink) 22%, var(--wc-layered-overview-border))"),
-                    CSS.decl("--wc-layered-overview-surface", "var(--surface-color, #1b1c1f)"),
+                    CSS.decl("--wc-layered-overview-surface", "var(--wc-color-surface-raised, var(--surface-color, #1b1c1f))"),
                     CSS.decl("--wc-layered-overview-soft", "color-mix(in srgb, var(--wc-layered-overview-ink) 6%, transparent)")
                 ),
 
@@ -650,8 +650,8 @@ public struct LayeredCardOverview: ReusableComponent, Sendable {
                     CSS.decl("line-height", "1.05"),
                     CSS.decl("letter-spacing", "-.01em"),
                     CSS.decl("color", "var(--wc-layered-overview-ink)"),
-                    CSS.decl("background", "color-mix(in srgb, var(--link-color, var(--wc-layered-overview-ink)) 10%, var(--wc-layered-overview-surface))"),
-                    CSS.decl("box-shadow", "inset 0 0 0 1px color-mix(in srgb, var(--link-color, var(--wc-layered-overview-ink)) 22%, var(--wc-layered-overview-border))")
+                    CSS.decl("background", "color-mix(in srgb, var(--wc-color-link, var(--link-color, var(--wc-layered-overview-ink))) 10%, var(--wc-layered-overview-surface))"),
+                    CSS.decl("box-shadow", "inset 0 0 0 1px color-mix(in srgb, var(--wc-color-link, var(--link-color, var(--wc-layered-overview-ink))) 22%, var(--wc-layered-overview-border))")
                 )
             ],
             media: [

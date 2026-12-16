@@ -430,27 +430,27 @@ public struct ProcessTimeline:
                     ".\(ClassName.root)",
                     CSS.decl(
                         "--wc-process-timeline-card-bg",
-                        "var(--surface-strong, var(--background-color, #ffffff))"
+                        "var(--surface-strong, var(--wc-color-surface, var(--background-color, #ffffff)))"
                     ),
                     CSS.decl(
                         "--wc-process-timeline-card-soft-bg",
-                        "color-mix(in srgb, var(--background-color, #ffffff) 94%, var(--text-color, #111827) 6%)"
+                        "color-mix(in srgb, var(--wc-color-surface, var(--background-color, #ffffff)) 94%, var(--wc-color-text, var(--text-color, #111827)) 6%)"
                     ),
                     CSS.decl(
                         "--wc-process-timeline-panel-bg",
-                        "color-mix(in srgb, var(--background-color, #ffffff) 90%, var(--text-color, #111827) 10%)"
+                        "color-mix(in srgb, var(--wc-color-surface, var(--background-color, #ffffff)) 90%, var(--wc-color-text, var(--text-color, #111827)) 10%)"
                     ),
                     CSS.decl(
                         "--wc-process-timeline-border",
-                        "color-mix(in srgb, var(--text-color, #111827) 14%, transparent)"
+                        "color-mix(in srgb, var(--wc-color-text, var(--text-color, #111827)) 14%, transparent)"
                     ),
                     CSS.decl(
                         "--wc-process-timeline-border-strong",
-                        "color-mix(in srgb, var(--text-color, #111827) 24%, transparent)"
+                        "color-mix(in srgb, var(--wc-color-text, var(--text-color, #111827)) 24%, transparent)"
                     ),
                     CSS.decl(
                         "--wc-process-timeline-text",
-                        "var(--text-color, #111827)"
+                        "var(--wc-color-text, var(--text-color, #111827))"
                     ),
                     CSS.decl(
                         "--wc-process-timeline-muted",
@@ -458,7 +458,7 @@ public struct ProcessTimeline:
                     ),
                     CSS.decl(
                         "--wc-process-timeline-accent",
-                        "color-mix(in srgb, var(--wc-process-timeline-text) 78%, var(--background-color, #ffffff) 22%)"
+                        "color-mix(in srgb, var(--wc-process-timeline-text) 78%, var(--wc-color-surface, var(--background-color, #ffffff)) 22%)"
                     ),
                     CSS.decl(
                         "--wc-process-timeline-accent-soft",
@@ -479,23 +479,23 @@ public struct ProcessTimeline:
                     ":root[data-theme=\"dark\"] .\(ClassName.root)",
                     CSS.decl(
                         "--wc-process-timeline-card-bg",
-                        "color-mix(in srgb, var(--background-color, #171717) 94%, var(--text-color, #f4f4f4) 6%)"
+                        "color-mix(in srgb, var(--wc-color-surface, var(--background-color, #171717)) 94%, var(--wc-color-text, var(--text-color, #f4f4f4)) 6%)"
                     ),
                     CSS.decl(
                         "--wc-process-timeline-card-soft-bg",
-                        "color-mix(in srgb, var(--background-color, #171717) 88%, var(--text-color, #f4f4f4) 12%)"
+                        "color-mix(in srgb, var(--wc-color-surface, var(--background-color, #171717)) 88%, var(--wc-color-text, var(--text-color, #f4f4f4)) 12%)"
                     ),
                     CSS.decl(
                         "--wc-process-timeline-panel-bg",
-                        "color-mix(in srgb, var(--background-color, #171717) 84%, var(--text-color, #f4f4f4) 16%)"
+                        "color-mix(in srgb, var(--wc-color-surface, var(--background-color, #171717)) 84%, var(--wc-color-text, var(--text-color, #f4f4f4)) 16%)"
                     ),
                     CSS.decl(
                         "--wc-process-timeline-border",
-                        "color-mix(in srgb, var(--text-color, #f4f4f4) 14%, transparent)"
+                        "color-mix(in srgb, var(--wc-color-text, var(--text-color, #f4f4f4)) 14%, transparent)"
                     ),
                     CSS.decl(
                         "--wc-process-timeline-border-strong",
-                        "color-mix(in srgb, var(--text-color, #f4f4f4) 24%, transparent)"
+                        "color-mix(in srgb, var(--wc-color-text, var(--text-color, #f4f4f4)) 24%, transparent)"
                     ),
                     CSS.decl(
                         "--wc-process-timeline-muted",
@@ -503,7 +503,7 @@ public struct ProcessTimeline:
                     ),
                     CSS.decl(
                         "--wc-process-timeline-accent",
-                        "color-mix(in srgb, var(--wc-process-timeline-text) 74%, var(--background-color, #171717) 26%)"
+                        "color-mix(in srgb, var(--wc-process-timeline-text) 74%, var(--wc-color-surface, var(--background-color, #171717)) 26%)"
                     ),
                     CSS.decl(
                         "--wc-process-timeline-accent-soft",

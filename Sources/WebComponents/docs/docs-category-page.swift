@@ -115,11 +115,11 @@ public struct DocsCategoryPage: ReusableComponent {
                     ),
                     CSS.decl(
                         "background",
-                        "var(--background-color)"
+                        "var(--wc-color-surface, var(--background-color))"
                     ),
                     CSS.decl(
                         "color",
-                        "var(--text-color)"
+                        "var(--wc-color-text, var(--text-color))"
                     )
                 ),
 

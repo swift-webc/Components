@@ -454,21 +454,21 @@ public struct PrintableReportView: ReusableComponent, Sendable {
                     CSS.decl("align-self", "flex-start"),
                     CSS.decl("gap", ".45rem"),
                     CSS.decl("margin", "clamp(20px, 3vw, 32px) 0 0"),
-                    CSS.decl("border", "1px solid var(--border-color, rgba(15, 23, 42, .14))"),
+                    CSS.decl("border", "1px solid var(--wc-color-border-subtle, var(--border-color, rgba(15, 23, 42, .14)))"),
                     CSS.decl("border-radius", "999px"),
                     CSS.decl("padding", ".65rem .95rem"),
                     CSS.decl("font", "inherit"),
                     CSS.decl("font-weight", "720"),
                     CSS.decl("line-height", "1"),
-                    CSS.decl("color", "var(--text-color, #0f172a)"),
-                    CSS.decl("background", "var(--surface-color, #fff)"),
+                    CSS.decl("color", "var(--wc-color-text, var(--text-color, #0f172a))"),
+                    CSS.decl("background", "var(--wc-color-surface-raised, var(--surface-color, #fff))"),
                     CSS.decl("box-shadow", "0 8px 20px rgba(15, 23, 42, .08)"),
                     CSS.decl("cursor", "pointer")
                 ),
 
                 CSS.rule(
                     ".\(ClassName.action):hover",
-                    CSS.decl("background", "color-mix(in srgb, var(--surface-color, #fff) 88%, var(--link-color, #2563eb) 12%)")
+                    CSS.decl("background", "color-mix(in srgb, var(--wc-color-surface-raised, var(--surface-color, #fff)) 88%, var(--wc-color-link, var(--link-color, #2563eb)) 12%)")
                 ),
 
                 CSS.rule(

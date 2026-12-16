@@ -120,9 +120,9 @@ public struct DocsReadingControls: SelectableComponent {
                     CSS.decl("gap", "10px"),
                     CSS.decl("margin", "0 0 28px"),
                     CSS.decl("padding", "10px"),
-                    CSS.decl("border", "1px solid var(--border-color)"),
+                    CSS.decl("border", "1px solid var(--wc-color-border-subtle, var(--border-color))"),
                     CSS.decl("border-radius", "16px"),
-                    CSS.decl("background", "color-mix(in srgb, var(--surface-color, var(--background-color)) 94%, var(--text-color) 6%)")
+                    CSS.decl("background", "color-mix(in srgb, var(--wc-color-surface-raised, var(--surface-color, var(--background-color))) 94%, var(--wc-color-text, var(--text-color)) 6%)")
                 ),
 
                 CSS.rule(
@@ -135,10 +135,10 @@ public struct DocsReadingControls: SelectableComponent {
                 CSS.rule(
                     ".\(block)__button",
                     CSS.decl("appearance", "none"),
-                    CSS.decl("border", "1px solid var(--border-color)"),
+                    CSS.decl("border", "1px solid var(--wc-color-border-subtle, var(--border-color))"),
                     CSS.decl("border-radius", "999px"),
                     CSS.decl("background", "transparent"),
-                    CSS.decl("color", "var(--text-color)"),
+                    CSS.decl("color", "var(--wc-color-text, var(--text-color))"),
                     CSS.decl("padding", ".42rem .68rem"),
                     CSS.decl("font", "inherit"),
                     CSS.decl("font-size", ".82rem"),
@@ -148,14 +148,14 @@ public struct DocsReadingControls: SelectableComponent {
 
                 CSS.rule(
                     ".\(block)__button:hover",
-                    CSS.decl("background", "color-mix(in srgb, var(--text-color) 8%, transparent)")
+                    CSS.decl("background", "color-mix(in srgb, var(--wc-color-text, var(--text-color)) 8%, transparent)")
                 ),
 
                 CSS.rule(
                     ".\(block)__button[aria-pressed=\"true\"]",
-                    CSS.decl("background", "var(--text-color)"),
-                    CSS.decl("border-color", "var(--text-color)"),
-                    CSS.decl("color", "var(--background-color)")
+                    CSS.decl("background", "var(--wc-color-text, var(--text-color))"),
+                    CSS.decl("border-color", "var(--wc-color-text, var(--text-color))"),
+                    CSS.decl("color", "var(--wc-color-surface, var(--background-color))")
                 )
             ]
         )

@@ -120,24 +120,24 @@ public struct DocsDefinitionIndex: SelectableComponent {
             rules: [
                 CSS.rule(
                     ".\(block)",
-                    CSS.decl("--definition-surface", "var(--background-color)"),
-                    CSS.decl("--definition-card", "color-mix(in srgb, var(--background-color) 96%, var(--text-color) 4%)"),
-                    CSS.decl("--definition-card-hover", "color-mix(in srgb, var(--background-color) 92%, var(--text-color) 8%)"),
-                    CSS.decl("--definition-border", "color-mix(in srgb, var(--border-color) 82%, transparent)"),
-                    CSS.decl("--definition-rule", "color-mix(in srgb, var(--text-color) 14%, transparent)"),
-                    CSS.decl("--definition-muted", "color-mix(in srgb, var(--text-color) 62%, transparent)"),
+                    CSS.decl("--definition-surface", "var(--wc-color-surface, var(--background-color))"),
+                    CSS.decl("--definition-card", "color-mix(in srgb, var(--wc-color-surface, var(--background-color)) 96%, var(--wc-color-text, var(--text-color)) 4%)"),
+                    CSS.decl("--definition-card-hover", "color-mix(in srgb, var(--wc-color-surface, var(--background-color)) 92%, var(--wc-color-text, var(--text-color)) 8%)"),
+                    CSS.decl("--definition-border", "color-mix(in srgb, var(--wc-color-border-subtle, var(--border-color)) 82%, transparent)"),
+                    CSS.decl("--definition-rule", "color-mix(in srgb, var(--wc-color-text, var(--text-color)) 14%, transparent)"),
+                    CSS.decl("--definition-muted", "color-mix(in srgb, var(--wc-color-text, var(--text-color)) 62%, transparent)"),
                     CSS.decl("width", "min(820px, calc(100% - 48px))"),
                     CSS.decl("margin", "0 auto"),
                     CSS.decl("padding", "56px 0 96px"),
                     CSS.decl("box-sizing", "border-box"),
-                    CSS.decl("color", "var(--text-color)")
+                    CSS.decl("color", "var(--wc-color-text, var(--text-color))")
                 ),
 
                 CSS.rule(
                     ":root[data-theme=\"dark\"] .\(block)",
-                    CSS.decl("--definition-card", "color-mix(in srgb, var(--background-color) 90%, var(--text-color) 6%)"),
-                    CSS.decl("--definition-card-hover", "color-mix(in srgb, var(--background-color) 84%, var(--text-color) 9%)"),
-                    CSS.decl("--definition-border", "color-mix(in srgb, var(--border-color) 72%, transparent)")
+                    CSS.decl("--definition-card", "color-mix(in srgb, var(--wc-color-surface, var(--background-color)) 90%, var(--wc-color-text, var(--text-color)) 6%)"),
+                    CSS.decl("--definition-card-hover", "color-mix(in srgb, var(--wc-color-surface, var(--background-color)) 84%, var(--wc-color-text, var(--text-color)) 9%)"),
+                    CSS.decl("--definition-border", "color-mix(in srgb, var(--wc-color-border-subtle, var(--border-color)) 72%, transparent)")
                 ),
 
                 CSS.rule(
@@ -331,10 +331,10 @@ public struct DocsDefinitionCard: SelectableComponent {
                     CSS.decl("min-height", "0"),
                     CSS.decl("padding", "20px 22px 18px"),
                     CSS.decl("border-radius", "16px"),
-                    CSS.decl("border", "1px solid var(--definition-border, var(--border-color))"),
-                    CSS.decl("border-left", "3px solid var(--definition-rule, var(--border-color))"),
-                    CSS.decl("background", "var(--definition-card, var(--background-color))"),
-                    CSS.decl("color", "var(--text-color)"),
+                    CSS.decl("border", "1px solid var(--definition-border, var(--wc-color-border-subtle, var(--border-color)))"),
+                    CSS.decl("border-left", "3px solid var(--definition-rule, var(--wc-color-border-subtle, var(--border-color)))"),
+                    CSS.decl("background", "var(--definition-card, var(--wc-color-surface, var(--background-color)))"),
+                    CSS.decl("color", "var(--wc-color-text, var(--text-color))"),
                     CSS.decl("box-sizing", "border-box"),
                     CSS.decl("scroll-margin-top", "calc(var(--wc-docs-sticky-offset, 112px) + 24px)"),
                     CSS.decl("transition", "background-color .16s ease, border-color .16s ease, transform .16s ease")
@@ -342,9 +342,9 @@ public struct DocsDefinitionCard: SelectableComponent {
 
                 CSS.rule(
                     ".\(block):hover",
-                    CSS.decl("border-color", "color-mix(in srgb, var(--text-color) 24%, var(--border-color))"),
-                    CSS.decl("border-left-color", "color-mix(in srgb, var(--link-color) 72%, var(--text-color) 8%)"),
-                    CSS.decl("background", "var(--definition-card-hover, var(--definition-card, var(--background-color)))")
+                    CSS.decl("border-color", "color-mix(in srgb, var(--wc-color-text, var(--text-color)) 24%, var(--wc-color-border-subtle, var(--border-color)))"),
+                    CSS.decl("border-left-color", "color-mix(in srgb, var(--wc-color-link, var(--link-color)) 72%, var(--wc-color-text, var(--text-color)) 8%)"),
+                    CSS.decl("background", "var(--definition-card-hover, var(--definition-card, var(--wc-color-surface, var(--background-color))))")
                 ),
 
                 CSS.rule(
@@ -355,7 +355,7 @@ public struct DocsDefinitionCard: SelectableComponent {
                     CSS.decl("font-weight", "760"),
                     CSS.decl("letter-spacing", ".13em"),
                     CSS.decl("text-transform", "uppercase"),
-                    CSS.decl("color", "color-mix(in srgb, var(--text-color) 48%, transparent)")
+                    CSS.decl("color", "color-mix(in srgb, var(--wc-color-text, var(--text-color)) 48%, transparent)")
                 ),
 
                 CSS.rule(
@@ -374,7 +374,7 @@ public struct DocsDefinitionCard: SelectableComponent {
 
                 CSS.rule(
                     ".\(block)__title-link:hover",
-                    CSS.decl("color", "var(--link-color)"),
+                    CSS.decl("color", "var(--wc-color-link, var(--link-color))"),
                     CSS.decl("text-decoration", "underline"),
                     CSS.decl("text-underline-offset", ".18em")
                 ),
@@ -385,7 +385,7 @@ public struct DocsDefinitionCard: SelectableComponent {
                     CSS.decl("margin", "9px 0 0"),
                     CSS.decl("font-size", ".96rem"),
                     CSS.decl("line-height", "1.58"),
-                    CSS.decl("color", "color-mix(in srgb, var(--text-color) 66%, transparent)")
+                    CSS.decl("color", "color-mix(in srgb, var(--wc-color-text, var(--text-color)) 66%, transparent)")
                 ),
 
                 CSS.rule(
@@ -396,7 +396,7 @@ public struct DocsDefinitionCard: SelectableComponent {
                     CSS.decl("gap", "10px"),
                     CSS.decl("margin", "16px 0 0"),
                     CSS.decl("padding-top", "12px"),
-                    CSS.decl("border-top", "1px solid color-mix(in srgb, var(--text-color) 10%, transparent)")
+                    CSS.decl("border-top", "1px solid color-mix(in srgb, var(--wc-color-text, var(--text-color)) 10%, transparent)")
                 ),
 
                 CSS.rule(
@@ -405,7 +405,7 @@ public struct DocsDefinitionCard: SelectableComponent {
                     CSS.decl("font-weight", "720"),
                     CSS.decl("letter-spacing", ".08em"),
                     CSS.decl("text-transform", "uppercase"),
-                    CSS.decl("color", "color-mix(in srgb, var(--text-color) 48%, transparent)")
+                    CSS.decl("color", "color-mix(in srgb, var(--wc-color-text, var(--text-color)) 48%, transparent)")
                 ),
 
                 CSS.rule(
@@ -422,10 +422,10 @@ public struct DocsDefinitionCard: SelectableComponent {
                     CSS.decl("align-items", "center"),
                     CSS.decl("min-height", "24px"),
                     CSS.decl("padding", "3px 8px"),
-                    CSS.decl("border", "1px solid color-mix(in srgb, var(--link-color) 26%, var(--definition-border, var(--border-color)))"),
+                    CSS.decl("border", "1px solid color-mix(in srgb, var(--wc-color-link, var(--link-color)) 26%, var(--definition-border, var(--wc-color-border-subtle, var(--border-color))))"),
                     CSS.decl("border-radius", "999px"),
-                    CSS.decl("background", "color-mix(in srgb, var(--link-color) 7%, transparent)"),
-                    CSS.decl("color", "var(--link-color)"),
+                    CSS.decl("background", "color-mix(in srgb, var(--wc-color-link, var(--link-color)) 7%, transparent)"),
+                    CSS.decl("color", "var(--wc-color-link, var(--link-color))"),
                     CSS.decl("font-size", ".78rem"),
                     CSS.decl("font-weight", "650"),
                     CSS.decl("line-height", "1.2"),
@@ -435,7 +435,7 @@ public struct DocsDefinitionCard: SelectableComponent {
 
                 CSS.rule(
                     ".\(block)__related-link:hover, .\(block)__related .wc-hover-preview__link:hover",
-                    CSS.decl("background", "color-mix(in srgb, var(--link-color) 12%, transparent)"),
+                    CSS.decl("background", "color-mix(in srgb, var(--wc-color-link, var(--link-color)) 12%, transparent)"),
                     CSS.decl("text-decoration", "none")
                 ),
 

@@ -121,13 +121,13 @@ public struct DocsBrandBadge: SelectableComponent, Sendable {
                     CSS.decl("border-radius", "10px"),
                     CSS.decl(
                         "background",
-                        "var(--wc-docs-brand-badge-bg, color-mix(in srgb, var(--text-color) 9%, transparent))"
+                        "var(--wc-docs-brand-badge-bg, color-mix(in srgb, var(--wc-color-text, var(--text-color)) 9%, transparent))"
                     ),
                     CSS.decl(
                         "box-shadow",
-                        "inset 0 0 0 1px color-mix(in srgb, var(--text-color) 8%, transparent)"
+                        "inset 0 0 0 1px color-mix(in srgb, var(--wc-color-text, var(--text-color)) 8%, transparent)"
                     ),
-                    CSS.decl("color", "var(--wc-docs-brand-glyph-color, var(--text-color))"),
+                    CSS.decl("color", "var(--wc-docs-brand-glyph-color, var(--wc-color-text, var(--text-color)))"),
                     CSS.decl("overflow", "hidden"),
                     CSS.decl("position", "relative")
                 ),
@@ -185,7 +185,7 @@ public struct DocsBrandBadge: SelectableComponent, Sendable {
                     ":root[data-theme=\"dark\"] .\(block)",
                     CSS.decl(
                         "--wc-docs-brand-badge-bg",
-                        "color-mix(in srgb, var(--text-color) 13%, transparent)"
+                        "color-mix(in srgb, var(--wc-color-text, var(--text-color)) 13%, transparent)"
                     )
                 )
             ]

@@ -233,18 +233,18 @@ public struct DocsDisclosureGroup: ReusableComponent, Sendable {
             rules: [
                 CSS.rule(
                     ".\(block)",
-                    CSS.decl("--docs-disclosure-surface", "color-mix(in srgb, var(--background-color) 94%, var(--text-color) 6%)"),
-                    CSS.decl("--docs-disclosure-surface-open", "color-mix(in srgb, var(--background-color) 88%, var(--text-color) 12%)"),
-                    CSS.decl("--docs-disclosure-border", "color-mix(in srgb, var(--text-color) 16%, transparent)"),
-                    CSS.decl("--docs-disclosure-muted", "color-mix(in srgb, var(--text-color) 62%, transparent)"),
+                    CSS.decl("--docs-disclosure-surface", "color-mix(in srgb, var(--wc-color-surface, var(--background-color)) 94%, var(--wc-color-text, var(--text-color)) 6%)"),
+                    CSS.decl("--docs-disclosure-surface-open", "color-mix(in srgb, var(--wc-color-surface, var(--background-color)) 88%, var(--wc-color-text, var(--text-color)) 12%)"),
+                    CSS.decl("--docs-disclosure-border", "color-mix(in srgb, var(--wc-color-text, var(--text-color)) 16%, transparent)"),
+                    CSS.decl("--docs-disclosure-muted", "color-mix(in srgb, var(--wc-color-text, var(--text-color)) 62%, transparent)"),
                     CSS.decl("display", "block"),
                     CSS.decl("margin", "28px 0 0")
                 ),
 
                 CSS.rule(
                     ":root[data-theme=\"dark\"] .\(block)",
-                    CSS.decl("--docs-disclosure-surface", "color-mix(in srgb, var(--background-color) 86%, var(--text-color) 8%)"),
-                    CSS.decl("--docs-disclosure-surface-open", "color-mix(in srgb, var(--background-color) 78%, var(--text-color) 10%)")
+                    CSS.decl("--docs-disclosure-surface", "color-mix(in srgb, var(--wc-color-surface, var(--background-color)) 86%, var(--wc-color-text, var(--text-color)) 8%)"),
+                    CSS.decl("--docs-disclosure-surface-open", "color-mix(in srgb, var(--wc-color-surface, var(--background-color)) 78%, var(--wc-color-text, var(--text-color)) 10%)")
                 ),
 
                 CSS.rule(
@@ -389,10 +389,10 @@ public struct DocsDisclosureGroup: ReusableComponent, Sendable {
                     CSS.decl("max-width", "760px"),
                     CSS.decl("margin-top", "4px"),
                     CSS.decl("padding", "10px 12px"),
-                    CSS.decl("border-left", "3px solid color-mix(in srgb, var(--text-color) 24%, var(--docs-disclosure-border))"),
+                    CSS.decl("border-left", "3px solid color-mix(in srgb, var(--wc-color-text, var(--text-color)) 24%, var(--docs-disclosure-border))"),
                     CSS.decl("border-radius", "12px"),
-                    CSS.decl("background", "color-mix(in srgb, var(--background-color) 86%, var(--text-color) 7%)"),
-                    CSS.decl("box-shadow", "inset 0 0 0 1px color-mix(in srgb, var(--text-color) 7%, transparent)")
+                    CSS.decl("background", "color-mix(in srgb, var(--wc-color-surface, var(--background-color)) 86%, var(--wc-color-text, var(--text-color)) 7%)"),
+                    CSS.decl("box-shadow", "inset 0 0 0 1px color-mix(in srgb, var(--wc-color-text, var(--text-color)) 7%, transparent)")
                 ),
 
                 CSS.rule(
@@ -401,7 +401,7 @@ public struct DocsDisclosureGroup: ReusableComponent, Sendable {
                     CSS.decl("font-weight", "780"),
                     CSS.decl("letter-spacing", ".12em"),
                     CSS.decl("text-transform", "uppercase"),
-                    CSS.decl("color", "color-mix(in srgb, var(--text-color) 56%, transparent)")
+                    CSS.decl("color", "color-mix(in srgb, var(--wc-color-text, var(--text-color)) 56%, transparent)")
                 ),
 
                 CSS.rule(
@@ -409,7 +409,7 @@ public struct DocsDisclosureGroup: ReusableComponent, Sendable {
                     CSS.decl("font-size", ".96rem"),
                     CSS.decl("font-weight", "590"),
                     CSS.decl("line-height", "1.48"),
-                    CSS.decl("color", "color-mix(in srgb, var(--text-color) 86%, transparent)")
+                    CSS.decl("color", "color-mix(in srgb, var(--wc-color-text, var(--text-color)) 86%, transparent)")
                 ),
 
                 CSS.rule(
@@ -465,19 +465,19 @@ public struct DocsDisclosureGroup: ReusableComponent, Sendable {
                     CSS.decl("padding", "13px"),
                     CSS.decl("border", "1px solid var(--docs-disclosure-border)"),
                     CSS.decl("border-radius", "14px"),
-                    CSS.decl("background", "color-mix(in srgb, var(--background-color) 88%, var(--text-color) 6%)")
+                    CSS.decl("background", "color-mix(in srgb, var(--wc-color-surface, var(--background-color)) 88%, var(--wc-color-text, var(--text-color)) 6%)")
                 ),
 
                 CSS.rule(
                     ".\(block)__purpose-card--positive",
-                    CSS.decl("border-color", "color-mix(in srgb, var(--success, #2E8B57) 42%, var(--docs-disclosure-border))"),
-                    CSS.decl("background", "color-mix(in srgb, var(--success, #2E8B57) 8%, transparent)")
+                    CSS.decl("border-color", "color-mix(in srgb, var(--wc-color-success, var(--success, #2E8B57)) 42%, var(--docs-disclosure-border))"),
+                    CSS.decl("background", "color-mix(in srgb, var(--wc-color-success, var(--success, #2E8B57)) 8%, transparent)")
                 ),
 
                 CSS.rule(
                     ".\(block)__purpose-card--caution",
-                    CSS.decl("border-color", "color-mix(in srgb, var(--warning, #E7A94E) 45%, var(--docs-disclosure-border))"),
-                    CSS.decl("background", "color-mix(in srgb, var(--warning, #E7A94E) 9%, transparent)")
+                    CSS.decl("border-color", "color-mix(in srgb, var(--wc-color-warning, var(--warning, #E7A94E)) 45%, var(--docs-disclosure-border))"),
+                    CSS.decl("background", "color-mix(in srgb, var(--wc-color-warning, var(--warning, #E7A94E)) 9%, transparent)")
                 ),
 
                 CSS.rule(
@@ -488,8 +488,8 @@ public struct DocsDisclosureGroup: ReusableComponent, Sendable {
                     CSS.decl("height", "26px"),
                     CSS.decl("border-radius", "999px"),
                     CSS.decl("font-weight", "820"),
-                    CSS.decl("background", "color-mix(in srgb, var(--success, #2E8B57) 15%, transparent)"),
-                    CSS.decl("color", "color-mix(in srgb, var(--success, #2E8B57) 78%, var(--text-color))")
+                    CSS.decl("background", "color-mix(in srgb, var(--wc-color-success, var(--success, #2E8B57)) 15%, transparent)"),
+                    CSS.decl("color", "color-mix(in srgb, var(--wc-color-success, var(--success, #2E8B57)) 78%, var(--wc-color-text, var(--text-color)))")
                 ),
 
                 CSS.rule(

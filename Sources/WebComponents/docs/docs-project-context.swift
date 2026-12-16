@@ -259,8 +259,8 @@ public struct DocsProjectContextNav: SelectableComponent {
                     CSS.decl("z-index", "999"),
                     CSS.decl("height", "44px"),
                     CSS.decl("box-sizing", "border-box"),
-                    CSS.decl("border-bottom", "1px solid var(--border-color)"),
-                    CSS.decl("background", "var(--header-bg-color, var(--background-color))"),
+                    CSS.decl("border-bottom", "1px solid var(--wc-color-border-subtle, var(--border-color))"),
+                    CSS.decl("background", "var(--header-bg-color, var(--wc-color-surface, var(--background-color)))"),
                     CSS.decl("backdrop-filter", "blur(16px)")
                 ),
 
@@ -294,7 +294,7 @@ public struct DocsProjectContextNav: SelectableComponent {
                     CSS.decl("overflow", "hidden"),
                     CSS.decl("text-overflow", "ellipsis"),
                     CSS.decl("white-space", "nowrap"),
-                    CSS.decl("color", "var(--muted-text-color)"),
+                    CSS.decl("color", "var(--wc-color-text-muted, var(--muted-text-color))"),
                     CSS.decl("text-decoration", "none")
                 ),
 
@@ -313,18 +313,18 @@ public struct DocsProjectContextNav: SelectableComponent {
 
                 CSS.rule(
                     ".\(block)__crumb:hover",
-                    CSS.decl("color", "var(--text-color)"),
+                    CSS.decl("color", "var(--wc-color-text, var(--text-color))"),
                     CSS.decl("text-decoration", "none")
                 ),
 
                 CSS.rule(
                     ".\(block)__crumb--active",
-                    CSS.decl("color", "var(--text-color)")
+                    CSS.decl("color", "var(--wc-color-text, var(--text-color))")
                 ),
 
                 CSS.rule(
                     ".\(block)__separator",
-                    CSS.decl("color", "var(--muted-text-color)")
+                    CSS.decl("color", "var(--wc-color-text-muted, var(--muted-text-color))")
                 ),
 
                 CSS.rule(
@@ -333,9 +333,9 @@ public struct DocsProjectContextNav: SelectableComponent {
                     CSS.decl("align-items", "center"),
                     CSS.decl("height", "30px"),
                     CSS.decl("padding", "0 10px"),
-                    CSS.decl("border", "1px solid var(--border-color)"),
+                    CSS.decl("border", "1px solid var(--wc-color-border-subtle, var(--border-color))"),
                     CSS.decl("border-radius", "999px"),
-                    CSS.decl("color", "var(--text-color)"),
+                    CSS.decl("color", "var(--wc-color-text, var(--text-color))"),
                     CSS.decl("text-decoration", "none"),
                     CSS.decl("font-size", ".82rem"),
                     CSS.decl("font-weight", "650")
@@ -343,7 +343,7 @@ public struct DocsProjectContextNav: SelectableComponent {
 
                 CSS.rule(
                     ".\(block)__project-home:hover",
-                    CSS.decl("background", "color-mix(in srgb, var(--text-color) 7%, transparent)"),
+                    CSS.decl("background", "color-mix(in srgb, var(--wc-color-text, var(--text-color)) 7%, transparent)"),
                     CSS.decl("text-decoration", "none")
                 ),
 
@@ -359,10 +359,10 @@ public struct DocsProjectContextNav: SelectableComponent {
                     CSS.decl("align-items", "center"),
                     CSS.decl("height", "30px"),
                     CSS.decl("padding", "0 10px"),
-                    CSS.decl("border", "1px solid var(--border-color)"),
+                    CSS.decl("border", "1px solid var(--wc-color-border-subtle, var(--border-color))"),
                     CSS.decl("border-radius", "999px"),
                     CSS.decl("background", "transparent"),
-                    CSS.decl("color", "var(--text-color)"),
+                    CSS.decl("color", "var(--wc-color-text, var(--text-color))"),
                     CSS.decl("cursor", "pointer"),
                     CSS.decl("font", "inherit"),
                     CSS.decl("font-size", ".82rem"),
@@ -371,7 +371,7 @@ public struct DocsProjectContextNav: SelectableComponent {
 
                 CSS.rule(
                     ".\(block)__toggle:focus-visible",
-                    CSS.decl("outline", "2px solid var(--text-color)"),
+                    CSS.decl("outline", "2px solid var(--wc-color-text, var(--text-color))"),
                     CSS.decl("outline-offset", "2px")
                 ),
 
@@ -380,7 +380,7 @@ public struct DocsProjectContextNav: SelectableComponent {
                     CSS.decl("content", "\"⌄\" / \"\""),
                     CSS.decl("margin-left", "8px"),
                     CSS.decl("font-size", ".72rem"),
-                    CSS.decl("color", "var(--muted-text-color)")
+                    CSS.decl("color", "var(--wc-color-text-muted, var(--muted-text-color))")
                 ),
 
                 // a popover in the top layer; the script places it under
@@ -393,10 +393,10 @@ public struct DocsProjectContextNav: SelectableComponent {
                     CSS.decl("box-sizing", "border-box"),
                     CSS.decl("width", "min(360px, calc(100vw - 32px))"),
                     CSS.decl("padding", "8px"),
-                    CSS.decl("border", "1px solid var(--border-color)"),
+                    CSS.decl("border", "1px solid var(--wc-color-border-subtle, var(--border-color))"),
                     CSS.decl("border-radius", "16px"),
-                    CSS.decl("color", "var(--text-color)"),
-                    CSS.decl("background", "var(--surface-color, var(--background-color))"),
+                    CSS.decl("color", "var(--wc-color-text, var(--text-color))"),
+                    CSS.decl("background", "var(--wc-color-surface-raised, var(--surface-color, var(--background-color)))"),
                     CSS.decl("box-shadow", "0 18px 44px rgba(0, 0, 0, .16)")
                 ),
 
@@ -405,19 +405,19 @@ public struct DocsProjectContextNav: SelectableComponent {
                     CSS.decl("display", "block"),
                     CSS.decl("padding", "12px"),
                     CSS.decl("border-radius", "12px"),
-                    CSS.decl("color", "var(--text-color)"),
+                    CSS.decl("color", "var(--wc-color-text, var(--text-color))"),
                     CSS.decl("text-decoration", "none")
                 ),
 
                 CSS.rule(
                     ".\(block)__project-link:hover",
-                    CSS.decl("background", "color-mix(in srgb, var(--text-color) 7%, transparent)"),
+                    CSS.decl("background", "color-mix(in srgb, var(--wc-color-text, var(--text-color)) 7%, transparent)"),
                     CSS.decl("text-decoration", "none")
                 ),
 
                 CSS.rule(
                     ".\(block)__project-link--active",
-                    CSS.decl("background", "color-mix(in srgb, var(--text-color) 9%, transparent)")
+                    CSS.decl("background", "color-mix(in srgb, var(--wc-color-text, var(--text-color)) 9%, transparent)")
                 ),
 
                 CSS.rule(
@@ -433,7 +433,7 @@ public struct DocsProjectContextNav: SelectableComponent {
                     CSS.decl("margin-top", "4px"),
                     CSS.decl("font-size", ".78rem"),
                     CSS.decl("line-height", "1.35"),
-                    CSS.decl("color", "var(--muted-text-color)")
+                    CSS.decl("color", "var(--wc-color-text-muted, var(--muted-text-color))")
                 )
             ],
             media: [

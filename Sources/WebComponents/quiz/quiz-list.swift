@@ -99,7 +99,7 @@ public struct QuizList: ReusableComponent, Sendable {
                     CSS.decl("width", "min(980px, calc(100% - 48px))"),
                     CSS.decl("margin", "0 auto"),
                     CSS.decl("padding", "60px 0 96px"),
-                    CSS.decl("color", "var(--text-color)")
+                    CSS.decl("color", "var(--wc-color-text, var(--text-color))")
                 )
             ],
             media: [

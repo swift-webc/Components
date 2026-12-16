@@ -730,7 +730,7 @@ public struct DocsBibliographyBrowser: ReusableComponent {
                     ".\(block)__lead",
                     CSS.decl("margin", "8px 0 0"),
                     CSS.decl("max-width", "760px"),
-                    CSS.decl("color", "var(--muted-text-color)"),
+                    CSS.decl("color", "var(--wc-color-text-muted, var(--muted-text-color))"),
                     CSS.decl("line-height", "1.55")
                 ),
 
@@ -741,11 +741,11 @@ public struct DocsBibliographyBrowser: ReusableComponent {
                     CSS.decl("gap", "5px"),
                     CSS.decl("min-height", "34px"),
                     CSS.decl("padding", "0 12px"),
-                    CSS.decl("border", "1px solid var(--border-color)"),
+                    CSS.decl("border", "1px solid var(--wc-color-border-subtle, var(--border-color))"),
                     CSS.decl("border-radius", "999px"),
                     CSS.decl("font-family", "var(--wc-font-mono, \"DM Mono\", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace)"),
                     CSS.decl("font-size", ".78rem"),
-                    CSS.decl("color", "var(--muted-text-color)")
+                    CSS.decl("color", "var(--wc-color-text-muted, var(--muted-text-color))")
                 ),
 
                 CSS.rule(
@@ -753,9 +753,9 @@ public struct DocsBibliographyBrowser: ReusableComponent {
                     CSS.decl("display", "grid"),
                     CSS.decl("gap", "14px"),
                     CSS.decl("padding", "16px"),
-                    CSS.decl("border", "1px solid var(--border-color)"),
+                    CSS.decl("border", "1px solid var(--wc-color-border-subtle, var(--border-color))"),
                     CSS.decl("border-radius", "18px"),
-                    CSS.decl("background", "color-mix(in srgb, var(--surface-color, var(--background-color)) 94%, var(--text-color) 6%)")
+                    CSS.decl("background", "color-mix(in srgb, var(--wc-color-surface-raised, var(--surface-color, var(--background-color))) 94%, var(--wc-color-text, var(--text-color)) 6%)")
                 ),
 
                 CSS.rule(
@@ -766,7 +766,7 @@ public struct DocsBibliographyBrowser: ReusableComponent {
                     CSS.decl("font-weight", "760"),
                     CSS.decl("letter-spacing", ".06em"),
                     CSS.decl("text-transform", "uppercase"),
-                    CSS.decl("color", "var(--muted-text-color)")
+                    CSS.decl("color", "var(--wc-color-text-muted, var(--muted-text-color))")
                 ),
 
                 CSS.rule(
@@ -775,10 +775,10 @@ public struct DocsBibliographyBrowser: ReusableComponent {
                     CSS.decl("width", "100%"),
                     CSS.decl("min-height", "42px"),
                     CSS.decl("padding", "0 12px"),
-                    CSS.decl("border", "1px solid var(--border-color)"),
+                    CSS.decl("border", "1px solid var(--wc-color-border-subtle, var(--border-color))"),
                     CSS.decl("border-radius", "12px"),
-                    CSS.decl("background", "var(--surface-color, var(--background-color))"),
-                    CSS.decl("color", "var(--text-color)"),
+                    CSS.decl("background", "var(--wc-color-surface-raised, var(--surface-color, var(--background-color)))"),
+                    CSS.decl("color", "var(--wc-color-text, var(--text-color))"),
                     CSS.decl("font", "inherit")
                 ),
 
@@ -792,10 +792,10 @@ public struct DocsBibliographyBrowser: ReusableComponent {
                 CSS.rule(
                     ".\(block)__button, .\(block)__tag, .\(block)__preset",
                     CSS.decl("appearance", "none"),
-                    CSS.decl("border", "1px solid var(--border-color)"),
+                    CSS.decl("border", "1px solid var(--wc-color-border-subtle, var(--border-color))"),
                     CSS.decl("border-radius", "999px"),
-                    CSS.decl("background", "var(--surface-color, var(--background-color))"),
-                    CSS.decl("color", "var(--text-color)"),
+                    CSS.decl("background", "var(--wc-color-surface-raised, var(--surface-color, var(--background-color)))"),
+                    CSS.decl("color", "var(--wc-color-text, var(--text-color))"),
                     CSS.decl("cursor", "pointer"),
                     CSS.decl("font", "inherit")
                 ),
@@ -817,9 +817,9 @@ public struct DocsBibliographyBrowser: ReusableComponent {
 
                 CSS.rule(
                     ".\(block)__tag[aria-pressed=\"true\"]",
-                    CSS.decl("border-color", "color-mix(in srgb, var(--link-color) 58%, var(--border-color))"),
-                    CSS.decl("background", "color-mix(in srgb, var(--link-color) 14%, var(--surface-color, var(--background-color)))"),
-                    CSS.decl("color", "var(--link-color)")
+                    CSS.decl("border-color", "color-mix(in srgb, var(--wc-color-link, var(--link-color)) 58%, var(--wc-color-border-subtle, var(--border-color)))"),
+                    CSS.decl("background", "color-mix(in srgb, var(--wc-color-link, var(--link-color)) 14%, var(--wc-color-surface-raised, var(--surface-color, var(--background-color))))"),
+                    CSS.decl("color", "var(--wc-color-link, var(--link-color))")
                 ),
 
                 CSS.rule(
@@ -851,7 +851,7 @@ public struct DocsBibliographyBrowser: ReusableComponent {
                     CSS.decl("align-items", "center"),
                     CSS.decl("gap", "6px"),
                     CSS.decl("font-size", ".84rem"),
-                    CSS.decl("color", "var(--muted-text-color)")
+                    CSS.decl("color", "var(--wc-color-text-muted, var(--muted-text-color))")
                 ),
 
                 CSS.rule(
@@ -864,7 +864,7 @@ public struct DocsBibliographyBrowser: ReusableComponent {
                     ".\(block)__presets-title",
                     CSS.decl("font-size", ".78rem"),
                     CSS.decl("font-weight", "760"),
-                    CSS.decl("color", "var(--muted-text-color)")
+                    CSS.decl("color", "var(--wc-color-text-muted, var(--muted-text-color))")
                 ),
 
                 CSS.rule(
@@ -882,7 +882,7 @@ public struct DocsBibliographyBrowser: ReusableComponent {
                     CSS.decl("font-weight", "760"),
                     CSS.decl("letter-spacing", ".06em"),
                     CSS.decl("text-transform", "uppercase"),
-                    CSS.decl("color", "var(--muted-text-color)")
+                    CSS.decl("color", "var(--wc-color-text-muted, var(--muted-text-color))")
                 ),
 
                 CSS.rule(
@@ -904,9 +904,9 @@ public struct DocsBibliographyBrowser: ReusableComponent {
                     ".\(block) .ref-item",
                     CSS.decl("margin", "0"),
                     CSS.decl("padding", "12px 14px"),
-                    CSS.decl("border", "1px solid var(--border-color)"),
+                    CSS.decl("border", "1px solid var(--wc-color-border-subtle, var(--border-color))"),
                     CSS.decl("border-radius", "12px"),
-                    CSS.decl("background", "var(--surface-color, var(--background-color))")
+                    CSS.decl("background", "var(--wc-color-surface-raised, var(--surface-color, var(--background-color)))")
                 ),
 
                 CSS.rule(
@@ -915,7 +915,7 @@ public struct DocsBibliographyBrowser: ReusableComponent {
                     CSS.decl("font-size", "0.8rem"),
                     CSS.decl("font-weight", "650"),
                     CSS.decl("letter-spacing", "0.01em"),
-                    CSS.decl("color", "var(--muted-text-color)")
+                    CSS.decl("color", "var(--wc-color-text-muted, var(--muted-text-color))")
                 ),
 
                 CSS.rule(
@@ -925,14 +925,14 @@ public struct DocsBibliographyBrowser: ReusableComponent {
 
                 CSS.rule(
                     ".\(block) .ref-item:target",
-                    CSS.decl("border-color", "var(--link-color)"),
-                    CSS.decl("box-shadow", "0 0 0 2px var(--link-color)"),
-                    CSS.decl("background", "color-mix(in srgb, var(--link-color) 6%, var(--surface-color, var(--background-color)))")
+                    CSS.decl("border-color", "var(--wc-color-link, var(--link-color))"),
+                    CSS.decl("box-shadow", "0 0 0 2px var(--wc-color-link, var(--link-color))"),
+                    CSS.decl("background", "color-mix(in srgb, var(--wc-color-link, var(--link-color)) 6%, var(--wc-color-surface-raised, var(--surface-color, var(--background-color))))")
                 ),
 
                 CSS.rule(
                     ".\(block) .ref-item:target .ref-label",
-                    CSS.decl("color", "var(--link-color)")
+                    CSS.decl("color", "var(--wc-color-link, var(--link-color))")
                 ),
 
                 CSS.rule(
@@ -943,13 +943,13 @@ public struct DocsBibliographyBrowser: ReusableComponent {
 
                 CSS.rule(
                     ".\(block) .ref-title a",
-                    CSS.decl("color", "var(--text-color)"),
+                    CSS.decl("color", "var(--wc-color-text, var(--text-color))"),
                     CSS.decl("text-decoration", "none")
                 ),
 
                 CSS.rule(
                     ".\(block) .ref-title a:hover",
-                    CSS.decl("color", "var(--link-color)")
+                    CSS.decl("color", "var(--wc-color-link, var(--link-color))")
                 ),
 
                 CSS.rule(
@@ -965,29 +965,29 @@ public struct DocsBibliographyBrowser: ReusableComponent {
                 CSS.rule(
                     ".\(block)__lineage-name",
                     CSS.decl("font-weight", "650"),
-                    CSS.decl("color", "var(--link-color)"),
+                    CSS.decl("color", "var(--wc-color-link, var(--link-color))"),
                     CSS.decl("text-decoration", "none"),
                     CSS.decl("margin-right", "2px")
                 ),
 
                 CSS.rule(
                     ".\(block)__lineage-caption",
-                    CSS.decl("color", "var(--muted-text-color)")
+                    CSS.decl("color", "var(--wc-color-text-muted, var(--muted-text-color))")
                 ),
 
                 CSS.rule(
                     ".\(block)__lineage-link",
                     CSS.decl("padding", "1px 8px"),
                     CSS.decl("border-radius", "999px"),
-                    CSS.decl("color", "var(--text-color)"),
+                    CSS.decl("color", "var(--wc-color-text, var(--text-color))"),
                     CSS.decl("text-decoration", "none"),
-                    CSS.decl("background", "color-mix(in srgb, var(--text-color) 8%, transparent)")
+                    CSS.decl("background", "color-mix(in srgb, var(--wc-color-text, var(--text-color)) 8%, transparent)")
                 ),
 
                 CSS.rule(
                     ".\(block)__lineage-link--in",
                     CSS.decl("background", "transparent"),
-                    CSS.decl("box-shadow", "inset 0 0 0 1px var(--border-color)")
+                    CSS.decl("box-shadow", "inset 0 0 0 1px var(--wc-color-border-subtle, var(--border-color))")
                 ),
 
                 CSS.rule(
@@ -1013,14 +1013,14 @@ public struct DocsBibliographyBrowser: ReusableComponent {
                     CSS.decl("font-weight", "650"),
                     CSS.decl("text-transform", "uppercase"),
                     CSS.decl("letter-spacing", "0.04em"),
-                    CSS.decl("color", "var(--muted-text-color)")
+                    CSS.decl("color", "var(--wc-color-text-muted, var(--muted-text-color))")
                 ),
 
                 CSS.rule(
                     ".\(block)__lineage-link--conceptual",
                     CSS.decl("background", "transparent"),
                     CSS.decl("font-style", "italic"),
-                    CSS.decl("box-shadow", "inset 0 0 0 1px color-mix(in srgb, var(--text-color) 30%, transparent)")
+                    CSS.decl("box-shadow", "inset 0 0 0 1px color-mix(in srgb, var(--wc-color-text, var(--text-color)) 30%, transparent)")
                 ),
 
                 CSS.rule(
@@ -1033,13 +1033,13 @@ public struct DocsBibliographyBrowser: ReusableComponent {
                     ".\(block)__related-summary",
                     CSS.decl("cursor", "pointer"),
                     CSS.decl("width", "fit-content"),
-                    CSS.decl("color", "var(--muted-text-color)"),
+                    CSS.decl("color", "var(--wc-color-text-muted, var(--muted-text-color))"),
                     CSS.decl("font-weight", "600")
                 ),
 
                 CSS.rule(
                     ".\(block)__related-summary:hover",
-                    CSS.decl("color", "var(--text-color)")
+                    CSS.decl("color", "var(--wc-color-text, var(--text-color))")
                 ),
 
                 CSS.rule(
@@ -1049,7 +1049,7 @@ public struct DocsBibliographyBrowser: ReusableComponent {
                     CSS.decl("margin", "6px 0 0"),
                     CSS.decl("padding", "0 0 0 10px"),
                     CSS.decl("list-style", "none"),
-                    CSS.decl("border-left", "2px solid var(--border-color)")
+                    CSS.decl("border-left", "2px solid var(--wc-color-border-subtle, var(--border-color))")
                 ),
 
                 CSS.rule(
@@ -1061,7 +1061,7 @@ public struct DocsBibliographyBrowser: ReusableComponent {
 
                 CSS.rule(
                     ".\(block)__related-link",
-                    CSS.decl("color", "var(--text-color)"),
+                    CSS.decl("color", "var(--wc-color-text, var(--text-color))"),
                     CSS.decl("text-decoration", "none"),
                     CSS.decl("overflow", "hidden"),
                     CSS.decl("text-overflow", "ellipsis"),
@@ -1080,13 +1080,13 @@ public struct DocsBibliographyBrowser: ReusableComponent {
 
                 CSS.rule(
                     ".\(block)__related-title",
-                    CSS.decl("color", "var(--muted-text-color)")
+                    CSS.decl("color", "var(--wc-color-text-muted, var(--muted-text-color))")
                 ),
 
                 CSS.rule(
                     ".\(block)__related-why",
                     CSS.decl("font-size", "0.75rem"),
-                    CSS.decl("color", "var(--muted-text-color)"),
+                    CSS.decl("color", "var(--wc-color-text-muted, var(--muted-text-color))"),
                     CSS.decl("opacity", "0.8")
                 ),
 
@@ -1095,7 +1095,7 @@ public struct DocsBibliographyBrowser: ReusableComponent {
                     CSS.decl("display", "grid"),
                     CSS.decl("gap", "3px"),
                     CSS.decl("margin-top", "8px"),
-                    CSS.decl("color", "var(--muted-text-color)"),
+                    CSS.decl("color", "var(--wc-color-text-muted, var(--muted-text-color))"),
                     CSS.decl("font-size", ".88rem"),
                     CSS.decl("line-height", "1.35")
                 ),
@@ -1106,10 +1106,10 @@ public struct DocsBibliographyBrowser: ReusableComponent {
                     CSS.decl("gap", "8px"),
                     CSS.decl("margin-top", "10px"),
                     CSS.decl("padding", "10px 12px"),
-                    CSS.decl("border", "1px solid var(--border-color)"),
+                    CSS.decl("border", "1px solid var(--wc-color-border-subtle, var(--border-color))"),
                     CSS.decl("border-radius", "10px"),
-                    CSS.decl("background", "color-mix(in srgb, var(--surface-color, var(--background-color)) 92%, var(--text-color) 8%)"),
-                    CSS.decl("color", "var(--muted-text-color)"),
+                    CSS.decl("background", "color-mix(in srgb, var(--wc-color-surface-raised, var(--surface-color, var(--background-color))) 92%, var(--wc-color-text, var(--text-color)) 8%)"),
+                    CSS.decl("color", "var(--wc-color-text-muted, var(--muted-text-color))"),
                     CSS.decl("font-size", ".88rem"),
                     CSS.decl("line-height", "1.45")
                 ),
@@ -1117,7 +1117,7 @@ public struct DocsBibliographyBrowser: ReusableComponent {
                 CSS.rule(
                     ".\(block) .ref-comment-sep",
                     CSS.decl("height", "1px"),
-                    CSS.decl("background", "var(--border-color)")
+                    CSS.decl("background", "var(--wc-color-border-subtle, var(--border-color))")
                 ),
 
                 CSS.rule(
@@ -1128,8 +1128,8 @@ public struct DocsBibliographyBrowser: ReusableComponent {
                     CSS.decl("max-width", "100%"),
                     CSS.decl("padding", "2px 7px"),
                     CSS.decl("border-radius", "999px"),
-                    CSS.decl("background", "color-mix(in srgb, var(--link-color) 11%, transparent)"),
-                    CSS.decl("color", "var(--link-color)"),
+                    CSS.decl("background", "color-mix(in srgb, var(--wc-color-link, var(--link-color)) 11%, transparent)"),
+                    CSS.decl("color", "var(--wc-color-link, var(--link-color))"),
                     CSS.decl("font-size", ".76rem"),
                     CSS.decl("font-weight", "720"),
                     CSS.decl("line-height", "1.25")
@@ -1140,7 +1140,7 @@ public struct DocsBibliographyBrowser: ReusableComponent {
                     CSS.decl("max-width", "min(82ch, 100%)"),
                     CSS.decl("margin-top", "14px"),
                     CSS.decl("padding-top", "10px"),
-                    CSS.decl("border-top", "1px solid var(--border-color)")
+                    CSS.decl("border-top", "1px solid var(--wc-color-border-subtle, var(--border-color))")
                 ),
 
                 CSS.rule(
@@ -1149,7 +1149,7 @@ public struct DocsBibliographyBrowser: ReusableComponent {
                     CSS.decl("padding", "0 0 8px"),
                     CSS.decl("font-size", ".86rem"),
                     CSS.decl("font-weight", "760"),
-                    CSS.decl("color", "var(--text-color)")
+                    CSS.decl("color", "var(--wc-color-text, var(--text-color))")
                 ),
 
                 CSS.rule(
@@ -1169,7 +1169,7 @@ public struct DocsBibliographyBrowser: ReusableComponent {
                 CSS.rule(
                     ".\(block) .ref-review + .ref-review",
                     CSS.decl("padding-top", "14px"),
-                    CSS.decl("border-top", "1px solid var(--border-color)")
+                    CSS.decl("border-top", "1px solid var(--wc-color-border-subtle, var(--border-color))")
                 ),
 
                 CSS.rule(
@@ -1188,7 +1188,7 @@ public struct DocsBibliographyBrowser: ReusableComponent {
 
                 CSS.rule(
                     ".\(block) .ref-review__date",
-                    CSS.decl("color", "var(--muted-text-color)"),
+                    CSS.decl("color", "var(--wc-color-text-muted, var(--muted-text-color))"),
                     CSS.decl("font-size", ".78rem")
                 ),
 
@@ -1196,7 +1196,7 @@ public struct DocsBibliographyBrowser: ReusableComponent {
                     ".\(block) .ref-review__summary",
                     CSS.decl("max-width", "76ch"),
                     CSS.decl("margin", "0"),
-                    CSS.decl("color", "var(--muted-text-color)"),
+                    CSS.decl("color", "var(--wc-color-text-muted, var(--muted-text-color))"),
                     CSS.decl("font-size", ".86rem"),
                     CSS.decl("line-height", "1.5")
                 ),
@@ -1212,7 +1212,7 @@ public struct DocsBibliographyBrowser: ReusableComponent {
 
                 CSS.rule(
                     ".\(block) .ref-review__entry",
-                    CSS.decl("--ref-review-accent", "var(--muted-text-color)"),
+                    CSS.decl("--ref-review-accent", "var(--wc-color-text-muted, var(--muted-text-color))"),
                     CSS.decl("display", "grid"),
                     CSS.decl("grid-template-columns", "minmax(96px, max-content) minmax(0, 1fr)"),
                     CSS.decl("column-gap", "14px"),
@@ -1223,47 +1223,47 @@ public struct DocsBibliographyBrowser: ReusableComponent {
 
                 CSS.rule(
                     ".\(block) .ref-review__entry + .ref-review__entry",
-                    CSS.decl("border-top", "1px solid color-mix(in srgb, var(--border-color) 72%, transparent)")
+                    CSS.decl("border-top", "1px solid color-mix(in srgb, var(--wc-color-border-subtle, var(--border-color)) 72%, transparent)")
                 ),
 
                 CSS.rule(
                     ".\(block) .ref-review__entry[data-ref-review-kind=\"overview\"]",
-                    CSS.decl("--ref-review-accent", "var(--muted-text-color)")
+                    CSS.decl("--ref-review-accent", "var(--wc-color-text-muted, var(--muted-text-color))")
                 ),
 
                 CSS.rule(
                     ".\(block) .ref-review__entry[data-ref-review-kind=\"method\"]",
-                    CSS.decl("--ref-review-accent", "var(--link-color)")
+                    CSS.decl("--ref-review-accent", "var(--wc-color-link, var(--link-color))")
                 ),
 
                 CSS.rule(
                     ".\(block) .ref-review__entry[data-ref-review-kind=\"finding\"]",
-                    CSS.decl("--ref-review-accent", "var(--success, #2E8B57)")
+                    CSS.decl("--ref-review-accent", "var(--wc-color-success, var(--success, #2E8B57))")
                 ),
 
                 CSS.rule(
                     ".\(block) .ref-review__entry[data-ref-review-kind=\"limitation\"]",
-                    CSS.decl("--ref-review-accent", "var(--warning, #E7A94E)")
+                    CSS.decl("--ref-review-accent", "var(--wc-color-warning, var(--warning, #E7A94E))")
                 ),
 
                 CSS.rule(
                     ".\(block) .ref-review__entry[data-ref-review-kind=\"takeaway\"]",
-                    CSS.decl("--ref-review-accent", "var(--success, #2E8B57)")
+                    CSS.decl("--ref-review-accent", "var(--wc-color-success, var(--success, #2E8B57))")
                 ),
 
                 CSS.rule(
                     ".\(block) .ref-review__entry[data-ref-review-kind=\"interpretation\"]",
-                    CSS.decl("--ref-review-accent", "var(--link-color)")
+                    CSS.decl("--ref-review-accent", "var(--wc-color-link, var(--link-color))")
                 ),
 
                 CSS.rule(
                     ".\(block) .ref-review__entry[data-ref-review-kind=\"caution\"]",
-                    CSS.decl("--ref-review-accent", "var(--danger, #D64545)")
+                    CSS.decl("--ref-review-accent", "var(--wc-color-danger, var(--danger, #D64545))")
                 ),
 
                 CSS.rule(
                     ".\(block) .ref-review__entry[data-ref-review-kind=\"relevance\"]",
-                    CSS.decl("--ref-review-accent", "var(--success, #2E8B57)")
+                    CSS.decl("--ref-review-accent", "var(--wc-color-success, var(--success, #2E8B57))")
                 ),
 
                 CSS.rule(
@@ -1287,7 +1287,7 @@ public struct DocsBibliographyBrowser: ReusableComponent {
                 CSS.rule(
                     ".\(block) .ref-review__entry-body",
                     CSS.decl("max-width", "74ch"),
-                    CSS.decl("color", "var(--muted-text-color)"),
+                    CSS.decl("color", "var(--wc-color-text-muted, var(--muted-text-color))"),
                     CSS.decl("font-size", ".84rem"),
                     CSS.decl("line-height", "1.5")
                 ),
@@ -1296,9 +1296,9 @@ public struct DocsBibliographyBrowser: ReusableComponent {
                     ".\(block)__empty",
                     CSS.decl("margin", "0"),
                     CSS.decl("padding", "16px"),
-                    CSS.decl("border", "1px dashed var(--border-color)"),
+                    CSS.decl("border", "1px dashed var(--wc-color-border-subtle, var(--border-color))"),
                     CSS.decl("border-radius", "14px"),
-                    CSS.decl("color", "var(--muted-text-color)")
+                    CSS.decl("color", "var(--wc-color-text-muted, var(--muted-text-color))")
                 )
             ],
             media: [

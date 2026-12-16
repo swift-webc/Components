@@ -611,7 +611,7 @@ public struct DocsArticleMetaSummary: ReusableComponent, Sendable {
                     CSS.decl("gap", "8px"),
                     CSS.decl("max-width", "720px"),
                     CSS.decl("margin", "18px 0 0"),
-                    CSS.decl("color", "var(--muted-text-color)")
+                    CSS.decl("color", "var(--wc-color-text-muted, var(--muted-text-color))")
                 ),
 
                 CSS.rule(
@@ -631,22 +631,22 @@ public struct DocsArticleMetaSummary: ReusableComponent, Sendable {
                     CSS.decl("padding", "0 10px"),
                     CSS.decl("font-weight", "760"),
                     CSS.decl("letter-spacing", ".02em"),
-                    CSS.decl("background", "color-mix(in srgb, var(--text-color) 8%, transparent)"),
-                    CSS.decl("color", "var(--text-color)")
+                    CSS.decl("background", "color-mix(in srgb, var(--wc-color-text, var(--text-color)) 8%, transparent)"),
+                    CSS.decl("color", "var(--wc-color-text, var(--text-color))")
                 ),
 
                 CSS.rule(
                     ".\(block)__history",
                     CSS.decl("gap", "4px"),
                     CSS.decl("padding", "0 10px"),
-                    CSS.decl("border", "1px solid color-mix(in srgb, var(--text-color) 11%, transparent)"),
-                    CSS.decl("background", "color-mix(in srgb, var(--surface-color, var(--background-color)) 92%, var(--text-color) 8%)")
+                    CSS.decl("border", "1px solid color-mix(in srgb, var(--wc-color-text, var(--text-color)) 11%, transparent)"),
+                    CSS.decl("background", "color-mix(in srgb, var(--wc-color-surface-raised, var(--surface-color, var(--background-color))) 92%, var(--wc-color-text, var(--text-color)) 8%)")
                 ),
 
                 CSS.rule(
                     ".\(block)__history-label",
                     CSS.decl("font-weight", "720"),
-                    CSS.decl("color", "var(--text-color)")
+                    CSS.decl("color", "var(--wc-color-text, var(--text-color))")
                 ),
 
                 CSS.rule(
@@ -665,8 +665,8 @@ public struct DocsArticleMetaSummary: ReusableComponent, Sendable {
                     ".\(block)__subject",
                     CSS.decl("padding", "0 9px"),
                     CSS.decl("font-weight", "680"),
-                    CSS.decl("background", "color-mix(in srgb, var(--link-color) 9%, transparent)"),
-                    CSS.decl("color", "color-mix(in srgb, var(--link-color) 74%, var(--text-color) 26%)")
+                    CSS.decl("background", "color-mix(in srgb, var(--wc-color-link, var(--link-color)) 9%, transparent)"),
+                    CSS.decl("color", "color-mix(in srgb, var(--wc-color-link, var(--link-color)) 74%, var(--wc-color-text, var(--text-color)) 26%)")
                 )
             ]
         )

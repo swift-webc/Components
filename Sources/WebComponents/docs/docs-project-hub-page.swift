@@ -105,11 +105,11 @@ public struct DocsProjectHubPage: SelectableComponent {
             rules: [
                 CSS.rule(
                     ".\(block)",
-                    CSS.decl("--project-hub-surface", "var(--surface-color, #ffffff)"),
-                    CSS.decl("--project-hub-soft", "var(--surface-soft-color, #eeeeee)"),
-                    CSS.decl("--project-hub-border", "var(--border-color, rgba(0, 0, 0, .12))"),
-                    CSS.decl("--project-hub-text", "var(--text-color, #222222)"),
-                    CSS.decl("--project-hub-muted", "var(--muted-text-color, rgba(0, 0, 0, .62))"),
+                    CSS.decl("--project-hub-surface", "var(--wc-color-surface-raised, var(--surface-color, #ffffff))"),
+                    CSS.decl("--project-hub-soft", "var(--wc-color-surface-soft, var(--surface-soft-color, #eeeeee))"),
+                    CSS.decl("--project-hub-border", "var(--wc-color-border-subtle, var(--border-color, rgba(0, 0, 0, .12)))"),
+                    CSS.decl("--project-hub-text", "var(--wc-color-text, var(--text-color, #222222))"),
+                    CSS.decl("--project-hub-muted", "var(--wc-color-text-muted, var(--muted-text-color, rgba(0, 0, 0, .62)))"),
                     CSS.decl("width", "min(1180px, calc(100% - 48px))"),
                     CSS.decl("margin", "0 auto"),
                     CSS.decl("padding", "68px 0 104px"),
@@ -269,9 +269,9 @@ public struct DocsProjectCard: SelectableComponent {
                     CSS.decl("display", "block"),
                     CSS.decl("padding", "25px"),
                     CSS.decl("border-radius", "20px"),
-                    CSS.decl("border", "1px solid var(--project-hub-border, var(--border-color))"),
-                    CSS.decl("background", "var(--project-hub-surface, var(--surface-color))"),
-                    CSS.decl("color", "var(--project-hub-text, var(--text-color))"),
+                    CSS.decl("border", "1px solid var(--project-hub-border, var(--wc-color-border-subtle, var(--border-color)))"),
+                    CSS.decl("background", "var(--project-hub-surface, var(--wc-color-surface-raised, var(--surface-color)))"),
+                    CSS.decl("color", "var(--project-hub-text, var(--wc-color-text, var(--text-color)))"),
                     CSS.decl("text-decoration", "none"),
                     CSS.decl("box-sizing", "border-box"),
                     CSS.decl("min-height", "220px")
@@ -280,7 +280,7 @@ public struct DocsProjectCard: SelectableComponent {
                 CSS.rule(
                     ".\(block):hover",
                     CSS.decl("text-decoration", "none"),
-                    CSS.decl("background", "var(--project-hub-soft, var(--surface-soft-color))")
+                    CSS.decl("background", "var(--project-hub-soft, var(--wc-color-surface-soft, var(--surface-soft-color)))")
                 ),
 
                 CSS.rule(
@@ -291,7 +291,7 @@ public struct DocsProjectCard: SelectableComponent {
                     CSS.decl("font-weight", "750"),
                     CSS.decl("letter-spacing", ".1em"),
                     CSS.decl("text-transform", "uppercase"),
-                    CSS.decl("color", "var(--project-hub-muted, var(--muted-text-color))")
+                    CSS.decl("color", "var(--project-hub-muted, var(--wc-color-text-muted, var(--muted-text-color)))")
                 ),
 
                 CSS.rule(
@@ -307,7 +307,7 @@ public struct DocsProjectCard: SelectableComponent {
                     CSS.decl("margin", "14px 0 0"),
                     CSS.decl("max-width", "560px"),
                     CSS.decl("line-height", "1.56"),
-                    CSS.decl("color", "var(--project-hub-muted, var(--muted-text-color))")
+                    CSS.decl("color", "var(--project-hub-muted, var(--wc-color-text-muted, var(--muted-text-color)))")
                 ),
 
                 CSS.rule(
@@ -316,7 +316,7 @@ public struct DocsProjectCard: SelectableComponent {
                     CSS.decl("margin", "22px 0 0"),
                     CSS.decl("font-size", ".84rem"),
                     CSS.decl("font-weight", "650"),
-                    CSS.decl("color", "var(--project-hub-muted, var(--muted-text-color))")
+                    CSS.decl("color", "var(--project-hub-muted, var(--wc-color-text-muted, var(--muted-text-color)))")
                 )
             ]
         )

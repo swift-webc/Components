@@ -105,11 +105,11 @@ public struct DocsCategoryNav: SelectableComponent {
                     CSS.decl("box-sizing", "border-box"),
                     CSS.decl(
                         "background",
-                        "color-mix(in srgb, var(--header-bg-color, var(--background-color)) 92%, var(--background-color) 8%)"
+                        "color-mix(in srgb, var(--header-bg-color, var(--wc-color-surface, var(--background-color))) 92%, var(--wc-color-surface, var(--background-color)) 8%)"
                     ),
-                    CSS.decl("border-left", "1px solid var(--border-color)"),
-                    CSS.decl("border-right", "1px solid var(--border-color)"),
-                    CSS.decl("border-bottom", "1px solid var(--border-color)")
+                    CSS.decl("border-left", "1px solid var(--wc-color-border-subtle, var(--border-color))"),
+                    CSS.decl("border-right", "1px solid var(--wc-color-border-subtle, var(--border-color))"),
+                    CSS.decl("border-bottom", "1px solid var(--wc-color-border-subtle, var(--border-color))")
                 ),
 
                 CSS.rule(
@@ -151,7 +151,7 @@ public struct DocsCategoryNav: SelectableComponent {
                     CSS.decl("border-radius", "10px"),
                     CSS.decl("box-sizing", "border-box"),
                     CSS.decl("text-decoration", "none"),
-                    CSS.decl("color", "var(--text-color)"),
+                    CSS.decl("color", "var(--wc-color-text, var(--text-color))"),
                     CSS.decl("border", "1px solid transparent"),
                     CSS.decl("background", "transparent"),
                     CSS.decl("overflow", "hidden"),
@@ -160,15 +160,15 @@ public struct DocsCategoryNav: SelectableComponent {
 
                 CSS.rule(
                     ".docs-category-nav__link:hover",
-                    CSS.decl("background", "color-mix(in srgb, var(--text-color) 6%, transparent)"),
-                    CSS.decl("border-color", "color-mix(in srgb, var(--border-color) 72%, transparent)"),
+                    CSS.decl("background", "color-mix(in srgb, var(--wc-color-text, var(--text-color)) 6%, transparent)"),
+                    CSS.decl("border-color", "color-mix(in srgb, var(--wc-color-border-subtle, var(--border-color)) 72%, transparent)"),
                     CSS.decl("text-decoration", "none")
                 ),
 
                 CSS.rule(
                     ".docs-category-nav__link[aria-current=\"page\"]",
-                    CSS.decl("background", "color-mix(in srgb, var(--text-color) 8%, transparent)"),
-                    CSS.decl("border-color", "var(--border-color)")
+                    CSS.decl("background", "color-mix(in srgb, var(--wc-color-text, var(--text-color)) 8%, transparent)"),
+                    CSS.decl("border-color", "var(--wc-color-border-subtle, var(--border-color))")
                 ),
 
                 CSS.rule(
@@ -190,7 +190,7 @@ public struct DocsCategoryNav: SelectableComponent {
                     CSS.decl("font-size", ".72rem"),
                     CSS.decl("line-height", "1.22"),
                     // ≥ 4.97:1 on the nav, its hover and current tints, both themes
-                    CSS.decl("color", "color-mix(in srgb, var(--text-color) 70%, transparent)"),
+                    CSS.decl("color", "color-mix(in srgb, var(--wc-color-text, var(--text-color)) 70%, transparent)"),
                     CSS.decl("white-space", "nowrap"),
                     CSS.decl("overflow", "hidden"),
                     CSS.decl("text-overflow", "ellipsis")
@@ -200,18 +200,18 @@ public struct DocsCategoryNav: SelectableComponent {
                     ":root[data-theme=\"dark\"] .docs-category-nav",
                     CSS.decl(
                         "background",
-                        "color-mix(in srgb, var(--header-bg-color, var(--background-color)) 86%, var(--text-color) 6%)"
+                        "color-mix(in srgb, var(--header-bg-color, var(--wc-color-surface, var(--background-color))) 86%, var(--wc-color-text, var(--text-color)) 6%)"
                     )
                 ),
 
                 CSS.rule(
                     ":root[data-theme=\"dark\"] .docs-category-nav__link:hover",
-                    CSS.decl("background", "color-mix(in srgb, var(--text-color) 10%, transparent)")
+                    CSS.decl("background", "color-mix(in srgb, var(--wc-color-text, var(--text-color)) 10%, transparent)")
                 ),
 
                 CSS.rule(
                     ":root[data-theme=\"dark\"] .docs-category-nav__link[aria-current=\"page\"]",
-                    CSS.decl("background", "color-mix(in srgb, var(--text-color) 14%, transparent)")
+                    CSS.decl("background", "color-mix(in srgb, var(--wc-color-text, var(--text-color)) 14%, transparent)")
                 )
             ],
             media: [

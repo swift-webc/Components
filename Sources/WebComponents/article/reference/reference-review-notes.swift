@@ -176,7 +176,7 @@ public struct ReferenceReviewNotes: HTMLNode {
                     CSS.decl("max-width", "min(82ch, 100%)"),
                     CSS.decl("margin-top", "14px"),
                     CSS.decl("padding-top", "10px"),
-                    CSS.decl("border-top", "1px solid var(--border-color)")
+                    CSS.decl("border-top", "1px solid var(--wc-color-border-subtle, var(--border-color))")
                 ),
 
                 CSS.rule(
@@ -185,7 +185,7 @@ public struct ReferenceReviewNotes: HTMLNode {
                     CSS.decl("padding", "0 0 8px"),
                     CSS.decl("font-size", ".86rem"),
                     CSS.decl("font-weight", "760"),
-                    CSS.decl("color", "var(--text-color)")
+                    CSS.decl("color", "var(--wc-color-text, var(--text-color))")
                 ),
 
                 CSS.rule(
@@ -205,7 +205,7 @@ public struct ReferenceReviewNotes: HTMLNode {
                 CSS.rule(
                     ".\(block) .ref-review + .ref-review",
                     CSS.decl("padding-top", "14px"),
-                    CSS.decl("border-top", "1px solid var(--border-color)")
+                    CSS.decl("border-top", "1px solid var(--wc-color-border-subtle, var(--border-color))")
                 ),
 
                 CSS.rule(
@@ -224,7 +224,7 @@ public struct ReferenceReviewNotes: HTMLNode {
 
                 CSS.rule(
                     ".\(block) .ref-review__date",
-                    CSS.decl("color", "var(--muted-text-color)"),
+                    CSS.decl("color", "var(--wc-color-text-muted, var(--muted-text-color))"),
                     CSS.decl("font-size", ".78rem")
                 ),
 
@@ -232,7 +232,7 @@ public struct ReferenceReviewNotes: HTMLNode {
                     ".\(block) .ref-review__summary",
                     CSS.decl("max-width", "76ch"),
                     CSS.decl("margin", "0"),
-                    CSS.decl("color", "var(--muted-text-color)"),
+                    CSS.decl("color", "var(--wc-color-text-muted, var(--muted-text-color))"),
                     CSS.decl("font-size", ".86rem"),
                     CSS.decl("line-height", "1.5")
                 ),
@@ -248,7 +248,7 @@ public struct ReferenceReviewNotes: HTMLNode {
 
                 CSS.rule(
                     ".\(block).ref-reviews .ref-review__entry",
-                    CSS.decl("--ref-review-accent", "var(--muted-text-color)"),
+                    CSS.decl("--ref-review-accent", "var(--wc-color-text-muted, var(--muted-text-color))"),
                     CSS.decl("display", "grid"),
                     CSS.decl("gap", "5px"),
                     CSS.decl("max-width", "74ch"),
@@ -258,47 +258,47 @@ public struct ReferenceReviewNotes: HTMLNode {
 
                 CSS.rule(
                     ".\(block) .ref-review__entry + .ref-review__entry",
-                    CSS.decl("border-top", "1px solid color-mix(in srgb, var(--border-color) 72%, transparent)")
+                    CSS.decl("border-top", "1px solid color-mix(in srgb, var(--wc-color-border-subtle, var(--border-color)) 72%, transparent)")
                 ),
 
                 CSS.rule(
                     ".\(block) .ref-review__entry[data-ref-review-kind=\"overview\"]",
-                    CSS.decl("--ref-review-accent", "var(--muted-text-color)")
+                    CSS.decl("--ref-review-accent", "var(--wc-color-text-muted, var(--muted-text-color))")
                 ),
 
                 CSS.rule(
                     ".\(block) .ref-review__entry[data-ref-review-kind=\"method\"]",
-                    CSS.decl("--ref-review-accent", "var(--link-color)")
+                    CSS.decl("--ref-review-accent", "var(--wc-color-link, var(--link-color))")
                 ),
 
                 CSS.rule(
                     ".\(block) .ref-review__entry[data-ref-review-kind=\"finding\"]",
-                    CSS.decl("--ref-review-accent", "var(--success, #2E8B57)")
+                    CSS.decl("--ref-review-accent", "var(--wc-color-success, var(--success, #2E8B57))")
                 ),
 
                 CSS.rule(
                     ".\(block) .ref-review__entry[data-ref-review-kind=\"limitation\"]",
-                    CSS.decl("--ref-review-accent", "var(--warning, #E7A94E)")
+                    CSS.decl("--ref-review-accent", "var(--wc-color-warning, var(--warning, #E7A94E))")
                 ),
 
                 CSS.rule(
                     ".\(block) .ref-review__entry[data-ref-review-kind=\"takeaway\"]",
-                    CSS.decl("--ref-review-accent", "var(--success, #2E8B57)")
+                    CSS.decl("--ref-review-accent", "var(--wc-color-success, var(--success, #2E8B57))")
                 ),
 
                 CSS.rule(
                     ".\(block) .ref-review__entry[data-ref-review-kind=\"interpretation\"]",
-                    CSS.decl("--ref-review-accent", "var(--link-color)")
+                    CSS.decl("--ref-review-accent", "var(--wc-color-link, var(--link-color))")
                 ),
 
                 CSS.rule(
                     ".\(block) .ref-review__entry[data-ref-review-kind=\"caution\"]",
-                    CSS.decl("--ref-review-accent", "var(--danger, #D64545)")
+                    CSS.decl("--ref-review-accent", "var(--wc-color-danger, var(--danger, #D64545))")
                 ),
 
                 CSS.rule(
                     ".\(block) .ref-review__entry[data-ref-review-kind=\"relevance\"]",
-                    CSS.decl("--ref-review-accent", "var(--success, #2E8B57)")
+                    CSS.decl("--ref-review-accent", "var(--wc-color-success, var(--success, #2E8B57))")
                 ),
 
                 CSS.rule(
@@ -331,7 +331,7 @@ public struct ReferenceReviewNotes: HTMLNode {
                     ".\(block) .ref-review__entry-body",
                     CSS.decl("max-width", "74ch"),
                     CSS.decl("margin", "0"),
-                    CSS.decl("color", "var(--muted-text-color)"),
+                    CSS.decl("color", "var(--wc-color-text-muted, var(--muted-text-color))"),
                     CSS.decl("font-size", ".84rem"),
                     CSS.decl("line-height", "1.5")
                 )

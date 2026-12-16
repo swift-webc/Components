@@ -94,11 +94,11 @@ public struct DocsHubPage: SelectableComponent {
             rules: [
                 CSS.rule(
                     ".\(block)",
-                    CSS.decl("--hub-surface", "var(--surface-color, #ffffff)"),
-                    CSS.decl("--hub-surface-soft", "var(--surface-soft-color, #eeeeee)"),
-                    CSS.decl("--hub-border", "var(--border-color, rgba(0, 0, 0, .12))"),
-                    CSS.decl("--hub-text", "var(--text-color, #222222)"),
-                    CSS.decl("--hub-muted", "var(--muted-text-color, rgba(0, 0, 0, .62))"),
+                    CSS.decl("--hub-surface", "var(--wc-color-surface-raised, var(--surface-color, #ffffff))"),
+                    CSS.decl("--hub-surface-soft", "var(--wc-color-surface-soft, var(--surface-soft-color, #eeeeee))"),
+                    CSS.decl("--hub-border", "var(--wc-color-border-subtle, var(--border-color, rgba(0, 0, 0, .12)))"),
+                    CSS.decl("--hub-text", "var(--wc-color-text, var(--text-color, #222222))"),
+                    CSS.decl("--hub-muted", "var(--wc-color-text-muted, var(--muted-text-color, rgba(0, 0, 0, .62)))"),
                     CSS.decl("width", "min(1180px, calc(100% - 48px))"),
                     CSS.decl("margin", "0 auto"),
                     CSS.decl("padding", "58px 0 88px"),
@@ -163,7 +163,7 @@ public struct DocsHubPage: SelectableComponent {
                     CSS.decl("border-radius", "999px"),
                     CSS.decl("border", "1px solid var(--hub-border)"),
                     CSS.decl("background", "var(--hub-text)"),
-                    CSS.decl("color", "var(--background-color)"),
+                    CSS.decl("color", "var(--wc-color-surface, var(--background-color))"),
                     CSS.decl("font", "inherit"),
                     CSS.decl("font-weight", "700")
                 ),

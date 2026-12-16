@@ -190,7 +190,7 @@ public struct NavigationReturnLink: SelectableComponent, Sendable {
                     CSS.decl("padding", ".45rem .8rem"),
                     CSS.decl("border-radius", "999px"),
                     CSS.decl("background", "var(--surface-soft, rgba(0, 0, 0, .045))"),
-                    CSS.decl("color", "var(--text-muted, var(--muted-text, #4b5563))"),
+                    CSS.decl("color", "var(--text-muted, var(--wc-color-text-muted, var(--muted-text, #4b5563)))"),
                     CSS.decl("border", "1px solid var(--border-subtle, rgba(15, 23, 42, .08))"),
                     CSS.decl("box-shadow", "0 8px 22px rgba(15, 23, 42, .06)"),
                     CSS.decl("font-size", ".9rem"),

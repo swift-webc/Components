@@ -131,9 +131,9 @@ public struct QuizResultReport: ReusableComponent, Sendable {
                     ".wc-quiz-report",
                     CSS.decl("margin-top", "24px"),
                     CSS.decl("padding", "22px"),
-                    CSS.decl("border", "1px solid var(--border-color)"),
+                    CSS.decl("border", "1px solid var(--wc-color-border-subtle, var(--border-color))"),
                     CSS.decl("border-radius", "24px"),
-                    CSS.decl("background", "var(--surface-color, var(--background-color))"),
+                    CSS.decl("background", "var(--wc-color-surface-raised, var(--surface-color, var(--background-color)))"),
                     CSS.decl("box-shadow", "0 18px 44px rgba(15, 23, 42, .06)")
                 ),
 
@@ -152,7 +152,7 @@ public struct QuizResultReport: ReusableComponent, Sendable {
                     CSS.decl("font-weight", "800"),
                     CSS.decl("letter-spacing", ".12em"),
                     CSS.decl("text-transform", "uppercase"),
-                    CSS.decl("color", "var(--muted-text-color)")
+                    CSS.decl("color", "var(--wc-color-text-muted, var(--muted-text-color))")
                 ),
 
                 CSS.rule(
@@ -167,7 +167,7 @@ public struct QuizResultReport: ReusableComponent, Sendable {
                     ".wc-quiz-report p",
                     CSS.decl("margin", "8px 0 0"),
                     CSS.decl("line-height", "1.55"),
-                    CSS.decl("color", "var(--muted-text-color)")
+                    CSS.decl("color", "var(--wc-color-text-muted, var(--muted-text-color))")
                 ),
 
                 CSS.rule(
@@ -181,10 +181,10 @@ public struct QuizResultReport: ReusableComponent, Sendable {
                 CSS.rule(
                     ".wc-quiz-report__button",
                     CSS.decl("appearance", "none"),
-                    CSS.decl("border", "1px solid var(--border-color)"),
+                    CSS.decl("border", "1px solid var(--wc-color-border-subtle, var(--border-color))"),
                     CSS.decl("border-radius", "999px"),
-                    CSS.decl("background", "var(--surface-color, var(--background-color))"),
-                    CSS.decl("color", "var(--text-color)"),
+                    CSS.decl("background", "var(--wc-color-surface-raised, var(--surface-color, var(--background-color)))"),
+                    CSS.decl("color", "var(--wc-color-text, var(--text-color))"),
                     CSS.decl("font", "inherit"),
                     CSS.decl("font-size", ".84rem"),
                     CSS.decl("font-weight", "760"),
@@ -194,8 +194,8 @@ public struct QuizResultReport: ReusableComponent, Sendable {
 
                 CSS.rule(
                     ".wc-quiz-report__button--print",
-                    CSS.decl("border-color", "var(--link-color)"),
-                    CSS.decl("background", "var(--link-color)"),
+                    CSS.decl("border-color", "var(--wc-color-link, var(--link-color))"),
+                    CSS.decl("background", "var(--wc-color-link, var(--link-color))"),
                     CSS.decl("color", "white")
                 ),
 
@@ -212,9 +212,9 @@ public struct QuizResultReport: ReusableComponent, Sendable {
                     CSS.decl("display", "grid"),
                     CSS.decl("gap", "5px"),
                     CSS.decl("padding", "14px"),
-                    CSS.decl("border", "1px solid var(--border-color)"),
+                    CSS.decl("border", "1px solid var(--wc-color-border-subtle, var(--border-color))"),
                     CSS.decl("border-radius", "18px"),
-                    CSS.decl("background", "color-mix(in srgb, var(--surface-color, var(--background-color)) 92%, var(--text-color) 8%)")
+                    CSS.decl("background", "color-mix(in srgb, var(--wc-color-surface-raised, var(--surface-color, var(--background-color))) 92%, var(--wc-color-text, var(--text-color)) 8%)")
                 ),
 
                 CSS.rule(
@@ -223,7 +223,7 @@ public struct QuizResultReport: ReusableComponent, Sendable {
                     CSS.decl("font-weight", "800"),
                     CSS.decl("letter-spacing", ".1em"),
                     CSS.decl("text-transform", "uppercase"),
-                    CSS.decl("color", "var(--muted-text-color)")
+                    CSS.decl("color", "var(--wc-color-text-muted, var(--muted-text-color))")
                 ),
 
                 CSS.rule(
@@ -263,9 +263,9 @@ public struct QuizResultReport: ReusableComponent, Sendable {
                 CSS.rule(
                     ".wc-quiz-report__focus, .wc-quiz-report__questions",
                     CSS.decl("padding", "16px"),
-                    CSS.decl("border", "1px solid var(--border-color)"),
+                    CSS.decl("border", "1px solid var(--wc-color-border-subtle, var(--border-color))"),
                     CSS.decl("border-radius", "20px"),
-                    CSS.decl("background", "color-mix(in srgb, var(--surface-color, var(--background-color)) 94%, var(--text-color) 6%)")
+                    CSS.decl("background", "color-mix(in srgb, var(--wc-color-surface-raised, var(--surface-color, var(--background-color))) 94%, var(--wc-color-text, var(--text-color)) 6%)")
                 ),
 
                 CSS.rule(
@@ -291,9 +291,9 @@ public struct QuizResultReport: ReusableComponent, Sendable {
                     CSS.decl("display", "grid"),
                     CSS.decl("gap", "4px"),
                     CSS.decl("padding", "12px"),
-                    CSS.decl("border", "1px solid var(--border-color)"),
+                    CSS.decl("border", "1px solid var(--wc-color-border-subtle, var(--border-color))"),
                     CSS.decl("border-radius", "14px"),
-                    CSS.decl("background", "var(--surface-color, var(--background-color))")
+                    CSS.decl("background", "var(--wc-color-surface-raised, var(--surface-color, var(--background-color)))")
                 ),
 
                 CSS.rule(
@@ -307,7 +307,7 @@ public struct QuizResultReport: ReusableComponent, Sendable {
                     ".wc-quiz-report__row-meta",
                     CSS.decl("font-size", ".82rem"),
                     CSS.decl("line-height", "1.45"),
-                    CSS.decl("color", "var(--muted-text-color)")
+                    CSS.decl("color", "var(--wc-color-text-muted, var(--muted-text-color))")
                 )
             ],
             media: [

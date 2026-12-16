@@ -60,7 +60,7 @@ public struct QuizHero: ReusableComponent, Sendable {
                     CSS.decl("font-weight", "760"),
                     CSS.decl("letter-spacing", ".12em"),
                     CSS.decl("text-transform", "uppercase"),
-                    CSS.decl("color", "var(--muted-text-color)")
+                    CSS.decl("color", "var(--wc-color-text-muted, var(--muted-text-color))")
                 ),
 
                 CSS.rule(
@@ -76,7 +76,7 @@ public struct QuizHero: ReusableComponent, Sendable {
                     CSS.decl("max-width", "740px"),
                     CSS.decl("font-size", "1.05rem"),
                     CSS.decl("line-height", "1.62"),
-                    CSS.decl("color", "var(--muted-text-color)")
+                    CSS.decl("color", "var(--wc-color-text-muted, var(--muted-text-color))")
                 )
             ]
         )

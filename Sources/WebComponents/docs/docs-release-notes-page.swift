@@ -677,11 +677,11 @@ public struct DocsReleaseNotesPage: ReusableComponent, Sendable {
             rules: [
                 CSS.rule(
                     ".\(block)",
-                    CSS.decl("--wc-docs-release-surface", "var(--surface-color, #fff)"),
-                    CSS.decl("--wc-docs-release-soft", "var(--surface-soft-color, #f1f5f9)"),
-                    CSS.decl("--wc-docs-release-border", "var(--border-color, rgba(15, 23, 42, .12))"),
-                    CSS.decl("--wc-docs-release-muted", "var(--muted-text-color, rgba(32, 33, 36, .66))"),
-                    CSS.decl("--wc-docs-release-accent", "var(--link-color, #2563eb)"),
+                    CSS.decl("--wc-docs-release-surface", "var(--wc-color-surface-raised, var(--surface-color, #fff))"),
+                    CSS.decl("--wc-docs-release-soft", "var(--wc-color-surface-soft, var(--surface-soft-color, #f1f5f9))"),
+                    CSS.decl("--wc-docs-release-border", "var(--wc-color-border-subtle, var(--border-color, rgba(15, 23, 42, .12)))"),
+                    CSS.decl("--wc-docs-release-muted", "var(--wc-color-text-muted, var(--muted-text-color, rgba(32, 33, 36, .66)))"),
+                    CSS.decl("--wc-docs-release-accent", "var(--wc-color-link, var(--link-color, #2563eb))"),
                     CSS.decl("box-sizing", "border-box"),
                     CSS.decl("width", "min(1120px, calc(100% - 48px))"),
                     CSS.decl("max-width", "100%"),
@@ -691,10 +691,10 @@ public struct DocsReleaseNotesPage: ReusableComponent, Sendable {
 
                 CSS.rule(
                     ":root[data-theme=\"dark\"] .\(block)",
-                    CSS.decl("--wc-docs-release-surface", "var(--surface-color, #1b1c1f)"),
-                    CSS.decl("--wc-docs-release-soft", "var(--surface-soft-color, #232429)"),
-                    CSS.decl("--wc-docs-release-border", "var(--border-color, rgba(255, 255, 255, .13))"),
-                    CSS.decl("--wc-docs-release-muted", "var(--muted-text-color, rgba(244, 244, 245, .68))")
+                    CSS.decl("--wc-docs-release-surface", "var(--wc-color-surface-raised, var(--surface-color, #1b1c1f))"),
+                    CSS.decl("--wc-docs-release-soft", "var(--wc-color-surface-soft, var(--surface-soft-color, #232429))"),
+                    CSS.decl("--wc-docs-release-border", "var(--wc-color-border-subtle, var(--border-color, rgba(255, 255, 255, .13)))"),
+                    CSS.decl("--wc-docs-release-muted", "var(--wc-color-text-muted, var(--muted-text-color, rgba(244, 244, 245, .68)))")
                 ),
 
                 CSS.rule(
@@ -745,7 +745,7 @@ public struct DocsReleaseNotesPage: ReusableComponent, Sendable {
                     CSS.decl("border", "1px solid color-mix(in srgb, var(--wc-docs-release-accent) 28%, var(--wc-docs-release-border))"),
                     CSS.decl("border-radius", "999px"),
                     CSS.decl("background", "color-mix(in srgb, var(--wc-docs-release-accent) 10%, transparent)"),
-                    CSS.decl("color", "var(--text-color)"),
+                    CSS.decl("color", "var(--wc-color-text, var(--text-color))"),
                     CSS.decl("font-family", "var(--wc-font-mono, \"DM Mono\", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace)"),
                     CSS.decl("font-size", ".78rem"),
                     CSS.decl("font-weight", "650")
@@ -770,7 +770,7 @@ public struct DocsReleaseNotesPage: ReusableComponent, Sendable {
                     CSS.decl("bottom", "8px"),
                     CSS.decl("width", "2px"),
                     CSS.decl("border-radius", "999px"),
-                    CSS.decl("background", "color-mix(in srgb, var(--text-color) 12%, transparent)")
+                    CSS.decl("background", "color-mix(in srgb, var(--wc-color-text, var(--text-color)) 12%, transparent)")
                 ),
 
                 CSS.rule(
@@ -792,9 +792,9 @@ public struct DocsReleaseNotesPage: ReusableComponent, Sendable {
                     CSS.decl("top", "20px"),
                     CSS.decl("width", "14px"),
                     CSS.decl("height", "14px"),
-                    CSS.decl("border", "3px solid var(--background-color)"),
+                    CSS.decl("border", "3px solid var(--wc-color-surface, var(--background-color))"),
                     CSS.decl("border-radius", "999px"),
-                    CSS.decl("background", "color-mix(in srgb, var(--text-color) 34%, var(--wc-docs-release-surface))"),
+                    CSS.decl("background", "color-mix(in srgb, var(--wc-color-text, var(--text-color)) 34%, var(--wc-docs-release-surface))"),
                     CSS.decl("box-shadow", "0 0 0 1px var(--wc-docs-release-border)")
                 ),
 
@@ -827,7 +827,7 @@ public struct DocsReleaseNotesPage: ReusableComponent, Sendable {
                     CSS.decl("padding", "20px"),
                     CSS.decl("border", "1px solid var(--wc-docs-release-border)"),
                     CSS.decl("border-radius", "20px"),
-                    CSS.decl("background", "color-mix(in srgb, var(--wc-docs-release-surface) 94%, var(--text-color) 6%)"),
+                    CSS.decl("background", "color-mix(in srgb, var(--wc-docs-release-surface) 94%, var(--wc-color-text, var(--text-color)) 6%)"),
                     CSS.decl("box-shadow", "0 18px 44px rgba(15, 23, 42, .06)")
                 ),
 
@@ -858,7 +858,7 @@ public struct DocsReleaseNotesPage: ReusableComponent, Sendable {
                     CSS.decl("font-family", "var(--wc-font-mono, \"DM Mono\", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace)"),
                     CSS.decl("font-size", ".82rem"),
                     CSS.decl("font-weight", "680"),
-                    CSS.decl("color", "var(--text-color)")
+                    CSS.decl("color", "var(--wc-color-text, var(--text-color))")
                 ),
 
                 CSS.rule(
@@ -868,7 +868,7 @@ public struct DocsReleaseNotesPage: ReusableComponent, Sendable {
                     CSS.decl("height", "24px"),
                     CSS.decl("padding", "0 8px"),
                     CSS.decl("border-radius", "999px"),
-                    CSS.decl("background", "color-mix(in srgb, var(--text-color) 8%, transparent)"),
+                    CSS.decl("background", "color-mix(in srgb, var(--wc-color-text, var(--text-color)) 8%, transparent)"),
                     CSS.decl("color", "var(--wc-docs-release-muted)"),
                     CSS.decl("font-size", ".72rem"),
                     CSS.decl("font-weight", "760")
@@ -884,7 +884,7 @@ public struct DocsReleaseNotesPage: ReusableComponent, Sendable {
 
                 CSS.rule(
                     ".\(block)__badge--lifecycle",
-                    CSS.decl("background", "color-mix(in srgb, var(--text-color) 9%, transparent)"),
+                    CSS.decl("background", "color-mix(in srgb, var(--wc-color-text, var(--text-color)) 9%, transparent)"),
                     CSS.decl("color", "var(--wc-docs-release-muted)")
                 ),
 
@@ -930,7 +930,7 @@ public struct DocsReleaseNotesPage: ReusableComponent, Sendable {
                     CSS.decl("padding", "0 0 12px"),
                     CSS.decl("font-size", ".92rem"),
                     CSS.decl("line-height", "1.48"),
-                    CSS.decl("color", "var(--text-color)")
+                    CSS.decl("color", "var(--wc-color-text, var(--text-color))")
                 ),
 
                 CSS.rule(
@@ -946,7 +946,7 @@ public struct DocsReleaseNotesPage: ReusableComponent, Sendable {
                     CSS.decl("height", "1px"),
                     CSS.decl("margin-top", "2px"),
                     CSS.decl("border-radius", "999px"),
-                    CSS.decl("background", "color-mix(in srgb, var(--text-color) 10%, transparent)")
+                    CSS.decl("background", "color-mix(in srgb, var(--wc-color-text, var(--text-color)) 10%, transparent)")
                 ),
 
                 CSS.rule(
@@ -967,7 +967,7 @@ public struct DocsReleaseNotesPage: ReusableComponent, Sendable {
 
                 CSS.rule(
                     ".\(block)__change--added .\(block)__change-symbol",
-                    CSS.decl("color", "var(--success, #2E8B57)")
+                    CSS.decl("color", "var(--wc-color-success, var(--success, #2E8B57))")
                 ),
 
                 CSS.rule(
@@ -977,7 +977,7 @@ public struct DocsReleaseNotesPage: ReusableComponent, Sendable {
 
                 CSS.rule(
                     ".\(block)__change--removed .\(block)__change-symbol",
-                    CSS.decl("color", "var(--danger, #D64545)")
+                    CSS.decl("color", "var(--wc-color-danger, var(--danger, #D64545))")
                 ),
 
                 CSS.rule(
@@ -998,7 +998,7 @@ public struct DocsReleaseNotesPage: ReusableComponent, Sendable {
                     CSS.decl("overflow", "hidden"),
                     CSS.decl("border", "1px solid color-mix(in srgb, var(--wc-docs-release-border) 82%, transparent)"),
                     CSS.decl("border-radius", "14px"),
-                    CSS.decl("background", "color-mix(in srgb, var(--wc-docs-release-surface) 90%, var(--text-color) 10%)")
+                    CSS.decl("background", "color-mix(in srgb, var(--wc-docs-release-surface) 90%, var(--wc-color-text, var(--text-color)) 10%)")
                 ),
 
                 CSS.rule(
@@ -1027,7 +1027,7 @@ public struct DocsReleaseNotesPage: ReusableComponent, Sendable {
                     CSS.decl("width", "16px"),
                     CSS.decl("height", "16px"),
                     CSS.decl("border-radius", "999px"),
-                    CSS.decl("background", "color-mix(in srgb, var(--text-color) 8%, transparent)"),
+                    CSS.decl("background", "color-mix(in srgb, var(--wc-color-text, var(--text-color)) 8%, transparent)"),
                     CSS.decl("transition", "transform .16s ease")
                 ),
 
@@ -1063,7 +1063,7 @@ public struct DocsReleaseNotesPage: ReusableComponent, Sendable {
                     CSS.decl("margin-top", "10px"),
                     CSS.decl("padding", "6px"),
                     CSS.decl("border-radius", "12px"),
-                    CSS.decl("background", "color-mix(in srgb, var(--text-color) 7%, transparent)"),
+                    CSS.decl("background", "color-mix(in srgb, var(--wc-color-text, var(--text-color)) 7%, transparent)"),
                     CSS.decl("font-family", "var(--wc-font-mono, \"DM Mono\", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace)"),
                     CSS.decl("font-size", ".76rem"),
                     CSS.decl("line-height", "1.45")
@@ -1078,7 +1078,7 @@ public struct DocsReleaseNotesPage: ReusableComponent, Sendable {
                     CSS.decl("padding", "2px 6px"),
                     CSS.decl("border-radius", "8px"),
                     CSS.decl("white-space", "pre"),
-                    CSS.decl("color", "var(--text-color)")
+                    CSS.decl("color", "var(--wc-color-text, var(--text-color))")
                 ),
 
                 CSS.rule(
@@ -1097,14 +1097,14 @@ public struct DocsReleaseNotesPage: ReusableComponent, Sendable {
 
                 CSS.rule(
                     ".\(block)__diff-line--insert",
-                    CSS.decl("color", "var(--success, #2E8B57)"),
-                    CSS.decl("background", "color-mix(in srgb, var(--success, #2E8B57) 10%, transparent)")
+                    CSS.decl("color", "var(--wc-color-success, var(--success, #2E8B57))"),
+                    CSS.decl("background", "color-mix(in srgb, var(--wc-color-success, var(--success, #2E8B57)) 10%, transparent)")
                 ),
 
                 CSS.rule(
                     ".\(block)__diff-line--delete",
-                    CSS.decl("color", "var(--danger, #D64545)"),
-                    CSS.decl("background", "color-mix(in srgb, var(--danger, #D64545) 10%, transparent)")
+                    CSS.decl("color", "var(--wc-color-danger, var(--danger, #D64545))"),
+                    CSS.decl("background", "color-mix(in srgb, var(--wc-color-danger, var(--danger, #D64545)) 10%, transparent)")
                 ),
 
                 CSS.rule(

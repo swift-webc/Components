@@ -153,9 +153,9 @@ public extension FlowBox {
             rules: [
                 CSS.rule(
                     s.box,
-                    CSS.decl("background", "var(--background-color, #fff)"),
-                    CSS.decl("color", "var(--text-color, #0f172a)"),
-                    CSS.decl("border", "1px solid var(--border-color, rgba(0,0,0,0.12))"),
+                    CSS.decl("background", "var(--wc-color-surface, var(--background-color, #fff))"),
+                    CSS.decl("color", "var(--wc-color-text, var(--text-color, #0f172a))"),
+                    CSS.decl("border", "1px solid var(--wc-color-border-subtle, var(--border-color, rgba(0,0,0,0.12)))"),
                     CSS.decl("border-radius", "14px"),
                     CSS.decl("box-shadow", "var(--shadow-soft, 0 12px 28px rgba(0,0,0,0.08))"),
                     CSS.decl("padding", "14px 16px"),
@@ -167,7 +167,7 @@ public extension FlowBox {
                     darkModeBox,
                     CSS.decl(
                         "background",
-                        "var(--submenu-bg-color, var(--background-color, #1e1e1e))"
+                        "var(--wc-color-surface-raised, var(--submenu-bg-color, var(--background-color, #1e1e1e)))"
                     )
                 ),
 
@@ -181,7 +181,7 @@ public extension FlowBox {
 
                 CSS.rule(
                     emphasized,
-                    CSS.decl("color", "var(--text-color, #0f172a)"),
+                    CSS.decl("color", "var(--wc-color-text, var(--text-color, #0f172a))"),
                     CSS.decl("font-weight", "700")
                 ),
 
@@ -189,7 +189,7 @@ public extension FlowBox {
                     inlineText,
                     CSS.decl(
                         "color",
-                        "var(--ref-meta-text-color, var(--text-color, #0f172a))"
+                        "var(--ref-meta-text-color, var(--wc-color-text, var(--text-color, #0f172a)))"
                     )
                 ),
 

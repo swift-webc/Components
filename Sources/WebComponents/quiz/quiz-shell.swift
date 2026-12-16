@@ -81,9 +81,9 @@ public struct QuizShell: ReusableComponent, Sendable {
                     CSS.decl("overflow", "auto"),
                     CSS.decl("box-sizing", "border-box"),
                     CSS.decl("padding", "24px"),
-                    CSS.decl("border", "1px solid var(--border-color)"),
+                    CSS.decl("border", "1px solid var(--wc-color-border-subtle, var(--border-color))"),
                     CSS.decl("border-radius", "28px"),
-                    CSS.decl("background", "var(--surface-color, var(--background-color))"),
+                    CSS.decl("background", "var(--wc-color-surface-raised, var(--surface-color, var(--background-color)))"),
                     CSS.decl("box-shadow", "0 32px 90px rgba(15, 23, 42, .28)")
                 ),
 
@@ -94,7 +94,7 @@ public struct QuizShell: ReusableComponent, Sendable {
 
                 CSS.rule(
                     ".wc-quiz-panel:focus-visible",
-                    CSS.decl("box-shadow", "0 32px 90px rgba(15, 23, 42, .28), inset 0 0 0 2px color-mix(in srgb, var(--link-color) 42%, transparent)")
+                    CSS.decl("box-shadow", "0 32px 90px rgba(15, 23, 42, .28), inset 0 0 0 2px color-mix(in srgb, var(--wc-color-link, var(--link-color)) 42%, transparent)")
                 ),
 
                 CSS.rule(

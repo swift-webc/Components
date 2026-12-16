@@ -131,8 +131,8 @@ public struct MarketingCTA: SelectableComponent, Sendable {
                 CSS.rule(
                     ".\(root)",
                     CSS.decl("--wc-marketing-cta-surface", "var(--surface-soft, var(--soft-background, rgba(0, 0, 0, 0.035)))"),
-                    CSS.decl("--wc-marketing-cta-text", "var(--text, var(--text-color, #111827))"),
-                    CSS.decl("--wc-marketing-cta-muted", "var(--text-muted, var(--muted-text, #6b7280))"),
+                    CSS.decl("--wc-marketing-cta-text", "var(--text, var(--wc-color-text, var(--text-color, #111827)))"),
+                    CSS.decl("--wc-marketing-cta-muted", "var(--text-muted, var(--wc-color-text-muted, var(--muted-text, #6b7280)))"),
                     CSS.decl("max-width", "960px"),
                     CSS.decl("margin", "3rem auto"),
                     CSS.decl("padding", "clamp(2rem, 6vw, 4rem)"),

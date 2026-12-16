@@ -22,16 +22,16 @@ extension DocsPreviewEmbedded {
                     CSS.decl("box-sizing", "border-box"),
                     CSS.decl(
                         "border",
-                        "1px solid var(--border-color)"
+                        "1px solid var(--wc-color-border-subtle, var(--border-color))"
                     ),
                     CSS.decl("border-radius", "18px"),
                     CSS.decl(
                         "background",
-                        "var(--background-color)"
+                        "var(--wc-color-surface, var(--background-color))"
                     ),
                     CSS.decl(
                         "color",
-                        "var(--text-color)"
+                        "var(--wc-color-text, var(--text-color))"
                     ),
                     CSS.decl(
                         "box-shadow",
@@ -79,7 +79,7 @@ extension DocsPreviewEmbedded {
                     CSS.decl("overflow", "hidden"),
                     CSS.decl(
                         "background",
-                        "var(--background-color)"
+                        "var(--wc-color-surface, var(--background-color))"
                     )
                 ),
 
@@ -142,11 +142,11 @@ extension DocsPreviewEmbedded {
                     CSS.decl("padding", "12px 22px"),
                     CSS.decl(
                         "border-top",
-                        "1px solid var(--border-color)"
+                        "1px solid var(--wc-color-border-subtle, var(--border-color))"
                     ),
                     CSS.decl(
                         "background",
-                        "var(--surface-soft-color)"
+                        "var(--wc-color-surface-soft, var(--surface-soft-color))"
                     )
                 ),
 
@@ -156,7 +156,7 @@ extension DocsPreviewEmbedded {
                     CSS.decl("overflow", "hidden"),
                     CSS.decl(
                         "color",
-                        "var(--muted-text-color)"
+                        "var(--wc-color-text-muted, var(--muted-text-color))"
                     ),
                     CSS.decl("font-size", ".8rem"),
                     CSS.decl(
@@ -171,7 +171,7 @@ extension DocsPreviewEmbedded {
                     CSS.decl("flex", "0 0 auto"),
                     CSS.decl(
                         "color",
-                        "var(--link-color)"
+                        "var(--wc-color-link, var(--link-color))"
                     ),
                     CSS.decl("font-size", ".9rem"),
                     CSS.decl("font-weight", "750"),
@@ -187,7 +187,7 @@ extension DocsPreviewEmbedded {
                     "\(root)__destination:focus-visible",
                     CSS.decl(
                         "outline",
-                        "2px solid var(--link-color)"
+                        "2px solid var(--wc-color-link, var(--link-color))"
                     ),
                     CSS.decl("outline-offset", "3px")
                 )

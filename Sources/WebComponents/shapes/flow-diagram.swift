@@ -299,9 +299,9 @@ extension FlowDiagram {
 
                 CSS.rule(
                     ".\(box)",
-                    CSS.decl("background", "var(--background-color, #fff)"),
-                    CSS.decl("color", "var(--text-color, #0f172a)"),
-                    CSS.decl("border", "1px solid var(--border-color, rgba(0,0,0,0.12))"),
+                    CSS.decl("background", "var(--wc-color-surface, var(--background-color, #fff))"),
+                    CSS.decl("color", "var(--wc-color-text, var(--text-color, #0f172a))"),
+                    CSS.decl("border", "1px solid var(--wc-color-border-subtle, var(--border-color, rgba(0,0,0,0.12)))"),
                     CSS.decl("border-radius", "14px"),
                     CSS.decl("box-shadow", "var(--shadow-soft, 0 12px 28px rgba(0,0,0,0.08))"),
                     CSS.decl("padding", "14px 16px"),
@@ -313,7 +313,7 @@ extension FlowDiagram {
                     ":root[data-theme=\"dark\"] .\(box)",
                     CSS.decl(
                         "background",
-                        "var(--submenu-bg-color, var(--background-color, #1e1e1e))"
+                        "var(--wc-color-surface-raised, var(--submenu-bg-color, var(--background-color, #1e1e1e)))"
                     )
                 ),
 
@@ -327,13 +327,13 @@ extension FlowDiagram {
 
                 CSS.rule(
                     ".\(boxInner) b, .\(boxInner) strong",
-                    CSS.decl("color", "var(--text-color, #0f172a)"),
+                    CSS.decl("color", "var(--wc-color-text, var(--text-color, #0f172a))"),
                     CSS.decl("font-weight", "700")
                 ),
 
                 CSS.rule(
                     ".\(boxInner) span, .\(boxInner) p",
-                    CSS.decl("color", "var(--ref-meta-text-color, var(--text-color, #0f172a))")
+                    CSS.decl("color", "var(--ref-meta-text-color, var(--wc-color-text, var(--text-color, #0f172a)))")
                 ),
 
                 CSS.rule(
@@ -366,7 +366,7 @@ extension FlowDiagram {
                     CSS.decl("display", "inline-block"),
                     CSS.decl("width", "54px"),
                     CSS.decl("height", "2px"),
-                    CSS.decl("color", "var(--flow-arrow-color, var(--text-color, #0f172a))"),
+                    CSS.decl("color", "var(--flow-arrow-color, var(--wc-color-text, var(--text-color, #0f172a)))"),
                     CSS.decl("background", "currentColor"),
                     CSS.decl("border-radius", "999px")
                 ),
@@ -395,7 +395,7 @@ extension FlowDiagram {
                     CSS.decl("font-size", "0.9rem"),
                     CSS.decl(
                         "color",
-                        "var(--flow-label-color, var(--ref-meta-text-color, var(--text-color, #0f172a)))"
+                        "var(--flow-label-color, var(--ref-meta-text-color, var(--wc-color-text, var(--text-color, #0f172a))))"
                     ),
                     CSS.decl("line-height", "1.15"),
                     CSS.decl("text-align", "center"),

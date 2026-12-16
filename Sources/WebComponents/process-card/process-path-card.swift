@@ -230,12 +230,12 @@ public struct ProcessPathCard: ReusableComponent, Sendable {
                     CSS.decl("width", "min(760px, 100%)"),
                     CSS.decl("max-width", "100%"),
                     CSS.decl("margin", "1rem 0 2.65rem"),
-                    CSS.decl("color", "var(--text-color, #17202a)"),
-                    CSS.decl("--wc-process-path-ink", "var(--text-color, #17202a)"),
-                    CSS.decl("--wc-process-path-muted", "var(--muted-text-color, rgba(32, 33, 36, .66))"),
-                    CSS.decl("--wc-process-path-border", "var(--border-color, rgba(15, 23, 42, .13))"),
+                    CSS.decl("color", "var(--wc-color-text, var(--text-color, #17202a))"),
+                    CSS.decl("--wc-process-path-ink", "var(--wc-color-text, var(--text-color, #17202a))"),
+                    CSS.decl("--wc-process-path-muted", "var(--wc-color-text-muted, var(--muted-text-color, rgba(32, 33, 36, .66)))"),
+                    CSS.decl("--wc-process-path-border", "var(--wc-color-border-subtle, var(--border-color, rgba(15, 23, 42, .13)))"),
                     CSS.decl("--wc-process-path-border-soft", "color-mix(in srgb, var(--wc-process-path-border) 68%, transparent)"),
-                    CSS.decl("--wc-process-path-surface", "var(--surface-color, #fff)"),
+                    CSS.decl("--wc-process-path-surface", "var(--wc-color-surface-raised, var(--surface-color, #fff))"),
                     CSS.decl("--wc-process-path-panel", "color-mix(in srgb, var(--wc-process-path-surface) 92%, var(--wc-process-path-ink) 8%)"),
                     CSS.decl("--wc-process-path-card", "color-mix(in srgb, var(--wc-process-path-surface) 96%, var(--wc-process-path-ink) 4%)"),
                     CSS.decl("--wc-process-path-accent", "color-mix(in srgb, var(--wc-process-path-ink) 54%, var(--wc-process-path-muted))")
@@ -243,11 +243,11 @@ public struct ProcessPathCard: ReusableComponent, Sendable {
 
                 CSS.rule(
                     ":root[data-theme=\"dark\"] .\(ClassName.root)",
-                    CSS.decl("--wc-process-path-ink", "var(--text-color, #f4f4f5)"),
-                    CSS.decl("--wc-process-path-muted", "var(--muted-text-color, rgba(244, 244, 245, .68))"),
-                    CSS.decl("--wc-process-path-border", "var(--border-color, rgba(255, 255, 255, .13))"),
+                    CSS.decl("--wc-process-path-ink", "var(--wc-color-text, var(--text-color, #f4f4f5))"),
+                    CSS.decl("--wc-process-path-muted", "var(--wc-color-text-muted, var(--muted-text-color, rgba(244, 244, 245, .68)))"),
+                    CSS.decl("--wc-process-path-border", "var(--wc-color-border-subtle, var(--border-color, rgba(255, 255, 255, .13)))"),
                     CSS.decl("--wc-process-path-border-soft", "color-mix(in srgb, var(--wc-process-path-border) 70%, transparent)"),
-                    CSS.decl("--wc-process-path-surface", "var(--surface-color, #1b1c1f)"),
+                    CSS.decl("--wc-process-path-surface", "var(--wc-color-surface-raised, var(--surface-color, #1b1c1f))"),
                     CSS.decl("--wc-process-path-panel", "color-mix(in srgb, var(--wc-process-path-surface) 90%, var(--wc-process-path-ink) 10%)"),
                     CSS.decl("--wc-process-path-card", "color-mix(in srgb, var(--wc-process-path-surface) 91%, var(--wc-process-path-ink) 9%)")
                 ),

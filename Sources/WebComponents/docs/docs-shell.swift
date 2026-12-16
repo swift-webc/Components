@@ -73,14 +73,14 @@ public struct DocsShell: SelectableComponent {
                         "--wc-docs-sticky-offset",
                         "calc(var(--wc-docs-header-height) + var(--wc-docs-category-nav-height))"
                     ),
-                    CSS.decl("background", "var(--background-color)"),
-                    CSS.decl("color", "var(--text-color)")
+                    CSS.decl("background", "var(--wc-color-surface, var(--background-color))"),
+                    CSS.decl("color", "var(--wc-color-text, var(--text-color))")
                 ),
 
                 CSS.rule(
                     ":root[data-theme=\"dark\"] .\(block)",
-                    CSS.decl("background", "var(--background-color)"),
-                    CSS.decl("color", "var(--text-color)")
+                    CSS.decl("background", "var(--wc-color-surface, var(--background-color))"),
+                    CSS.decl("color", "var(--wc-color-text, var(--text-color))")
                 ),
 
                 CSS.rule(

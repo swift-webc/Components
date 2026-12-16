@@ -279,9 +279,9 @@ public struct DocsScopedTOC: SelectableComponent {
                     CSS.decl("align-self", "start"),
                     CSS.decl("box-sizing", "border-box"),
                     CSS.decl("padding", "24px 18px"),
-                    CSS.decl("border-right", "1px solid var(--border-color)"),
-                    CSS.decl("background", "var(--background-color)"),
-                    CSS.decl("color", "var(--text-color)"),
+                    CSS.decl("border-right", "1px solid var(--wc-color-border-subtle, var(--border-color))"),
+                    CSS.decl("background", "var(--wc-color-surface, var(--background-color))"),
+                    CSS.decl("color", "var(--wc-color-text, var(--text-color))"),
                     CSS.decl("overflow-y", "auto")
                 ),
 
@@ -303,7 +303,7 @@ public struct DocsScopedTOC: SelectableComponent {
                     CSS.decl("font-size", ".8rem"),
                     CSS.decl("letter-spacing", ".1em"),
                     CSS.decl("text-transform", "uppercase"),
-                    CSS.decl("color", "var(--muted-text-color)")
+                    CSS.decl("color", "var(--wc-color-text-muted, var(--muted-text-color))")
                 ),
 
                 CSS.rule(
@@ -312,7 +312,7 @@ public struct DocsScopedTOC: SelectableComponent {
                     CSS.decl("font-weight", "700"),
                     CSS.decl("font-size", ".84rem"),
                     CSS.decl("margin", "18px 0 8px"),
-                    CSS.decl("color", "var(--text-color)")
+                    CSS.decl("color", "var(--wc-color-text, var(--text-color))")
                 ),
 
                 CSS.rule(
@@ -320,7 +320,7 @@ public struct DocsScopedTOC: SelectableComponent {
                     CSS.decl("display", "block"),
                     CSS.decl("border-radius", "8px"),
                     CSS.decl("padding", "6px 8px"),
-                    CSS.decl("color", "var(--muted-text-color)"),
+                    CSS.decl("color", "var(--wc-color-text-muted, var(--muted-text-color))"),
                     CSS.decl("text-decoration", "none"),
                     CSS.decl("font-size", ".88rem"),
                     CSS.decl("scroll-margin-top", "var(--wc-docs-sticky-offset, 112px)")
@@ -328,8 +328,8 @@ public struct DocsScopedTOC: SelectableComponent {
 
                 CSS.rule(
                     ".\(block) a:hover",
-                    CSS.decl("background", "color-mix(in srgb, var(--text-color) 7%, transparent)"),
-                    CSS.decl("color", "var(--text-color)")
+                    CSS.decl("background", "color-mix(in srgb, var(--wc-color-text, var(--text-color)) 7%, transparent)"),
+                    CSS.decl("color", "var(--wc-color-text, var(--text-color))")
                 ),
 
                 CSS.rule(
@@ -340,8 +340,8 @@ public struct DocsScopedTOC: SelectableComponent {
                 CSS.rule(
                     ".\(block) a.selected-item",
                     CSS.decl("font-weight", "700"),
-                    CSS.decl("background", "color-mix(in srgb, var(--link-color) 18%, transparent)"),
-                    CSS.decl("color", "var(--text-color)")
+                    CSS.decl("background", "color-mix(in srgb, var(--wc-color-link, var(--link-color)) 18%, transparent)"),
+                    CSS.decl("color", "var(--wc-color-text, var(--text-color))")
                 ),
 
                 CSS.rule(
@@ -358,8 +358,8 @@ public struct DocsScopedTOC: SelectableComponent {
 
                 CSS.rule(
                     ":root[data-theme=\"dark\"] .\(block)",
-                    CSS.decl("background-color", "var(--background-color)"),
-                    CSS.decl("color", "var(--text-color)")
+                    CSS.decl("background-color", "var(--wc-color-surface, var(--background-color))"),
+                    CSS.decl("color", "var(--wc-color-text, var(--text-color))")
                 )
             ],
             media: [
@@ -399,9 +399,9 @@ public struct DocsScopedTOC: SelectableComponent {
                         CSS.decl("margin", "0"),
                         CSS.decl("padding", "0"),
                         CSS.decl("border", "0"),
-                        CSS.decl("border-top", "1px solid var(--border-color)"),
-                        CSS.decl("color", "var(--text-color)"),
-                        CSS.decl("background", "var(--background-color)"),
+                        CSS.decl("border-top", "1px solid var(--wc-color-border-subtle, var(--border-color))"),
+                        CSS.decl("color", "var(--wc-color-text, var(--text-color))"),
+                        CSS.decl("background", "var(--wc-color-surface, var(--background-color))"),
                         CSS.decl("overflow-y", "auto"),
                         CSS.decl("overscroll-behavior", "contain"),
                         CSS.decl("visibility", "hidden"),
@@ -440,10 +440,10 @@ public struct DocsScopedTOC: SelectableComponent {
                         CSS.decl("z-index", "1"),
                         CSS.decl("width", "34px"),
                         CSS.decl("height", "34px"),
-                        CSS.decl("border", "1px solid var(--border-color)"),
+                        CSS.decl("border", "1px solid var(--wc-color-border-subtle, var(--border-color))"),
                         CSS.decl("border-radius", "999px"),
-                        CSS.decl("background", "var(--background-color)"),
-                        CSS.decl("color", "var(--text-color)"),
+                        CSS.decl("background", "var(--wc-color-surface, var(--background-color))"),
+                        CSS.decl("color", "var(--wc-color-text, var(--text-color))"),
                         CSS.decl("font", "inherit"),
                         CSS.decl("font-size", "1.2rem"),
                         CSS.decl("line-height", "1"),

@@ -62,10 +62,10 @@ public struct DocsMobileMenuButton: SelectableComponent {
                     CSS.decl("place-items", "center"),
                     CSS.decl("width", "38px"),
                     CSS.decl("height", "34px"),
-                    CSS.decl("border", "1px solid var(--border-color)"),
+                    CSS.decl("border", "1px solid var(--wc-color-border-subtle, var(--border-color))"),
                     CSS.decl("border-radius", "999px"),
                     CSS.decl("background", "transparent"),
-                    CSS.decl("color", "var(--text-color)"),
+                    CSS.decl("color", "var(--wc-color-text, var(--text-color))"),
                     CSS.decl("padding", "0"),
                     CSS.decl("cursor", "pointer")
                 ),

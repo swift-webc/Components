@@ -151,15 +151,15 @@ public struct DocsSectionIndex: ReusableComponent {
             rules: [
                 CSS.rule(
                     ".\(block)",
-                    CSS.decl("color", "var(--text-color)")
+                    CSS.decl("color", "var(--wc-color-text, var(--text-color))")
                 ),
 
                 CSS.rule(
                     ".\(block)__card",
                     CSS.decl("padding", "18px"),
-                    CSS.decl("border", "1px solid var(--border-color)"),
+                    CSS.decl("border", "1px solid var(--wc-color-border-subtle, var(--border-color))"),
                     CSS.decl("border-radius", "20px"),
-                    CSS.decl("background", "color-mix(in srgb, var(--surface-color, var(--background-color)) 94%, var(--text-color) 6%)"),
+                    CSS.decl("background", "color-mix(in srgb, var(--wc-color-surface-raised, var(--surface-color, var(--background-color))) 94%, var(--wc-color-text, var(--text-color)) 6%)"),
                     CSS.decl("box-shadow", "0 18px 40px rgba(15, 23, 42, .06)")
                 ),
 
@@ -175,7 +175,7 @@ public struct DocsSectionIndex: ReusableComponent {
                     CSS.decl("font-weight", "780"),
                     CSS.decl("letter-spacing", ".08em"),
                     CSS.decl("text-transform", "uppercase"),
-                    CSS.decl("color", "var(--muted-text-color)")
+                    CSS.decl("color", "var(--wc-color-text-muted, var(--muted-text-color))")
                 ),
 
                 CSS.rule(
@@ -183,7 +183,7 @@ public struct DocsSectionIndex: ReusableComponent {
                     CSS.decl("margin", "0 0 14px"),
                     CSS.decl("font-size", "1rem"),
                     CSS.decl("line-height", "1.2"),
-                    CSS.decl("color", "var(--text-color)")
+                    CSS.decl("color", "var(--wc-color-text, var(--text-color))")
                 ),
 
                 CSS.rule(
@@ -204,20 +204,20 @@ public struct DocsSectionIndex: ReusableComponent {
                     CSS.decl("padding", "9px 10px"),
                     CSS.decl("border-radius", "12px"),
                     CSS.decl("text-decoration", "none"),
-                    CSS.decl("color", "var(--text-color)"),
+                    CSS.decl("color", "var(--wc-color-text, var(--text-color))"),
                     CSS.decl("transition", "background-color .14s ease, color .14s ease, transform .14s ease")
                 ),
 
                 CSS.rule(
                     ".\(block)__link:hover",
-                    CSS.decl("background", "color-mix(in srgb, var(--link-color) 10%, transparent)"),
-                    CSS.decl("color", "var(--link-color)"),
+                    CSS.decl("background", "color-mix(in srgb, var(--wc-color-link, var(--link-color)) 10%, transparent)"),
+                    CSS.decl("color", "var(--wc-color-link, var(--link-color))"),
                     CSS.decl("transform", "translateX(2px)")
                 ),
 
                 CSS.rule(
                     ".\(block)__link:focus-visible",
-                    CSS.decl("outline", "2px solid var(--link-color)"),
+                    CSS.decl("outline", "2px solid var(--wc-color-link, var(--link-color))"),
                     CSS.decl("outline-offset", "2px")
                 ),
 
@@ -234,7 +234,7 @@ public struct DocsSectionIndex: ReusableComponent {
                     CSS.decl("font-weight", "760"),
                     CSS.decl("letter-spacing", ".04em"),
                     CSS.decl("text-transform", "uppercase"),
-                    CSS.decl("color", "var(--muted-text-color)")
+                    CSS.decl("color", "var(--wc-color-text-muted, var(--muted-text-color))")
                 ),
 
                 CSS.rule(
@@ -256,8 +256,8 @@ public struct DocsSectionIndex: ReusableComponent {
                     CSS.decl("font-family", "var(--wc-font-mono, \"DM Mono\", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace)"),
                     CSS.decl("font-size", ".72rem"),
                     CSS.decl("font-weight", "640"),
-                    CSS.decl("color", "var(--muted-text-color)"),
-                    CSS.decl("background", "color-mix(in srgb, var(--text-color) 8%, transparent)")
+                    CSS.decl("color", "var(--wc-color-text-muted, var(--muted-text-color))"),
+                    CSS.decl("background", "color-mix(in srgb, var(--wc-color-text, var(--text-color)) 8%, transparent)")
                 )
             ],
             media: [

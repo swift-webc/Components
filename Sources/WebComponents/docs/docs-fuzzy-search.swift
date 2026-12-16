@@ -87,7 +87,7 @@ public struct DocsFuzzySearchScript: ReusableComponent {
                     CSS.decl("min-height", "1.5em"),
                     CSS.decl("margin", "8px 0 0"),
                     CSS.decl("font-size", ".9rem"),
-                    CSS.decl("color", "var(--text-color, inherit)")
+                    CSS.decl("color", "var(--wc-color-text, var(--text-color, inherit))")
                 )
             ]
         )

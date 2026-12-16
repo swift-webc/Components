@@ -448,7 +448,7 @@ public struct ArticleAuthorSection: ReusableComponent, Sendable {
                     CSS.decl("box-sizing", "border-box"),
                     CSS.decl("margin", "18px 0 34px"),
                     CSS.decl("font-family", #"var(--docs-ui-font, var(--wc-font-body, "Instrument Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif))"#),
-                    CSS.decl("color", "var(--text-color, #262626)")
+                    CSS.decl("color", "var(--wc-color-text, var(--text-color, #262626))")
                 ),
 
                 CSS.rule(
@@ -472,7 +472,7 @@ public struct ArticleAuthorSection: ReusableComponent, Sendable {
                     CSS.decl("font-weight", "750"),
                     CSS.decl("letter-spacing", "0.09em"),
                     CSS.decl("text-transform", "uppercase"),
-                    CSS.decl("color", "var(--muted-text-color, #737373)")
+                    CSS.decl("color", "var(--wc-color-text-muted, var(--muted-text-color, #737373))")
                 ),
 
                 CSS.rule(
@@ -480,7 +480,7 @@ public struct ArticleAuthorSection: ReusableComponent, Sendable {
                     CSS.decl("margin", "0"),
                     CSS.decl("font-size", "0.92rem"),
                     CSS.decl("line-height", "1.35"),
-                    CSS.decl("color", "var(--muted-text-color, #737373)")
+                    CSS.decl("color", "var(--wc-color-text-muted, var(--muted-text-color, #737373))")
                 ),
 
                 CSS.rule(
@@ -498,9 +498,9 @@ public struct ArticleAuthorSection: ReusableComponent, Sendable {
                 CSS.rule(
                     ".\(ClassName.root)--bar",
                     CSS.decl("padding", "12px"),
-                    CSS.decl("border", "1px solid var(--border-color, rgba(0, 0, 0, 0.12))"),
+                    CSS.decl("border", "1px solid var(--wc-color-border-subtle, var(--border-color, rgba(0, 0, 0, 0.12)))"),
                     CSS.decl("border-radius", "18px"),
-                    CSS.decl("background", "var(--submenu-bg-color, rgba(0, 0, 0, 0.035))")
+                    CSS.decl("background", "var(--wc-color-surface-raised, var(--submenu-bg-color, rgba(0, 0, 0, 0.035)))")
                 ),
 
                 CSS.rule(
@@ -510,9 +510,9 @@ public struct ArticleAuthorSection: ReusableComponent, Sendable {
                     CSS.decl("align-items", "center"),
                     CSS.decl("gap", "12px"),
                     CSS.decl("padding", "10px"),
-                    CSS.decl("border", "1px solid var(--border-color, rgba(0, 0, 0, 0.10))"),
+                    CSS.decl("border", "1px solid var(--wc-color-border-subtle, var(--border-color, rgba(0, 0, 0, 0.10)))"),
                     CSS.decl("border-radius", "14px"),
-                    CSS.decl("background", "var(--background-color, #fff)")
+                    CSS.decl("background", "var(--wc-color-surface, var(--background-color, #fff))")
                 ),
 
                 CSS.rule(
@@ -521,7 +521,7 @@ public struct ArticleAuthorSection: ReusableComponent, Sendable {
                     CSS.decl("grid-template-columns", "auto minmax(0, 1fr)"),
                     CSS.decl("gap", "13px"),
                     CSS.decl("padding", "13px 0"),
-                    CSS.decl("border-top", "1px solid var(--border-color, rgba(0, 0, 0, 0.12))")
+                    CSS.decl("border-top", "1px solid var(--wc-color-border-subtle, var(--border-color, rgba(0, 0, 0, 0.12)))")
                 ),
 
                 CSS.rule(
@@ -544,9 +544,9 @@ public struct ArticleAuthorSection: ReusableComponent, Sendable {
                     CSS.decl("align-items", "start"),
                     CSS.decl("gap", "13px"),
                     CSS.decl("padding", "14px"),
-                    CSS.decl("border", "1px solid var(--border-color, rgba(0, 0, 0, 0.12))"),
+                    CSS.decl("border", "1px solid var(--wc-color-border-subtle, var(--border-color, rgba(0, 0, 0, 0.12)))"),
                     CSS.decl("border-radius", "18px"),
-                    CSS.decl("background", "var(--background-color, #fff)")
+                    CSS.decl("background", "var(--wc-color-surface, var(--background-color, #fff))")
                 ),
 
                 CSS.rule(
@@ -561,8 +561,8 @@ public struct ArticleAuthorSection: ReusableComponent, Sendable {
                     CSS.decl("width", "54px"),
                     CSS.decl("height", "54px"),
                     CSS.decl("border-radius", "999px"),
-                    CSS.decl("border", "1px solid var(--border-color, rgba(0, 0, 0, 0.12))"),
-                    CSS.decl("background", "var(--background-color, #fff)")
+                    CSS.decl("border", "1px solid var(--wc-color-border-subtle, var(--border-color, rgba(0, 0, 0, 0.12)))"),
+                    CSS.decl("background", "var(--wc-color-surface, var(--background-color, #fff))")
                 ),
 
                 CSS.rule(
@@ -580,7 +580,7 @@ public struct ArticleAuthorSection: ReusableComponent, Sendable {
                     CSS.decl("font-size", "0.9rem"),
                     CSS.decl("font-weight", "800"),
                     CSS.decl("letter-spacing", "0.04em"),
-                    CSS.decl("color", "var(--link-color, #0b66c3)")
+                    CSS.decl("color", "var(--wc-color-link, var(--link-color, #0b66c3))")
                 ),
 
                 CSS.rule(
@@ -598,7 +598,7 @@ public struct ArticleAuthorSection: ReusableComponent, Sendable {
                     CSS.decl("line-height", "1.18"),
                     CSS.decl("font-weight", "780"),
                     CSS.decl("letter-spacing", "-0.01em"),
-                    CSS.decl("color", "var(--text-color, #262626)")
+                    CSS.decl("color", "var(--wc-color-text, var(--text-color, #262626))")
                 ),
 
                 CSS.rule(
@@ -607,7 +607,7 @@ public struct ArticleAuthorSection: ReusableComponent, Sendable {
                     CSS.decl("font-size", "0.9rem"),
                     CSS.decl("line-height", "1.35"),
                     CSS.decl("font-weight", "600"),
-                    CSS.decl("color", "var(--muted-text-color, #737373)")
+                    CSS.decl("color", "var(--wc-color-text-muted, var(--muted-text-color, #737373))")
                 ),
 
                 CSS.rule(
@@ -616,7 +616,7 @@ public struct ArticleAuthorSection: ReusableComponent, Sendable {
                     CSS.decl("font-size", "0.92rem"),
                     CSS.decl("line-height", "1.45"),
                     CSS.decl("font-weight", "430"),
-                    CSS.decl("color", "var(--text-color, #262626)")
+                    CSS.decl("color", "var(--wc-color-text, var(--text-color, #262626))")
                 ),
 
                 CSS.rule(
@@ -633,10 +633,10 @@ public struct ArticleAuthorSection: ReusableComponent, Sendable {
                     CSS.decl("align-items", "center"),
                     CSS.decl("min-height", "28px"),
                     CSS.decl("padding", "4px 9px"),
-                    CSS.decl("border", "1px solid var(--border-color, rgba(0, 0, 0, 0.12))"),
+                    CSS.decl("border", "1px solid var(--wc-color-border-subtle, var(--border-color, rgba(0, 0, 0, 0.12)))"),
                     CSS.decl("border-radius", "999px"),
-                    CSS.decl("background", "var(--submenu-bg-color, rgba(0, 0, 0, 0.035))"),
-                    CSS.decl("color", "var(--link-color, #0b66c3)"),
+                    CSS.decl("background", "var(--wc-color-surface-raised, var(--submenu-bg-color, rgba(0, 0, 0, 0.035)))"),
+                    CSS.decl("color", "var(--wc-color-link, var(--link-color, #0b66c3))"),
                     CSS.decl("font-size", "0.84rem"),
                     CSS.decl("font-weight", "650"),
                     CSS.decl("line-height", "1.1"),
@@ -646,7 +646,7 @@ public struct ArticleAuthorSection: ReusableComponent, Sendable {
                 CSS.rule(
                     ".\(ClassName.link):hover",
                     CSS.decl("text-decoration", "none"),
-                    CSS.decl("border-color", "var(--link-color, #0b66c3)")
+                    CSS.decl("border-color", "var(--wc-color-link, var(--link-color, #0b66c3))")
                 ),
 
                 CSS.rule(
@@ -663,14 +663,14 @@ public struct ArticleAuthorSection: ReusableComponent, Sendable {
                     ".\(ClassName.factLabel)",
                     CSS.decl("margin", "0"),
                     CSS.decl("font-weight", "720"),
-                    CSS.decl("color", "var(--muted-text-color, #737373)")
+                    CSS.decl("color", "var(--wc-color-text-muted, var(--muted-text-color, #737373))")
                 ),
 
                 CSS.rule(
                     ".\(ClassName.factValue)",
                     CSS.decl("margin", "0"),
                     CSS.decl("min-width", "0"),
-                    CSS.decl("color", "var(--text-color, #262626)")
+                    CSS.decl("color", "var(--wc-color-text, var(--text-color, #262626))")
                 ),
 
                 CSS.rule(
@@ -691,9 +691,9 @@ public struct ArticleAuthorSection: ReusableComponent, Sendable {
                 CSS.rule(
                     ".\(ClassName.root)--disclosure",
                     CSS.decl("padding", "12px"),
-                    CSS.decl("border", "1px solid var(--border-color, rgba(0, 0, 0, 0.12))"),
+                    CSS.decl("border", "1px solid var(--wc-color-border-subtle, var(--border-color, rgba(0, 0, 0, 0.12)))"),
                     CSS.decl("border-radius", "18px"),
-                    CSS.decl("background", "var(--submenu-bg-color, rgba(0, 0, 0, 0.035))")
+                    CSS.decl("background", "var(--wc-color-surface-raised, var(--submenu-bg-color, rgba(0, 0, 0, 0.035)))")
                 ),
 
                 CSS.rule(
@@ -708,8 +708,8 @@ public struct ArticleAuthorSection: ReusableComponent, Sendable {
                     CSS.decl("width", "28px"),
                     CSS.decl("height", "28px"),
                     CSS.decl("border-radius", "999px"),
-                    CSS.decl("border", "1px solid var(--border-color, rgba(0, 0, 0, 0.12))"),
-                    CSS.decl("background", "var(--background-color, #fff)"),
+                    CSS.decl("border", "1px solid var(--wc-color-border-subtle, var(--border-color, rgba(0, 0, 0, 0.12)))"),
+                    CSS.decl("background", "var(--wc-color-surface, var(--background-color, #fff))"),
                     CSS.decl("font-size", "1rem"),
                     CSS.decl("font-weight", "760"),
                     CSS.decl("line-height", "1"),
@@ -727,9 +727,9 @@ public struct ArticleAuthorSection: ReusableComponent, Sendable {
                     CSS.decl("max-width", "100%"),
                     CSS.decl("margin", "14px 0 0"),
                     CSS.decl("padding", "8px"),
-                    CSS.decl("border", "1px solid var(--border-color, rgba(0, 0, 0, 0.12))"),
+                    CSS.decl("border", "1px solid var(--wc-color-border-subtle, var(--border-color, rgba(0, 0, 0, 0.12)))"),
                     CSS.decl("border-radius", "16px"),
-                    CSS.decl("background", "color-mix(in srgb, var(--surface-color, var(--background-color)) 92%, var(--text-color) 8%)"),
+                    CSS.decl("background", "color-mix(in srgb, var(--wc-color-surface-raised, var(--surface-color, var(--background-color))) 92%, var(--wc-color-text, var(--text-color)) 8%)"),
                     CSS.decl("box-shadow", "0 1px 0 rgba(0, 0, 0, 0.025)")
                 ),
 
@@ -817,7 +817,7 @@ public struct ArticleAuthorSection: ReusableComponent, Sendable {
                     CSS.decl("font-size", "0.88rem"),
                     CSS.decl("letter-spacing", "0"),
                     CSS.decl("text-transform", "none"),
-                    CSS.decl("color", "var(--text-color, #262626)")
+                    CSS.decl("color", "var(--wc-color-text, var(--text-color, #262626))")
                 ),
 
                 CSS.rule(
@@ -838,7 +838,7 @@ public struct ArticleAuthorSection: ReusableComponent, Sendable {
                     ".\(ClassName.root)--disclosure .\(ClassName.list)",
                     CSS.decl("margin-top", "8px"),
                     CSS.decl("padding-top", "8px"),
-                    CSS.decl("border-top", "1px solid var(--border-color, rgba(0, 0, 0, 0.12))")
+                    CSS.decl("border-top", "1px solid var(--wc-color-border-subtle, var(--border-color, rgba(0, 0, 0, 0.12)))")
                 )
             ],
             media: [

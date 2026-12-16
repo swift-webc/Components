@@ -182,7 +182,7 @@ public extension EditorialSectionHeader {
                     CSS.decl("font-weight", "700"),
                     CSS.decl("letter-spacing", "0.06em"),
                     CSS.decl("text-transform", "uppercase"),
-                    CSS.decl("color", "var(--ref-meta-text-color, var(--text-color, #0f172a))"),
+                    CSS.decl("color", "var(--ref-meta-text-color, var(--wc-color-text, var(--text-color, #0f172a)))"),
                     CSS.decl("opacity", "0.78")
                 ),
 
@@ -192,14 +192,14 @@ public extension EditorialSectionHeader {
                     CSS.decl("font-size", "1.35rem"),
                     CSS.decl("line-height", "1.2"),
                     CSS.decl("font-weight", "750"),
-                    CSS.decl("color", "var(--text-color, #0f172a)")
+                    CSS.decl("color", "var(--wc-color-text, var(--text-color, #0f172a))")
                 ),
 
                 CSS.rule(
                     s.subtitle,
                     CSS.decl("font-size", "1rem"),
                     CSS.decl("line-height", "1.55"),
-                    CSS.decl("color", "var(--text-color, #0f172a)")
+                    CSS.decl("color", "var(--wc-color-text, var(--text-color, #0f172a))")
                 ),
 
                 CSS.rule(
@@ -211,7 +211,7 @@ public extension EditorialSectionHeader {
                     s.note,
                     CSS.decl("font-size", "0.95rem"),
                     CSS.decl("line-height", "1.45"),
-                    CSS.decl("color", "var(--ref-meta-text-color, var(--text-color, #0f172a))")
+                    CSS.decl("color", "var(--ref-meta-text-color, var(--wc-color-text, var(--text-color, #0f172a)))")
                 ),
 
                 CSS.rule(

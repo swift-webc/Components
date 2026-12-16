@@ -217,9 +217,9 @@ public struct DocsMobileNavigationDrawer: SelectableComponent {
                         CSS.decl("margin", "0"),
                         CSS.decl("padding", "22px"),
                         CSS.decl("border", "0"),
-                        CSS.decl("color", "var(--text-color)"),
-                        CSS.decl("background", "var(--background-color)"),
-                        CSS.decl("border-top", "1px solid var(--border-color)"),
+                        CSS.decl("color", "var(--wc-color-text, var(--text-color))"),
+                        CSS.decl("background", "var(--wc-color-surface, var(--background-color))"),
+                        CSS.decl("border-top", "1px solid var(--wc-color-border-subtle, var(--border-color))"),
                         CSS.decl("overflow-y", "auto"),
                         CSS.decl("overscroll-behavior", "contain"),
                         CSS.decl("visibility", "hidden"),
@@ -250,10 +250,10 @@ public struct DocsMobileNavigationDrawer: SelectableComponent {
                         CSS.decl("right", "8px"),
                         CSS.decl("width", "34px"),
                         CSS.decl("height", "34px"),
-                        CSS.decl("border", "1px solid var(--border-color)"),
+                        CSS.decl("border", "1px solid var(--wc-color-border-subtle, var(--border-color))"),
                         CSS.decl("border-radius", "999px"),
-                        CSS.decl("background", "var(--background-color)"),
-                        CSS.decl("color", "var(--text-color)"),
+                        CSS.decl("background", "var(--wc-color-surface, var(--background-color))"),
+                        CSS.decl("color", "var(--wc-color-text, var(--text-color))"),
                         CSS.decl("font", "inherit"),
                         CSS.decl("font-size", "1.2rem"),
                         CSS.decl("line-height", "1"),
@@ -279,7 +279,7 @@ public struct DocsMobileNavigationDrawer: SelectableComponent {
                         CSS.decl("font-weight", "800"),
                         CSS.decl("letter-spacing", ".12em"),
                         CSS.decl("text-transform", "uppercase"),
-                        CSS.decl("color", "var(--muted-text-color)")
+                        CSS.decl("color", "var(--wc-color-text-muted, var(--muted-text-color))")
                     ),
 
                     CSS.rule(
@@ -313,27 +313,27 @@ public struct DocsMobileNavigationDrawer: SelectableComponent {
                         CSS.decl("box-sizing", "border-box"),
                         CSS.decl("border-radius", "10px"),
                         CSS.decl("padding", "8px 10px"),
-                        CSS.decl("color", "var(--text-color)"),
+                        CSS.decl("color", "var(--wc-color-text, var(--text-color))"),
                         CSS.decl("text-decoration", "none"),
                         CSS.decl("font-weight", "700")
                     ),
 
                     CSS.rule(
                         ".\(block)__link:hover",
-                        CSS.decl("background", "color-mix(in srgb, var(--text-color) 8%, transparent)")
+                        CSS.decl("background", "color-mix(in srgb, var(--wc-color-text, var(--text-color)) 8%, transparent)")
                     ),
 
                     CSS.rule(
                         ".\(block)__sublist",
                         CSS.decl("margin", "4px 0 0 12px"),
                         CSS.decl("padding-left", "10px"),
-                        CSS.decl("border-left", "1px solid var(--border-color)")
+                        CSS.decl("border-left", "1px solid var(--wc-color-border-subtle, var(--border-color))")
                     ),
 
                     CSS.rule(
                         ".\(block)__sublist .\(block)__link",
                         CSS.decl("font-weight", "600"),
-                        CSS.decl("color", "var(--muted-text-color)")
+                        CSS.decl("color", "var(--wc-color-text-muted, var(--muted-text-color))")
                     )
                 )
             ]

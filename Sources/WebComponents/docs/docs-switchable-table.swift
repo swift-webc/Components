@@ -331,12 +331,12 @@ public struct DocsSwitchableTable: SelectableComponent {
             rules: [
                 CSS.rule(
                     ".\(block)",
-                    CSS.decl("--switch-table-surface", "color-mix(in srgb, var(--background-color) 94%, var(--text-color) 6%)"),
-                    CSS.decl("--switch-table-surface-soft", "color-mix(in srgb, var(--background-color) 88%, var(--text-color) 8%)"),
-                    CSS.decl("--switch-table-border", "var(--border-color)"),
-                    CSS.decl("--switch-table-muted", "color-mix(in srgb, var(--text-color) 62%, transparent)"),
+                    CSS.decl("--switch-table-surface", "color-mix(in srgb, var(--wc-color-surface, var(--background-color)) 94%, var(--wc-color-text, var(--text-color)) 6%)"),
+                    CSS.decl("--switch-table-surface-soft", "color-mix(in srgb, var(--wc-color-surface, var(--background-color)) 88%, var(--wc-color-text, var(--text-color)) 8%)"),
+                    CSS.decl("--switch-table-border", "var(--wc-color-border-subtle, var(--border-color))"),
+                    CSS.decl("--switch-table-muted", "color-mix(in srgb, var(--wc-color-text, var(--text-color)) 62%, transparent)"),
                     CSS.decl("margin", "22px 0 34px"),
-                    CSS.decl("color", "var(--text-color)")
+                    CSS.decl("color", "var(--wc-color-text, var(--text-color))")
                 ),
 
                 CSS.rule(
@@ -409,13 +409,13 @@ public struct DocsSwitchableTable: SelectableComponent {
 
                 CSS.rule(
                     ".\(block)__toggle:hover",
-                    CSS.decl("color", "var(--text-color)")
+                    CSS.decl("color", "var(--wc-color-text, var(--text-color))")
                 ),
 
                 CSS.rule(
                     ".\(block)__toggle.is-active",
-                    CSS.decl("background", "var(--text-color)"),
-                    CSS.decl("color", "var(--background-color)")
+                    CSS.decl("background", "var(--wc-color-text, var(--text-color))"),
+                    CSS.decl("color", "var(--wc-color-surface, var(--background-color))")
                 ),
 
                 CSS.rule(
@@ -499,8 +499,8 @@ public struct DocsSwitchableTable: SelectableComponent {
 
                 CSS.rule(
                     ":root[data-theme=\"dark\"] .\(block)",
-                    CSS.decl("--switch-table-surface", "color-mix(in srgb, var(--background-color) 88%, var(--text-color) 7%)"),
-                    CSS.decl("--switch-table-surface-soft", "color-mix(in srgb, var(--background-color) 78%, var(--text-color) 10%)")
+                    CSS.decl("--switch-table-surface", "color-mix(in srgb, var(--wc-color-surface, var(--background-color)) 88%, var(--wc-color-text, var(--text-color)) 7%)"),
+                    CSS.decl("--switch-table-surface-soft", "color-mix(in srgb, var(--wc-color-surface, var(--background-color)) 78%, var(--wc-color-text, var(--text-color)) 10%)")
                 )
             ],
             media: [

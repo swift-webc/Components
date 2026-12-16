@@ -44,10 +44,10 @@ public struct DocsSkipLink:
                     CSS.decl("left", "16px"),
                     CSS.decl("z-index", "10000"),
                     CSS.decl("padding", ".6rem 1rem"),
-                    CSS.decl("border", "1px solid var(--text-color, #202124)"),
+                    CSS.decl("border", "1px solid var(--wc-color-text, var(--text-color, #202124))"),
                     CSS.decl("border-radius", "8px"),
-                    CSS.decl("background", "var(--background-color, #ffffff)"),
-                    CSS.decl("color", "var(--text-color, #202124)"),
+                    CSS.decl("background", "var(--wc-color-surface, var(--background-color, #ffffff))"),
+                    CSS.decl("color", "var(--wc-color-text, var(--text-color, #202124))"),
                     CSS.decl("font-weight", "700"),
                     CSS.decl("text-decoration", "none"),
                     CSS.decl("transform", "translateY(-200%)")
@@ -60,7 +60,7 @@ public struct DocsSkipLink:
 
                 CSS.rule(
                     ".\(block):focus-visible",
-                    CSS.decl("outline", "2px solid var(--text-color, #202124)"),
+                    CSS.decl("outline", "2px solid var(--wc-color-text, var(--text-color, #202124))"),
                     CSS.decl("outline-offset", "2px")
                 )
             ]

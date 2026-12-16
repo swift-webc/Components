@@ -87,10 +87,10 @@ public struct DocsThemeToggle: SelectableComponent {
                     CSS.decl("align-items", "center"),
                     CSS.decl("justify-content", "center"),
                     CSS.decl("min-width", "2.25rem"),
-                    CSS.decl("border", "1px solid var(--border-color)"),
+                    CSS.decl("border", "1px solid var(--wc-color-border-subtle, var(--border-color))"),
                     CSS.decl("border-radius", "999px"),
                     CSS.decl("background", "transparent"),
-                    CSS.decl("color", "var(--text-color)"),
+                    CSS.decl("color", "var(--wc-color-text, var(--text-color))"),
                     CSS.decl("padding", ".42rem .72rem"),
                     CSS.decl("font", "inherit"),
                     CSS.decl("font-size", ".92rem"),
@@ -106,12 +106,12 @@ public struct DocsThemeToggle: SelectableComponent {
 
                 CSS.rule(
                     ".\(block):hover",
-                    CSS.decl("background", "color-mix(in srgb, var(--text-color) 8%, transparent)")
+                    CSS.decl("background", "color-mix(in srgb, var(--wc-color-text, var(--text-color)) 8%, transparent)")
                 ),
 
                 CSS.rule(
                     ".\(block)[data-docs-theme-label-style=\"words\"][aria-pressed=\"true\"]",
-                    CSS.decl("background", "color-mix(in srgb, var(--text-color) 12%, transparent)")
+                    CSS.decl("background", "color-mix(in srgb, var(--wc-color-text, var(--text-color)) 12%, transparent)")
                 ),
 
                 // the symbol shows the mode a press switches to

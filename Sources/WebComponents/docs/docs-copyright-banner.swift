@@ -120,8 +120,8 @@ public struct DocsCopyrightBanner: ReusableComponent, Sendable {
                     CSS.decl("width", "min(1120px, calc(100% - 32px))"),
                     CSS.decl("margin", "0 auto"),
                     CSS.decl("padding", "18px 0 26px"),
-                    CSS.decl("border-top", "1px solid var(--border-color, rgba(15, 23, 42, .12))"),
-                    CSS.decl("color", "var(--muted-text-color, rgba(32, 33, 36, .66))")
+                    CSS.decl("border-top", "1px solid var(--wc-color-border-subtle, var(--border-color, rgba(15, 23, 42, .12)))"),
+                    CSS.decl("color", "var(--wc-color-text-muted, var(--muted-text-color, rgba(32, 33, 36, .66)))")
                 ),
 
                 CSS.rule(
@@ -175,7 +175,7 @@ public struct DocsCopyrightBanner: ReusableComponent, Sendable {
 
                 CSS.rule(
                     ".\(block)__copyright",
-                    CSS.decl("color", "var(--text-color, #202124)"),
+                    CSS.decl("color", "var(--wc-color-text, var(--text-color, #202124))"),
                     CSS.decl("font-weight", "720")
                 ),
 
@@ -199,7 +199,7 @@ public struct DocsCopyrightBanner: ReusableComponent, Sendable {
                     CSS.decl("font-size", ".78rem"),
                     CSS.decl("line-height", "1.35"),
                     CSS.decl("font-weight", "680"),
-                    CSS.decl("color", "var(--link-color, #2563eb)"),
+                    CSS.decl("color", "var(--wc-color-link, var(--link-color, #2563eb))"),
                     CSS.decl("text-decoration", "none"),
                     CSS.decl("text-underline-offset", ".18em")
                 ),

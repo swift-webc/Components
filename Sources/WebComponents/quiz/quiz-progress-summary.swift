@@ -60,9 +60,9 @@ public struct QuizProgressSummary: ReusableComponent, Sendable {
                     CSS.decl("margin-top", "20px"),
                     CSS.decl("margin-bottom", "14px"),
                     CSS.decl("padding", "14px 16px"),
-                    CSS.decl("border", "1px solid var(--border-color)"),
+                    CSS.decl("border", "1px solid var(--wc-color-border-subtle, var(--border-color))"),
                     CSS.decl("border-radius", "18px"),
-                    CSS.decl("background", "color-mix(in srgb, var(--surface-color, var(--background-color)) 92%, var(--text-color) 8%)")
+                    CSS.decl("background", "color-mix(in srgb, var(--wc-color-surface-raised, var(--surface-color, var(--background-color))) 92%, var(--wc-color-text, var(--text-color)) 8%)")
                 ),
 
                 CSS.rule(
@@ -80,7 +80,7 @@ public struct QuizProgressSummary: ReusableComponent, Sendable {
                 CSS.rule(
                     ".wc-quiz-progress__text span",
                     CSS.decl("font-size", ".84rem"),
-                    CSS.decl("color", "var(--muted-text-color)")
+                    CSS.decl("color", "var(--wc-color-text-muted, var(--muted-text-color))")
                 ),
 
                 CSS.rule(
@@ -89,10 +89,10 @@ public struct QuizProgressSummary: ReusableComponent, Sendable {
                     CSS.decl("flex", "0 0 auto"),
                     CSS.decl("height", "34px"),
                     CSS.decl("padding", "0 12px"),
-                    CSS.decl("border", "1px solid color-mix(in srgb, var(--danger, #D64545) 28%, var(--border-color))"),
+                    CSS.decl("border", "1px solid color-mix(in srgb, var(--wc-color-danger, var(--danger, #D64545)) 28%, var(--wc-color-border-subtle, var(--border-color)))"),
                     CSS.decl("border-radius", "999px"),
-                    CSS.decl("background", "color-mix(in srgb, var(--danger, #D64545) 7%, transparent)"),
-                    CSS.decl("color", "var(--danger, #D64545)"),
+                    CSS.decl("background", "color-mix(in srgb, var(--wc-color-danger, var(--danger, #D64545)) 7%, transparent)"),
+                    CSS.decl("color", "var(--wc-color-danger, var(--danger, #D64545))"),
                     CSS.decl("font", "inherit"),
                     CSS.decl("font-size", ".82rem"),
                     CSS.decl("font-weight", "760"),

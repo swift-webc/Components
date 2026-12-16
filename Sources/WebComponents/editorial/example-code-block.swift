@@ -209,11 +209,11 @@ public extension ExampleCodeBlock {
             rules: [
                 CSS.rule(
                     s.root,
-                    decl(v.introText, "var(--text-color, #0f172a)"),
-                    decl(v.codeBackground, "var(--code-bg-color, rgba(15, 23, 42, 0.06))"),
-                    decl(v.codeBorder, "var(--border-color, rgba(15, 23, 42, 0.10))"),
-                    decl(v.codeText, "var(--text-color, #0f172a)"),
-                    decl(v.captionText, "var(--ref-meta-text-color, var(--text-color, #0f172a))"),
+                    decl(v.introText, "var(--wc-color-text, var(--text-color, #0f172a))"),
+                    decl(v.codeBackground, "var(--wc-color-surface-soft, var(--code-bg-color, rgba(15, 23, 42, 0.06)))"),
+                    decl(v.codeBorder, "var(--wc-color-border-subtle, var(--border-color, rgba(15, 23, 42, 0.10)))"),
+                    decl(v.codeText, "var(--wc-color-text, var(--text-color, #0f172a))"),
+                    decl(v.captionText, "var(--ref-meta-text-color, var(--wc-color-text, var(--text-color, #0f172a)))"),
 
                     CSS.decl("display", "flex"),
                     CSS.decl("flex-direction", "column"),
