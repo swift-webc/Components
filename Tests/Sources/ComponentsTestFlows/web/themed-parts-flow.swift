@@ -156,6 +156,11 @@ enum ThemedPartsFlowSuite:
             try Expect.true(footer.contains("<a class=\"wc-card-nav__footer-link\" href=\"/voorwaarden/\">"), "footer.link-as-page")
             try Expect.true(footer.contains("data-footer-action=\"cookie-settings\"") && footer.contains("type=\"button\""), "footer.link-as-action")
             try Expect.false(render(nav.footer(onChild)).contains("wc-card-nav__footer-links"), "footer.no-links-no-list")
+            var detailed = nav
+            detailed.footerCopy = .init(text: "Wat we doen.", details: [.init(lines: ["Straat 1", "1234 AB Plaats"], kind: .address), .init("Openingstijden", lines: ["Elke dag 9:00 – 21:00"])])
+            let details = render(detailed.footer(onChild))
+            try Expect.true(details.contains("<address class=\"wc-card-nav__footer-detail\"><span class=\"wc-card-nav__footer-detail-line\">Straat 1</span><span class=\"wc-card-nav__footer-detail-line\">1234 AB Plaats</span></address>"), "footer.address-lines")
+            try Expect.true(details.contains("<span class=\"wc-card-nav__footer-detail-label\">Openingstijden</span>"), "footer.detail-label")
 
             let css = nav.css().render()
             let stripped = css.replacingOccurrences(of: "var\\(--wc-[a-z0-9-]+, #[0-9a-fA-F]{6}\\)", with: "", options: .regularExpression)

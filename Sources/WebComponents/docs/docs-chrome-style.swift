@@ -77,6 +77,8 @@ public extension DocsSite {
                 themedRule(".wc-docs-search__empty", "padding: 10px 12px; color: \(soft)"),
                 themedRule("\(header)__search + \(header)__actions, .wc-docs-search + \(header)__actions", "margin-left: 0"),
 
+                // the trail and the chapter row scroll away: sticky things sit right under the bar
+                themedRule(".wc-docs-category-page", "--wc-docs-project-context-height: 0px; --wc-docs-category-nav-height: 0px"),
                 // under the bar, as the concept: the trail as a small line, the chapters as chips; neither sticks
                 themedRule(".wc-docs-project-context-nav", "position: static; top: auto; border: 0; background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none"),
                 themedRule(".wc-docs-project-context-nav__inner", "max-width: var(--wc-layout-width); margin: 0 auto; padding: 14px var(--wc-layout-gutter) 0; box-sizing: content-box"),

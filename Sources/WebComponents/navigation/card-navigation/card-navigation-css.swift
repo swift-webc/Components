@@ -176,6 +176,8 @@ extension CardNavigation {
                 r(e("footer-brand"), "display: grid; gap: 8px; align-content: start"),
                 r(e("footer-name"), "margin: 6px 0 0; font-weight: \(strong); letter-spacing: \(t(.tracking(.l)))"),
                 r(e("footer-text"), "margin: 0; max-width: 30ch; color: \(soft); font-size: .92rem"),
+                r(e("footer-detail"), "display: grid; gap: 2px; margin: 4px 0 0; color: \(soft); font-size: .92rem; font-style: normal"),
+                r(e("footer-detail-label"), "color: \(mute); font-size: .8rem; font-weight: \(strong); letter-spacing: \(t(.tracking(.l)))"),
                 r(e("footer-bottom"), "display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px; margin-top: 28px; padding-top: 18px; border-top: 1px solid \(line)"),
                 r(e("footer-legal"), "margin: 0; color: \(mute); font-size: .85rem"),
                 r(e("footer-start"), "display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px"),

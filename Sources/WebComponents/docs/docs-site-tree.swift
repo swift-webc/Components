@@ -71,38 +71,48 @@ public struct DocsSiteTree: Sendable {
     }
 
     public static func stylesheet() -> CSSStyleSheet {
-        let b = "." + block
+        // scoped to the sidebar in tree mode: the flat list's rules (`.wc-docs-toc a`, …) must not reach it
+        let toc = ".wc-docs-toc--tree"
+        let b = toc + " ." + block
         let ink = "var(--wc-color-text, var(--text-color))"
         let soft = "var(--wc-color-text-muted, var(--muted-text-color))"
         let line = "var(--wc-color-border-subtle, var(--border-color))"
         let mark = "var(--wc-color-accent-mark, var(--link-color))"
         let tint = "var(--wc-color-brand-soft, color-mix(in oklab, var(--link-color) 10%, transparent))"
+        let ease = "var(--wc-duration-fast, 120ms) var(--wc-easing, ease)"
 
         return CSSStyleSheet(
             rules: [
-                themedRule(b + ", " + b + " ul", "margin: 0; padding: 0; list-style: none"),
-                themedRule("\(b)__children", "margin-left: 12px; padding-left: 8px; border-left: 1px solid \(line)"),
-                themedRule("\(b)__link", "display: block; padding: 6px 10px; border-radius: var(--wc-radius-m, 8px); color: \(soft); font-size: var(--wc-size-s, .92rem); line-height: 1.35; text-decoration: none"),
-                themedRule("\(b)__link:hover", "color: \(ink); background: color-mix(in oklab, \(ink) 5%, transparent)"),
-                themedRule("\(b)__link[data-docs-tree-trail]", "color: \(ink); font-weight: var(--wc-weight-strong, 600)"),
-                themedRule("\(b)__link[aria-current=page]", "color: \(ink); font-weight: var(--wc-weight-strong, 600); background: \(tint)"),
-                themedRule("\(b)__item[data-depth=\"0\"] > \(b)__link, \(b)__item[data-depth=\"0\"] > \(b)__group > \(b)__summary > \(b)__link", "color: \(ink); font-weight: var(--wc-weight-strong, 600)"),
-                themedRule("\(b)__summary", "display: flex; align-items: center; list-style: none; cursor: pointer"),
+                // the sidebar: no frame of its own, scrolls without a bar
+                themedRule(toc, "padding: 18px 14px 28px 0; border-right: 0; background: transparent; scrollbar-width: none; overscroll-behavior: contain"),
+                themedRule(toc + "::-webkit-scrollbar", "display: none"),
+                themedRule(toc + " .wc-docs-toc__title", "position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap"),
+                themedRule(toc + " ul, " + toc + " li", "margin: 0; padding: 0; list-style: none"),
+
+                themedRule("\(b)__children", "margin: 2px 0 6px 13px; padding-left: 10px; border-left: 1px solid \(line)"),
+                themedRule("\(b)__item + \(b)__item", "margin-top: 1px"),
+                themedRule(toc + " a.\(block)__link", "display: block; padding: 6px 10px; border-radius: var(--wc-radius-m, 8px); background: transparent; color: \(soft); font-size: var(--wc-size-s, .92rem); font-weight: 500; line-height: 1.35; text-decoration: none; transition: background \(ease), color \(ease)"),
+                themedRule(toc + " a.\(block)__link:hover", "color: \(ink); background: color-mix(in oklab, \(ink) 5%, transparent)"),
+                themedRule(toc + " a.\(block)__link[data-docs-tree-trail]", "color: \(ink); font-weight: var(--wc-weight-strong, 600)"),
+                themedRule(toc + " a.\(block)__link[aria-current=page]", "color: \(ink); font-weight: var(--wc-weight-strong, 600); background: \(tint)"),
+                themedRule("\(b)__item[data-depth=\"0\"] > a.\(block)__link, \(b)__item[data-depth=\"0\"] > \(b)__group > \(b)__summary > a.\(block)__link", "color: \(ink); font-weight: var(--wc-weight-strong, 600)"),
+                themedRule("\(b)__summary", "display: flex; align-items: center; gap: 2px; list-style: none; cursor: pointer"),
                 themedRule("\(b)__summary::-webkit-details-marker", "display: none"),
-                themedRule("\(b)__summary::before", "content: \"\"; flex: none; width: 6px; height: 6px; margin: 0 2px 0 4px; border-right: 1.5px solid \(soft); border-bottom: 1.5px solid \(soft); transform: rotate(-45deg); transition: transform var(--wc-duration-fast, 120ms) var(--wc-easing, ease)"),
+                themedRule("\(b)__summary::before", "content: \"\"; flex: none; width: 6px; height: 6px; margin: 0 4px 0 2px; border-right: 1.5px solid \(soft); border-bottom: 1.5px solid \(soft); transform: rotate(-45deg); transition: transform \(ease)"),
                 themedRule("\(b)__group[open] > \(b)__summary::before", "transform: rotate(45deg)"),
-                themedRule("\(b)__summary \(b)__link", "flex: 1; min-width: 0"),
-                // the page's topics: numbered, the one being read marked by the scroll spy
-                themedRule("\(b)__topics", "counter-reset: docs-topic; margin: 4px 0 8px 12px; padding-left: 8px; border-left: 2px solid \(line)"),
-                themedRule("\(b)__topics > li", "counter-increment: docs-topic"),
-                themedRule("\(b)__topics a", "display: flex; gap: 10px; padding: 5px 10px; margin-left: -10px; border-left: 2px solid transparent; color: \(soft); font-size: .88rem; line-height: 1.35; text-decoration: none"),
-                themedRule("\(b)__topics a::before", "content: counter(docs-topic); min-width: 1em; opacity: .6; font-variant-numeric: tabular-nums"),
+                themedRule("\(b)__summary a.\(block)__link", "flex: 1; min-width: 0"),
+
+                // the page's topics under it: numbered, quieter, the one being read marked by the scroll spy
+                themedRule("\(b)__topics", "counter-reset: docs-topic; margin: 4px 0 10px 10px; padding-left: 0; border-left: 2px solid \(line)"),
+                themedRule("\(b)__topics li", "counter-increment: docs-topic"),
+                themedRule("\(b)__topics a", "display: flex; gap: 10px; margin-left: -2px; padding: 5px 10px; border-left: 2px solid transparent; border-radius: 0; background: transparent; color: \(soft); font-size: .86rem; font-weight: 400; line-height: 1.35; text-decoration: none"),
+                themedRule("\(b)__topics a::before", "content: counter(docs-topic); min-width: 1em; opacity: .55; font-variant-numeric: tabular-nums"),
                 themedRule("\(b)__topics a[href$=\"#references\"]::before", "content: \"\""),
-                themedRule("\(b)__topics a:hover", "color: \(ink)"),
-                themedRule("\(b)__topics a.selected-item, \(b)__topics a[aria-current]", "color: \(ink); border-left-color: \(mark)"),
-                themedRule("\(b)__topics ul", "margin-left: 12px"),
+                themedRule("\(b)__topics a:hover", "color: \(ink); background: transparent"),
+                themedRule("\(b)__topics a.selected-item, \(b)__topics a[aria-current]", "color: \(ink); font-weight: 500; background: transparent; border-left-color: \(mark)"),
+                themedRule("\(b)__topics ul", "margin-left: 14px"),
             ],
-            media: [PreviewRoles.reducedMotion("\(b)__summary::before")]
+            media: [PreviewRoles.reducedMotion("\(b)__summary::before", toc + " a.\(block)__link")]
         )
     }
 }

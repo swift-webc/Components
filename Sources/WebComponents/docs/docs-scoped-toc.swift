@@ -65,7 +65,7 @@ public struct DocsScopedTOC: SelectableComponent {
         let titleID = "\(id)-title"
         var attributes: HTMLAttribute = [
             "id": id,
-            "class": "toc open \(Self.block)",
+            "class": tree == nil ? "toc open \(Self.block)" : "toc open \(Self.block) \(Self.block)--tree",
             "aria-labelledby": titleID,
             "data-wc-docs-toc": id,
             "data-docs-mobile-menu-desktop-open": "true"
@@ -83,7 +83,7 @@ public struct DocsScopedTOC: SelectableComponent {
 
                 if let tree {
                     HTML.div(["id": listID]) {
-                        tree.list(topics: renderRoots(navigation.roots))
+                        tree.list(topics: treeTopics(navigation.roots))
                     }
                 } else {
                     HTML.ul(["id": listID]) {
@@ -146,7 +146,7 @@ public struct DocsScopedTOC: SelectableComponent {
                 }
 
                 if let tree {
-                    tree.list(topics: renderRoots(navigation.roots))
+                    tree.list(topics: treeTopics(navigation.roots))
                 } else {
                     HTML.ul {
                         renderRoots(
@@ -155,6 +155,24 @@ public struct DocsScopedTOC: SelectableComponent {
                     }
                 }
             }
+        }
+    }
+
+    /// The page's topics as the tree nests them: plain links (the scroll
+    /// spy marks the one being read), no group labels.
+    private func treeTopics(
+        _ nodes: [NavigationNode]
+    ) -> HTMLFragment {
+        nodes.flatMap { node -> HTMLFragment in
+            guard let path = node.path else { return treeTopics(node.children) }
+            return [
+                HTML.li {
+                    link(label: node.label, href: path)
+                    if node.hasChildren {
+                        HTML.ul(["role": "list"]) { treeTopics(node.children) }
+                    }
+                }
+            ]
         }
     }
 

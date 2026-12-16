@@ -365,12 +365,47 @@ public struct CardNavigation:
             }
         }
 
+        /// Under the text, each block on its own lines: the postal
+        /// address, opening hours.
+        public var details: [Detail]
+
+        /// One block under the text: an optional label above its lines.
+        public struct Detail:
+            Sendable,
+            Hashable
+        {
+            public enum Kind:
+                Sendable,
+                Hashable
+            {
+                /// Contact information (rendered as `<address>`).
+                case address
+                case plain
+            }
+
+            public var label: String?
+            public var lines: [String]
+            public var kind: Kind
+
+            public init(
+                _ label: String? = nil,
+                lines: [String],
+                kind: Kind = .plain
+            ) {
+                self.label = label
+                self.lines = lines
+                self.kind = kind
+            }
+        }
+
         public init(
             text: String? = nil,
+            details: [Detail] = [],
             legal: String? = nil,
             links: [Link] = []
         ) {
             self.text = text
+            self.details = details
             self.legal = legal
             self.links = links
         }
@@ -845,6 +880,16 @@ extension CardNavigation {
                         HTML.p(["class": e("footer-name")]) { HTML.text(brand.name) }
                         if let text = footerCopy.text {
                             HTML.p(["class": e("footer-text")]) { HTML.text(text) }
+                        }
+                        for detail in footerCopy.details where !detail.lines.isEmpty {
+                            HTML.el(detail.kind == .address ? .address : .div, ["class": e("footer-detail")]) {
+                                if let label = detail.label {
+                                    HTML.span(["class": e("footer-detail-label")]) { HTML.text(label) }
+                                }
+                                for line in detail.lines {
+                                    HTML.span(["class": e("footer-detail-line")]) { HTML.text(line) }
+                                }
+                            }
                         }
                     }
                     for section in sections {
