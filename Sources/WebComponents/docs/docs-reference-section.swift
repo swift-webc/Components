@@ -205,7 +205,7 @@ public struct DocsReferenceSection: SelectableComponent {
                     """
                 ),
                 themedRule("\(root) .ref-author, \(root) .ref-date, \(root) .ref-doi", "margin: 0"),
-                themedRule("\(root) .ref-meta > * + *::before", "content: \"·\"; margin: 0 .5em"),
+                themedRule("\(root) .ref-meta > :not(:last-child)::after", "content: \"·\"; margin: 0 .5em"),
                 themedRule("\(root) .ref-doi", "font-family: \(PreviewRoles.mono); font-size: .92em"),
                 themedRule(
                     "\(root) .ref-comment",
