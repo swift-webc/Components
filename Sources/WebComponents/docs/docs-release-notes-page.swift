@@ -63,12 +63,21 @@ public struct DocsReleaseNotesPage: ReusableComponent, Sendable {
         public let text: String
         public let label: @Sendable () -> HTMLFragment
         public let annotation: ChangeAnnotation?
+        /// The pages and topics it touched (`DocsRevision.history` reads
+        /// them for each page's Revisies).
+        public let affects: [DocsChangeTarget]
+        /// Who made it (the site's author ids).
+        public let by: [String]
 
         public init(
             mutation: MutationType,
             text: String,
-            annotation: ChangeAnnotation? = nil
+            annotation: ChangeAnnotation? = nil,
+            affects: [DocsChangeTarget] = [],
+            by: [String] = []
         ) {
+            self.affects = affects
+            self.by = by
             self.mutation = mutation
             self.text = text
             self.label = {
@@ -83,8 +92,12 @@ public struct DocsReleaseNotesPage: ReusableComponent, Sendable {
             mutation: MutationType,
             text: String,
             label: @escaping @Sendable () -> HTMLFragment,
-            annotation: ChangeAnnotation? = nil
+            annotation: ChangeAnnotation? = nil,
+            affects: [DocsChangeTarget] = [],
+            by: [String] = []
         ) {
+            self.affects = affects
+            self.by = by
             self.mutation = mutation
             self.text = text
             self.label = label
@@ -126,6 +139,12 @@ public struct DocsReleaseNotesPage: ReusableComponent, Sendable {
 
         public var version: ObjectVersion {
             release.version
+        }
+
+        /// The entry's anchor on the release notes page (`release-0-1-10`):
+        /// a page's revisions link to it.
+        public var anchor: String {
+            "release-" + versionLabel.filter { $0.isNumber || $0 == "." }.replacingOccurrences(of: ".", with: "-")
         }
 
         public var versionLabel: String {
@@ -375,6 +394,7 @@ public struct DocsReleaseNotesPage: ReusableComponent, Sendable {
         return HTML.el(
             .article,
             [
+                "id": entry.anchor,
                 "class": current
                     ? "\(Self.block)__entry \(Self.block)__entry--current"
                     : "\(Self.block)__entry",
@@ -508,6 +528,19 @@ public struct DocsReleaseNotesPage: ReusableComponent, Sendable {
 
                 if let annotation = change.annotation {
                     annotation_node(annotation)
+                }
+
+                // the pages it touched: each page's Revisies read the same record
+                let pages = change.affects.compactMap(\.page).reduce(into: [Site.Page]()) { pages, page in
+                    if !pages.contains(page) { pages.append(page) }
+                }
+                if !pages.isEmpty {
+                    HTML.p(["class": "\(Self.block)__change-pages"]) {
+                        for (index, page) in pages.enumerated() {
+                            if index > 0 { HTML.text(" · ") }
+                            HTML.a(page.href, ["class": "\(Self.block)__change-page"]) { HTML.text(page.title) }
+                        }
+                    }
                 }
             }
         }
@@ -990,6 +1023,18 @@ public struct DocsReleaseNotesPage: ReusableComponent, Sendable {
                 CSS.rule(
                     ".\(block)__change-text",
                     CSS.decl("min-width", "0")
+                ),
+
+                CSS.rule(
+                    ".\(block)__change-pages",
+                    CSS.decl("margin", "6px 0 0"),
+                    CSS.decl("color", "var(--wc-docs-release-muted)"),
+                    CSS.decl("font-size", ".85rem")
+                ),
+
+                CSS.rule(
+                    ".\(block)__change-page",
+                    CSS.decl("color", "var(--wc-docs-release-accent)")
                 ),
 
                 CSS.rule(

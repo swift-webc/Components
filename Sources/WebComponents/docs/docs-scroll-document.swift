@@ -24,6 +24,8 @@ public struct DocsScrollDocument: SelectableComponent {
     /// After the references, inside the article: the way on (previous and
     /// next chapter, `DocsSiblingLinks`).
     public let after: HTMLFragment
+    /// The page's latest revision: a fact in the hero ("Bijgewerkt …").
+    public let lastRevision: DocsRevision?
 
     public init(
         category: DocsCategory,
@@ -33,8 +35,10 @@ public struct DocsScrollDocument: SelectableComponent {
         includeReferences: Bool = true,
         includeStyles: Bool = true,
         includeScript: Bool = true,
-        after: HTMLFragment = []
+        after: HTMLFragment = [],
+        lastRevision: DocsRevision? = nil
     ) {
+        self.lastRevision = lastRevision
         self.after = after
         self.category = category
         self.kicker = kicker ?? category.subtitle ?? lexicon.contentKicker
@@ -424,6 +428,9 @@ public struct DocsScrollDocument: SelectableComponent {
         var rows: [(String, String)] = [(words.readingTime, words.minutes(facts.minutes))]
         if facts.topics > 0 { rows.append((words.topics, String(facts.topics))) }
         if facts.sources > 0 { rows.append((words.sources, String(facts.sources))) }
+        if let last = lastRevision {
+            rows.append((words.updated, last.dateLabel + (last.version.map { " · " + $0 } ?? "")))
+        }
 
         return HTMLElement(
             .dl,

@@ -45,6 +45,10 @@ public struct DocsPageHead: Sendable {
     public var language: String
     public var version: String?
     public var publisher: String?
+    /// ISO dates from the page's history (`DocsRevision.history`): its
+    /// first and its latest revision.
+    public var published: String?
+    public var modified: String?
 
     public init(
         href: String,
@@ -58,8 +62,12 @@ public struct DocsPageHead: Sendable {
         siteName: String,
         language: String,
         version: String? = nil,
-        publisher: String? = nil
+        publisher: String? = nil,
+        published: String? = nil,
+        modified: String? = nil
     ) {
+        self.published = published
+        self.modified = modified
         self.href = href
         self.label = label
         self.section = section
@@ -119,6 +127,8 @@ public struct DocsPageHead: Sendable {
             if headline != nil { article["alternativeHeadline"] = label }
             if let summary { article["description"] = summary }
             if let version { article["version"] = version }
+            if let published { article["datePublished"] = published }
+            if let modified { article["dateModified"] = modified }
             if let publisher {
                 article["publisher"] = ["@type": "Organization", "name": publisher]
                 article["author"] = ["@type": "Organization", "name": publisher]

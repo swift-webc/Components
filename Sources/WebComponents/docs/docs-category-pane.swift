@@ -25,8 +25,9 @@ public struct DocsCategoryPane: ReusableComponent {
     public let includeScript: Bool
     /// The site's tree for the contents sidebar (`DocsScopedTOC.tree`).
     public let tree: DocsSiteTree?
-    /// After the chapter, inside its article (previous and next).
+    /// After the chapter, inside its article (revisions, previous and next).
     public let after: HTMLFragment
+    public let lastRevision: DocsRevision?
 
     public init(
         category: DocsCategory,
@@ -39,10 +40,12 @@ public struct DocsCategoryPane: ReusableComponent {
         includeStyles: Bool = true,
         includeScript: Bool = true,
         tree: DocsSiteTree? = nil,
-        after: HTMLFragment = []
+        after: HTMLFragment = [],
+        lastRevision: DocsRevision? = nil
     ) {
         self.tree = tree
         self.after = after
+        self.lastRevision = lastRevision
         self.category = category
         self.mode = mode
         self.surface = surface
@@ -163,7 +166,8 @@ public struct DocsCategoryPane: ReusableComponent {
                 includeReferences: includeReferences,
                 includeStyles: includeStyles,
                 includeScript: includeScript,
-                after: after
+                after: after,
+                lastRevision: lastRevision
             ).nodes
 
         case .definitionsIndex:
@@ -230,6 +234,7 @@ public struct DocsCategoryPane: ReusableComponent {
             ContentsRail.css(),
             DocsSiteTree.stylesheet(),
             DocsSiblingLinks.stylesheet(),
+            DocsRevisionList.stylesheet(),
             Self.stylesheet()
         ]
 

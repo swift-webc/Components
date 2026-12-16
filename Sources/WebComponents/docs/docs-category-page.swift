@@ -17,6 +17,8 @@ public struct DocsCategoryPage: ReusableComponent {
     public let themeScript: Bool
     /// The site's tree in the contents sidebar.
     public let tree: DocsSiteTree?
+    /// The chapter's history, newest first (Revisies after the references).
+    public let revisions: [DocsRevision]
 
     public init(
         knowledgeBase: DocsKnowledgeBase,
@@ -28,9 +30,11 @@ public struct DocsCategoryPage: ReusableComponent {
         definitionRelatedLinks: @escaping DocsDefinitionRelatedLinkProvider = { _, _ in [] },
         themeScript: Bool = true,
         tree: DocsSiteTree? = nil,
+        revisions: [DocsRevision] = [],
         header: @escaping @Sendable () -> HTMLFragment
     ) {
         self.tree = tree
+        self.revisions = revisions
         self.knowledgeBase = knowledgeBase
         self.category = category
         self.categoryNavCategories = categoryNavCategories
@@ -65,7 +69,14 @@ public struct DocsCategoryPage: ReusableComponent {
             includeStyles: true,
             includeScript: true,
             tree: tree,
-            after: tree == nil ? [] : [DocsSiblingLinks.around(category, in: siblings, lexicon: lexicon).element]
+            after: [
+                DocsRevisionList(
+                    revisions,
+                    words: lexicon.reading.revisions,
+                    topicTitles: Dictionary(category.sections.flatMap(\.items).map { ($0.id, $0.title) }, uniquingKeysWith: { first, _ in first })
+                ).element,
+            ] + (tree == nil ? [] : [DocsSiblingLinks.around(category, in: siblings, lexicon: lexicon).element]),
+            lastRevision: revisions.first
         ).nodes
 
         let body: HTMLFragment = [

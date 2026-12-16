@@ -151,6 +151,8 @@ public extension DocsSite {
             /// nested, the parts switcher and the row of sibling chapters
             /// go, previous and next close the chapter.
             public var siteTree: (@Sendable (DocsNavigationContext) -> DocsSiteTree?)?
+            /// A chapter's history, newest first (`DocsRevision.history`).
+            public var revisions: (@Sendable (DocsCategory) -> [DocsRevision])?
 
             public init(
                 block: String,
@@ -165,9 +167,11 @@ public extension DocsSite {
                 theme: Theme.Tokens? = nil,
                 appearance: ThemeAppearance = .selectable(key: "theme"),
                 headerBlock: String? = nil,
-                siteTree: (@Sendable (DocsNavigationContext) -> DocsSiteTree?)? = nil
+                siteTree: (@Sendable (DocsNavigationContext) -> DocsSiteTree?)? = nil,
+                revisions: (@Sendable (DocsCategory) -> [DocsRevision])? = nil
             ) {
                 self.siteTree = siteTree
+                self.revisions = revisions
                 self.block = block
                 self.header = header
                 self.parentBreadcrumbs = parentBreadcrumbs
@@ -300,6 +304,7 @@ public extension DocsSite {
                 definitionRelatedLinks: chrome.definitionRelatedLinks,
                 themeScript: chrome.themeToggle == nil,
                 tree: tree,
+                revisions: chrome.revisions?(category) ?? [],
                 header: {
                     chrome.header(context) + navigation + drawer.body
                 }
