@@ -8,20 +8,26 @@ import JS
 /// One review as a card: the stars, the reviewer's words, what it was about
 /// (tags), who and when, and the source's mark.
 ///
-/// - `.compact`: for a row (`SnapRail`): the text cut at a few lines, "Lees
-///   meer" opens it in place.
+/// - `.compact`: for a row (`SnapRail`): the text cut at a few lines.
 /// - `.standard`: for a grid: more lines before the cut.
 /// - `.featured`: a story: a pull quote large (a line from the review,
 ///   verbatim), the whole text under it, and a route onwards ("Ook
 ///   uitvallen aan de lijn? Meer over reactiviteit").
 ///
-/// "Lees meer" appears only where the text is cut (measured, so it holds at
-/// every width). Filterable by `FilterChips` through `filterValues`.
+/// A card never changes size. "Lees meer" appears only where the text is cut
+/// (measured, so it holds at every width) and opens the reader: one modal
+/// `<dialog>` per page (a sheet on narrow screens) with the whole review,
+/// walking the visible cards of the same set (previous, next, arrow keys,
+/// swipe). Closing leaves the page where it was, with the row brought to the
+/// last review read and focus on it. Filterable by `FilterChips` through
+/// `filterValues`.
 public struct ReviewCard: SelectableComponent, ThemedComponent, Sendable {
     public enum Namespace {}
     public typealias SelectorNamespace = Namespace
 
     public static let block = "wc-review"
+    /// The reader's `<dialog>`, one per page, made by the script.
+    public static let reader = "wc-review-reader"
 
     public enum Token: String, CaseIterable, Sendable {
         case ground
@@ -92,24 +98,35 @@ public struct ReviewCard: SelectableComponent, ThemedComponent, Sendable {
 
     public struct Copy: Sendable, Hashable {
         public var more: String
-        public var less: String
+        /// The reader's name before the author: "Beoordeling van".
+        public var reader: String
+        public var close: String
+        public var previous: String
+        public var next: String
+        /// "3 van 12", "4 van 5 sterren".
         public var outOf: String
         public var stars: String
 
         public init(
             more: String,
-            less: String,
+            reader: String,
+            close: String,
+            previous: String,
+            next: String,
             outOf: String,
             stars: String
         ) {
             self.more = more
-            self.less = less
+            self.reader = reader
+            self.close = close
+            self.previous = previous
+            self.next = next
             self.outOf = outOf
             self.stars = stars
         }
 
-        public static let dutch = Copy(more: "Lees meer", less: "Minder", outOf: "van", stars: "sterren")
-        public static let english = Copy(more: "Read more", less: "Less", outOf: "out of", stars: "stars")
+        public static let dutch = Copy(more: "Lees meer", reader: "Beoordeling van", close: "Sluiten", previous: "Vorige", next: "Volgende", outOf: "van", stars: "sterren")
+        public static let english = Copy(more: "Read more", reader: "Review by", close: "Close", previous: "Previous", next: "Next", outOf: "of", stars: "stars")
     }
 
     public let text: String
@@ -207,7 +224,7 @@ public struct ReviewCard: SelectableComponent, ThemedComponent, Sendable {
                 }
             }
             if cut {
-                HTML.button(HTML.attrs(["type": "button", "class": e("more"), "aria-expanded": "false", "data-more": copy.more, "data-less": copy.less], .bool("hidden", true))) {
+                HTML.button(HTML.attrs(["type": "button", "class": e("more"), "aria-haspopup": "dialog", "data-reader": copy.reader, "data-close": copy.close, "data-previous": copy.previous, "data-next": copy.next, "data-out-of": copy.outOf], .bool("hidden", true))) {
                     HTML.text(copy.more)
                 }
             }
@@ -261,6 +278,8 @@ public struct ReviewCard: SelectableComponent, ThemedComponent, Sendable {
         let strong = themeValue(.weight(.strong))
         let heading = themeValue(.font(.heading))
         let fast = themeValue(.duration(.fast))
+        let reader = "." + Self.reader
+        func r(_ name: String) -> String { reader + "__" + name }
 
         return CSSStyleSheet(
             rules: [
@@ -277,7 +296,9 @@ public struct ReviewCard: SelectableComponent, ThemedComponent, Sendable {
                 themedRule(root + "--featured " + e("quote"), "color: \(token(.muted))"),
                 // cut: the last lines fade (a mask reads only alpha)
                 themedRule(e("quote") + "[data-overflow]", "-webkit-mask-image: linear-gradient(to bottom, black calc(100% - 3em), transparent); mask-image: linear-gradient(to bottom, black calc(100% - 3em), transparent)"),
-                themedRule(root + "[data-open] " + e("quote"), "max-height: none; -webkit-mask-image: none; mask-image: none"),
+                // in the reader: the whole text, no frame of its own
+                themedRule(root + "--reader", "height: auto; padding: 0; border: 0; box-shadow: none; background: none"),
+                themedRule(root + "--reader " + e("quote"), "max-height: none; overflow: visible; font-size: 1.05rem; line-height: 1.65; -webkit-mask-image: none; mask-image: none"),
                 themedRule(e("more"), "align-self: flex-start; margin: -6px 0 0; padding: 4px 0; border: 0; background: none; color: \(token(.accent)); font: inherit; font-size: .92rem; font-weight: \(strong); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px"),
                 themedRule(e("more") + ":focus-visible", "outline: var(--wc-focus-width, 2px) solid \(themeValue(.color(.focus))); outline-offset: 2px; border-radius: 4px"),
                 themedRule(e("tags"), "display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none"),
@@ -292,6 +313,40 @@ public struct ReviewCard: SelectableComponent, ThemedComponent, Sendable {
                 themedRule(e("route-link"), "color: \(token(.accent)); font-weight: \(strong); text-decoration: none; transition: color \(fast) ease"),
                 themedRule(e("route-link") + ":hover", "text-decoration: underline; text-underline-offset: 3px"),
                 themedRule(e("route-link") + ":focus-visible", "outline: var(--wc-focus-width, 2px) solid \(themeValue(.color(.focus))); outline-offset: 2px; border-radius: 4px"),
+                // the reader: the only thing that scrolls while it is open
+                themedRule("html:has(\(reader)[open])", "overflow: hidden; scrollbar-gutter: stable"),
+                themedRule(reader, "box-sizing: border-box; width: min(40rem, calc(100vw - 32px)); max-width: none; max-height: min(86dvh, 820px); margin: auto; padding: 0; border: 0; border-radius: \(token(.radius)); background: \(token(.ground)); color: \(token(.ink)); box-shadow: \(themeValue(.shadow(.high))); overflow: hidden; overscroll-behavior: contain"),
+                themedRule(reader + "[open]", "display: grid; grid-template-rows: auto minmax(0, 1fr) auto; animation: wc-review-reader-in \(themeValue(.duration(.normal))) ease-out"),
+                themedRule(reader + "::backdrop", "background: rgb(0 0 0 / .45)"),
+                themedRule(r("bar"), "display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 10px 10px \(token(.padding)); border-bottom: 1px solid \(token(.edge))"),
+                themedRule(r("title"), "margin: 0; overflow: hidden; font-size: .9rem; font-weight: \(strong); color: \(token(.muted)); white-space: nowrap; text-overflow: ellipsis"),
+                themedRule(r("body"), "overflow-y: auto; overscroll-behavior: contain; padding: \(token(.padding)); outline: 0"),
+                themedRule(r("nav"), "display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px; padding-bottom: max(10px, env(safe-area-inset-bottom)); border-top: 1px solid \(token(.edge))"),
+                themedRule(r("count"), "color: \(token(.muted)); font-size: .9rem; font-variant-numeric: tabular-nums"),
+                themedRule(r("button"), "display: inline-flex; align-items: center; gap: 6px; min-height: 44px; min-width: 44px; justify-content: center; padding: 0 14px; border: 1px solid \(token(.edge)); border-radius: \(themeValue(.radius(.pill))); background: \(token(.ground)); color: \(token(.ink)); font: inherit; font-size: .92rem; font-weight: \(strong); cursor: pointer"),
+                themedRule(r("button") + ":disabled", "opacity: .4; cursor: default"),
+                themedRule(r("button") + ":focus-visible", "outline: var(--wc-focus-width, 2px) solid \(themeValue(.color(.focus))); outline-offset: 2px"),
+                themedRule(r("close"), "padding: 0; border-color: transparent; font-size: 1.3rem; line-height: 1"),
+                themedRule(r("nav") + "[hidden]", "display: none"),
+            ],
+            media: [
+                // narrow: a sheet from the bottom, the buttons under the thumb
+                CSS.media(
+                    "(max-width: 600px)",
+                    themedRule(reader, "width: 100%; max-height: 92dvh; margin: auto 0 0; border-radius: \(token(.radius)) \(token(.radius)) 0 0"),
+                    themedRule(reader + "[open]", "animation-name: wc-review-reader-up")
+                ),
+                CSS.media("(prefers-reduced-motion: reduce)", themedRule(reader + "[open]", "animation: none")),
+            ],
+            keyframes: [
+                CSS.keyframes("wc-review-reader-in") {
+                    CSS.from { CSS.decl("opacity", "0"); CSS.decl("transform", "translateY(8px)") }
+                    CSS.to { CSS.decl("opacity", "1"); CSS.decl("transform", "none") }
+                },
+                CSS.keyframes("wc-review-reader-up") {
+                    CSS.from { CSS.decl("transform", "translateY(100%)") }
+                    CSS.to { CSS.decl("transform", "none") }
+                },
             ]
         )
     }
@@ -300,8 +355,15 @@ public struct ReviewCard: SelectableComponent, ThemedComponent, Sendable {
         JSSource(source).as_inline_script()
     }
 
-    /// "Lees meer" where the text is cut: measured on load, on resize and
-    /// when a filter shows a card.
+    /// "Lees meer" where the text is cut (measured on load, on resize and
+    /// when a filter shows a card) and the reader it opens.
+    ///
+    /// The reader is one modal `<dialog>`, made on first use from the
+    /// button's copy. It shows a copy of the card, whole; the set it walks is
+    /// the visible cut cards under the nearest ancestor holding more than one
+    /// (not past a `section`).
+    /// Closing brings the row to the last card read (nearest, so the page
+    /// does not move) and puts focus on it.
     static let source = #"""
 (() => {
   if (window.__wcReviewCut) { window.__wcReviewCut(); return; }
@@ -309,7 +371,7 @@ public struct ReviewCard: SelectableComponent, ThemedComponent, Sendable {
     document.querySelectorAll('[data-review-cut]').forEach((quote) => {
       const card = quote.closest('.wc-review');
       const more = card && card.querySelector('.wc-review__more');
-      if (!more || card.hasAttribute('data-open')) return;
+      if (!more) return;
       if (quote.getClientRects().length === 0) return;
       const cut = quote.scrollHeight > quote.clientHeight + 2;
       quote.toggleAttribute('data-overflow', cut);
@@ -317,15 +379,114 @@ public struct ReviewCard: SelectableComponent, ThemedComponent, Sendable {
     });
   };
   window.__wcReviewCut = measure;
+
+  let reader = null;
+  let set = [];
+  let at = 0;
+  const visible = (card) => !card.closest('[hidden]');
+  const setOf = (card) => {
+    let scope = card.parentElement;
+    // up to the first holder of more than one card, not past a section
+    while (scope && scope.querySelectorAll('.wc-review').length < 2 && !scope.matches('section, main, body')) scope = scope.parentElement;
+    return Array.from((scope || document.body).querySelectorAll('.wc-review')).filter((other) => other.querySelector('[data-review-cut]') && visible(other));
+  };
+  const button = (name, text, label) => {
+    const b = document.createElement('button');
+    b.setAttribute('type', 'button');
+    b.className = 'wc-review-reader__button wc-review-reader__' + name;
+    b.textContent = text;
+    if (label) b.setAttribute('aria-label', label);
+    return b;
+  };
+  const make = (copy) => {
+    const dialog = document.createElement('dialog');
+    dialog.className = 'wc-review-reader';
+    const bar = document.createElement('div');
+    bar.className = 'wc-review-reader__bar';
+    const title = document.createElement('p');
+    title.className = 'wc-review-reader__title';
+    const close = button('close', '×', copy.close);
+    bar.append(title, close);
+    const body = document.createElement('div');
+    body.className = 'wc-review-reader__body';
+    body.setAttribute('tabindex', '-1');
+    const nav = document.createElement('div');
+    nav.className = 'wc-review-reader__nav';
+    const count = document.createElement('span');
+    count.className = 'wc-review-reader__count';
+    count.setAttribute('aria-live', 'polite');
+    const previous = button('previous', '← ' + copy.previous);
+    const next = button('next', copy.next + ' →');
+    nav.append(previous, count, next);
+    dialog.append(bar, body, nav);
+    close.addEventListener('click', () => dialog.close());
+    previous.addEventListener('click', () => show(at - 1));
+    next.addEventListener('click', () => show(at + 1));
+    // a click on the backdrop lands on the dialog itself
+    dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });
+    dialog.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft') { e.preventDefault(); show(at - 1); }
+      if (e.key === 'ArrowRight') { e.preventDefault(); show(at + 1); }
+    });
+    let start = null;
+    body.addEventListener('touchstart', (e) => { const t = e.touches && e.touches[0]; start = t ? { x: t.clientX, y: t.clientY } : null; }, { passive: true });
+    body.addEventListener('touchend', (e) => {
+      const t = e.changedTouches && e.changedTouches[0];
+      if (!start || !t) return;
+      const dx = t.clientX - start.x, dy = t.clientY - start.y;
+      start = null;
+      if (Math.abs(dx) > 60 && Math.abs(dx) > 2 * Math.abs(dy)) show(at + (dx < 0 ? 1 : -1));
+    });
+    dialog.addEventListener('close', () => {
+      const card = set[at];
+      if (!card) return;
+      card.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      const more = card.querySelector('.wc-review__more');
+      if (more && !more.hidden) { more.focus({ preventScroll: true }); return; }
+      if (!card.hasAttribute('tabindex')) card.setAttribute('tabindex', '-1');
+      card.focus({ preventScroll: true });
+    });
+    dialog.copy = copy;
+    document.body.appendChild(dialog);
+    return dialog;
+  };
+  const show = (index) => {
+    if (index < 0 || index >= set.length) return;
+    at = index;
+    const card = set[at];
+    const copy = reader.copy;
+    const whole = card.cloneNode(true);
+    whole.classList.add('wc-review--reader');
+    whole.removeAttribute('data-filter-values');
+    whole.removeAttribute('hidden');
+    whole.removeAttribute('tabindex');
+    whole.querySelectorAll('.wc-review__more').forEach((more) => more.remove());
+    whole.querySelectorAll('[data-review-cut]').forEach((quote) => { quote.removeAttribute('data-review-cut'); quote.removeAttribute('data-overflow'); });
+    const body = reader.querySelector('.wc-review-reader__body');
+    body.replaceChildren(whole);
+    body.scrollTop = 0;
+    const author = card.querySelector('.wc-review__author');
+    const name = (copy.reader + ' ' + (author ? author.textContent : '')).trim();
+    reader.querySelector('.wc-review-reader__title').textContent = name;
+    reader.setAttribute('aria-label', name);
+    reader.querySelector('.wc-review-reader__nav').hidden = set.length < 2;
+    reader.querySelector('.wc-review-reader__count').textContent = (at + 1) + ' ' + copy.outOf + ' ' + set.length;
+    reader.querySelector('.wc-review-reader__previous').disabled = at === 0;
+    reader.querySelector('.wc-review-reader__next').disabled = at === set.length - 1;
+  };
   document.addEventListener('click', (e) => {
     const more = e.target instanceof Element ? e.target.closest('.wc-review__more') : null;
     if (!more) return;
     const card = more.closest('.wc-review');
-    const open = !card.hasAttribute('data-open');
-    card.toggleAttribute('data-open', open);
-    more.setAttribute('aria-expanded', String(open));
-    more.textContent = open ? more.dataset.less : more.dataset.more;
-    if (!open) measure();
+    if (!reader) {
+      const d = more.dataset;
+      reader = make({ reader: d.reader || '', close: d.close || '×', previous: d.previous || '←', next: d.next || '→', outOf: d.outOf || '/' });
+    }
+    set = setOf(card);
+    if (!set.includes(card)) set = [card];
+    show(set.indexOf(card));
+    if (!reader.open) reader.showModal();
+    reader.querySelector('.wc-review-reader__body').focus({ preventScroll: true });
   });
   let timer = 0;
   addEventListener('resize', () => { clearTimeout(timer); timer = setTimeout(measure, 120); });
