@@ -78,7 +78,7 @@ public struct DocsShell: SelectableComponent {
                 ),
 
                 CSS.rule(
-                    ".dark-mode .\(block)",
+                    ":root[data-theme=\"dark\"] .\(block)",
                     CSS.decl("background", "var(--background-color)"),
                     CSS.decl("color", "var(--text-color)")
                 ),

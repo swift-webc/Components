@@ -498,7 +498,7 @@ public struct DocsSwitchableTable: SelectableComponent {
                 ),
 
                 CSS.rule(
-                    ".dark-mode .\(block)",
+                    ":root[data-theme=\"dark\"] .\(block)",
                     CSS.decl("--switch-table-surface", "color-mix(in srgb, var(--background-color) 88%, var(--text-color) 7%)"),
                     CSS.decl("--switch-table-surface-soft", "color-mix(in srgb, var(--background-color) 78%, var(--text-color) 10%)")
                 )

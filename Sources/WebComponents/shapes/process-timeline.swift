@@ -476,7 +476,7 @@ public struct ProcessTimeline:
                 ),
 
                 CSS.rule(
-                    ".dark-mode .\(ClassName.root)",
+                    ":root[data-theme=\"dark\"] .\(ClassName.root)",
                     CSS.decl(
                         "--wc-process-timeline-card-bg",
                         "color-mix(in srgb, var(--background-color, #171717) 94%, var(--text-color, #f4f4f4) 6%)"

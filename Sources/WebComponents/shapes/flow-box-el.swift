@@ -132,7 +132,7 @@ public extension FlowBox {
         let s = Self.selectors
 
         let darkModeBox = CSSSelector
-            .class("dark-mode")
+            .raw(":root[data-theme=\"dark\"]")
             .descendant(s.box.cssSelector)
 
         let emphasized = CSSSelector.group(

@@ -197,7 +197,7 @@ public struct DocsCategoryNav: SelectableComponent {
                 ),
 
                 CSS.rule(
-                    ".dark-mode .docs-category-nav",
+                    ":root[data-theme=\"dark\"] .docs-category-nav",
                     CSS.decl(
                         "background",
                         "color-mix(in srgb, var(--header-bg-color, var(--background-color)) 86%, var(--text-color) 6%)"
@@ -205,12 +205,12 @@ public struct DocsCategoryNav: SelectableComponent {
                 ),
 
                 CSS.rule(
-                    ".dark-mode .docs-category-nav__link:hover",
+                    ":root[data-theme=\"dark\"] .docs-category-nav__link:hover",
                     CSS.decl("background", "color-mix(in srgb, var(--text-color) 10%, transparent)")
                 ),
 
                 CSS.rule(
-                    ".dark-mode .docs-category-nav__link[aria-current=\"page\"]",
+                    ":root[data-theme=\"dark\"] .docs-category-nav__link[aria-current=\"page\"]",
                     CSS.decl("background", "color-mix(in srgb, var(--text-color) 14%, transparent)")
                 )
             ],

@@ -103,6 +103,9 @@ public extension DocsSite {
         public var navigation: Navigation?
         public var menu: Menu
         public var lexicon: DocsLexicon
+        /// The theme's toggle (system, light, dark) in the actions; without
+        /// one, the docs' own light/dark button (`DocsThemeToggle`).
+        public var themeToggle: ThemeToggle?
 
         public init(
             block: String,
@@ -113,7 +116,8 @@ public extension DocsSite {
             release: Release? = nil,
             navigation: Navigation? = nil,
             menu: Menu,
-            lexicon: DocsLexicon = .english
+            lexicon: DocsLexicon = .english,
+            themeToggle: ThemeToggle? = nil
         ) {
             self.block = block
             self.homeHref = homeHref
@@ -124,6 +128,7 @@ public extension DocsSite {
             self.navigation = navigation
             self.menu = menu
             self.lexicon = lexicon
+            self.themeToggle = themeToggle
         }
 
         public var nodes: ReusableComponentNodes {
@@ -144,11 +149,15 @@ public extension DocsSite {
                     }
 
                     HTML.div(["class": "\(block)__actions"]) {
-                        DocsThemeToggle(
-                            lexicon: lexicon,
-                            includeStyles: false,
-                            includeScript: false
-                        ).nodes.body
+                        if let themeToggle {
+                            themeToggle.node()
+                        } else {
+                            DocsThemeToggle(
+                                lexicon: lexicon,
+                                includeStyles: false,
+                                includeScript: false
+                            ).nodes.body
+                        }
 
                         menuButton()
                     }

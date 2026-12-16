@@ -242,7 +242,7 @@ public struct ProcessPathCard: ReusableComponent, Sendable {
                 ),
 
                 CSS.rule(
-                    ".dark-mode .\(ClassName.root)",
+                    ":root[data-theme=\"dark\"] .\(ClassName.root)",
                     CSS.decl("--wc-process-path-ink", "var(--text-color, #f4f4f5)"),
                     CSS.decl("--wc-process-path-muted", "var(--muted-text-color, rgba(244, 244, 245, .68))"),
                     CSS.decl("--wc-process-path-border", "var(--border-color, rgba(255, 255, 255, .13))"),

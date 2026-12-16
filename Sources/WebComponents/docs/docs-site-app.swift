@@ -1,4 +1,6 @@
 import Constructors
+import CSS
+import JS
 import HTML
 import Primitives
 
@@ -125,6 +127,10 @@ public extension DocsSite {
             public var footer: (@Sendable () -> ReusableComponentNodes)?
             public var categoryMode: @Sendable (DocsProject, DocsCategory) -> DocsCategoryContentMode
             public var definitionRelatedLinks: DocsDefinitionRelatedLinkProvider
+            /// The theme's toggle: its head script and script replace the
+            /// docs' own (`DocsThemeScript`), and the header shows it when
+            /// the site passes it to `DocsSite.Header`.
+            public var themeToggle: ThemeToggle?
 
             public init(
                 block: String,
@@ -134,7 +140,8 @@ public extension DocsSite {
                 drawer: (@Sendable (DocsNavigationContext) -> NavigationStructure?)? = nil,
                 footer: (@Sendable () -> ReusableComponentNodes)? = nil,
                 categoryMode: @escaping @Sendable (DocsProject, DocsCategory) -> DocsCategoryContentMode = { _, _ in .scrollDocument },
-                definitionRelatedLinks: @escaping DocsDefinitionRelatedLinkProvider = { _, _ in [] }
+                definitionRelatedLinks: @escaping DocsDefinitionRelatedLinkProvider = { _, _ in [] },
+                themeToggle: ThemeToggle? = nil
             ) {
                 self.block = block
                 self.header = header
@@ -144,6 +151,7 @@ public extension DocsSite {
                 self.footer = footer
                 self.categoryMode = categoryMode
                 self.definitionRelatedLinks = definitionRelatedLinks
+                self.themeToggle = themeToggle
             }
         }
 
@@ -248,16 +256,17 @@ public extension DocsSite {
                 currentHref: category.href,
                 lexicon: lexicon,
                 definitionRelatedLinks: chrome.definitionRelatedLinks,
+                themeScript: chrome.themeToggle == nil,
                 header: {
                     chrome.header(context) + navigation
                 }
             ).nodes
 
             return .init(
-                head: DocsThemeScript.head + page.head,
+                head: themeHead + page.head,
                 body: page.body,
-                stylesheets: page.stylesheets,
-                scripts: page.scripts + DocsProjectContextNavScript().nodes.scripts
+                stylesheets: page.stylesheets + themeSheets,
+                scripts: page.scripts + DocsProjectContextNavScript().nodes.scripts + themeScripts
             )
         }
 
@@ -303,11 +312,27 @@ public extension DocsSite {
                 : ["class": classes]
 
             return .init(
-                head: DocsThemeScript.head + drawer.head + content.head + footer.head,
+                head: themeHead + drawer.head + content.head + footer.head,
                 body: [HTML.div(attributes) { body }],
-                stylesheets: [DocsSkipLink.stylesheet()] + drawer.stylesheets + content.stylesheets + footer.stylesheets,
-                scripts: DocsProjectContextNavScript().nodes.scripts + drawer.scripts + content.scripts + footer.scripts
+                stylesheets: [DocsSkipLink.stylesheet()] + drawer.stylesheets + content.stylesheets + footer.stylesheets + themeSheets,
+                scripts: DocsProjectContextNavScript().nodes.scripts + drawer.scripts + content.scripts + footer.scripts + themeScripts
             )
+        }
+
+        // MARK: - Theme
+
+        /// Before the page paints: the theme toggle's stored mode, or the
+        /// docs' own theme script.
+        private var themeHead: HTMLFragment {
+            chrome.themeToggle.map { [$0.headScript] } ?? DocsThemeScript.head
+        }
+
+        private var themeSheets: [CSSStyleSheet] {
+            chrome.themeToggle?.sheets ?? []
+        }
+
+        private var themeScripts: [JSScript] {
+            chrome.themeToggle.map { [$0.script] } ?? []
         }
 
         public func contextNavigation(

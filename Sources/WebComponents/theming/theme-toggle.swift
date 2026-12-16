@@ -180,6 +180,16 @@ public struct ThemeToggle: SelectableComponent, ThemedComponent, Sendable {
           if (query && query.addEventListener) query.addEventListener("change", function () {
             if (root.getAttribute("data-theme-mode") === "system") set("system");
           });
+          // paper is light: print (and save as PDF) in the light scheme, then restore
+          var printed = null;
+          window.addEventListener("beforeprint", function () {
+            printed = root.getAttribute("data-theme");
+            root.setAttribute("data-theme", "light");
+          });
+          window.addEventListener("afterprint", function () {
+            if (printed) root.setAttribute("data-theme", printed);
+            printed = null;
+          });
         })
         """
 

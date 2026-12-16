@@ -12,6 +12,9 @@ public struct DocsCategoryPage: ReusableComponent {
     public let currentHref: String?
     public let lexicon: DocsLexicon
     public let definitionRelatedLinks: DocsDefinitionRelatedLinkProvider
+    /// The docs' own theme script; off when the site runs the theme's
+    /// toggle (`ThemeToggle`) instead.
+    public let themeScript: Bool
 
     public init(
         knowledgeBase: DocsKnowledgeBase,
@@ -21,6 +24,7 @@ public struct DocsCategoryPage: ReusableComponent {
         currentHref: String? = nil,
         lexicon: DocsLexicon = .english,
         definitionRelatedLinks: @escaping DocsDefinitionRelatedLinkProvider = { _, _ in [] },
+        themeScript: Bool = true,
         header: @escaping @Sendable () -> HTMLFragment
     ) {
         self.knowledgeBase = knowledgeBase
@@ -30,6 +34,7 @@ public struct DocsCategoryPage: ReusableComponent {
         self.currentHref = currentHref
         self.lexicon = lexicon
         self.definitionRelatedLinks = definitionRelatedLinks
+        self.themeScript = themeScript
         self.header = header
     }
 
@@ -79,7 +84,7 @@ public struct DocsCategoryPage: ReusableComponent {
             ]
                 + navNodes.stylesheets
                 + paneNodes.stylesheets,
-            scripts: DocsThemeScript().nodes.scripts
+            scripts: (themeScript ? DocsThemeScript().nodes.scripts : [])
                 + DocsCategoryNavScript().nodes.scripts
                 + navNodes.scripts
                 + paneNodes.scripts

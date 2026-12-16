@@ -425,7 +425,7 @@ public struct LayeredCardOverview: ReusableComponent, Sendable {
                 ),
 
                 CSS.rule(
-                    ".dark-mode .\(ClassName.root)",
+                    ":root[data-theme=\"dark\"] .\(ClassName.root)",
                     CSS.decl("--wc-layered-overview-ink", "var(--text-color, #f4f4f5)"),
                     CSS.decl("--wc-layered-overview-muted", "var(--muted-text-color, rgba(244, 244, 245, .70))"),
                     CSS.decl("--wc-layered-overview-border", "var(--border-color, rgba(255, 255, 255, .13))"),

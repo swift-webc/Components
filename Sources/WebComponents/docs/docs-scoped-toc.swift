@@ -357,7 +357,7 @@ public struct DocsScopedTOC: SelectableComponent {
                 ),
 
                 CSS.rule(
-                    ".dark-mode .\(block)",
+                    ":root[data-theme=\"dark\"] .\(block)",
                     CSS.decl("background-color", "var(--background-color)"),
                     CSS.decl("color", "var(--text-color)")
                 )

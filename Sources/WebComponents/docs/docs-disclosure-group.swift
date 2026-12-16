@@ -242,7 +242,7 @@ public struct DocsDisclosureGroup: ReusableComponent, Sendable {
                 ),
 
                 CSS.rule(
-                    ".dark-mode .\(block)",
+                    ":root[data-theme=\"dark\"] .\(block)",
                     CSS.decl("--docs-disclosure-surface", "color-mix(in srgb, var(--background-color) 86%, var(--text-color) 8%)"),
                     CSS.decl("--docs-disclosure-surface-open", "color-mix(in srgb, var(--background-color) 78%, var(--text-color) 10%)")
                 ),

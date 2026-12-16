@@ -134,7 +134,7 @@ public struct DocsDefinitionIndex: SelectableComponent {
                 ),
 
                 CSS.rule(
-                    ".dark-mode .\(block)",
+                    ":root[data-theme=\"dark\"] .\(block)",
                     CSS.decl("--definition-card", "color-mix(in srgb, var(--background-color) 90%, var(--text-color) 6%)"),
                     CSS.decl("--definition-card-hover", "color-mix(in srgb, var(--background-color) 84%, var(--text-color) 9%)"),
                     CSS.decl("--definition-border", "color-mix(in srgb, var(--border-color) 72%, transparent)")

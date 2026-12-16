@@ -310,7 +310,7 @@ extension FlowDiagram {
                 ),
 
                 CSS.rule(
-                    ".dark-mode .\(box)",
+                    ":root[data-theme=\"dark\"] .\(box)",
                     CSS.decl(
                         "background",
                         "var(--submenu-bg-color, var(--background-color, #1e1e1e))"

@@ -690,7 +690,7 @@ public struct DocsReleaseNotesPage: ReusableComponent, Sendable {
                 ),
 
                 CSS.rule(
-                    ".dark-mode .\(block)",
+                    ":root[data-theme=\"dark\"] .\(block)",
                     CSS.decl("--wc-docs-release-surface", "var(--surface-color, #1b1c1f)"),
                     CSS.decl("--wc-docs-release-soft", "var(--surface-soft-color, #232429)"),
                     CSS.decl("--wc-docs-release-border", "var(--border-color, rgba(255, 255, 255, .13))"),
@@ -832,7 +832,7 @@ public struct DocsReleaseNotesPage: ReusableComponent, Sendable {
                 ),
 
                 CSS.rule(
-                    ".dark-mode .\(block)__entry-card",
+                    ":root[data-theme=\"dark\"] .\(block)__entry-card",
                     CSS.decl("box-shadow", "0 18px 40px rgba(0, 0, 0, .24)")
                 ),
 

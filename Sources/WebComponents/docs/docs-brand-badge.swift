@@ -182,7 +182,7 @@ public struct DocsBrandBadge: SelectableComponent, Sendable {
                 ),
 
                 CSS.rule(
-                    ".dark-mode .\(block)",
+                    ":root[data-theme=\"dark\"] .\(block)",
                     CSS.decl(
                         "--wc-docs-brand-badge-bg",
                         "color-mix(in srgb, var(--text-color) 13%, transparent)"

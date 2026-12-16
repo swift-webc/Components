@@ -164,7 +164,7 @@ public struct DocsSectionIndex: ReusableComponent {
                 ),
 
                 CSS.rule(
-                    ".dark-mode .\(block)__card",
+                    ":root[data-theme=\"dark\"] .\(block)__card",
                     CSS.decl("box-shadow", "0 18px 40px rgba(0, 0, 0, .24)")
                 ),
 
