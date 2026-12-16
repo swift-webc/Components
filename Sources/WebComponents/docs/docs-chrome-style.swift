@@ -78,7 +78,8 @@ public extension DocsSite {
                 themedRule("\(header)__search + \(header)__actions, .wc-docs-search + \(header)__actions", "margin-left: 0"),
 
                 // the trail and the chapter row scroll away: sticky things sit right under the bar
-                themedRule(".wc-docs-category-page", "--wc-docs-project-context-height: 0px; --wc-docs-category-nav-height: 0px"),
+                // its own selector: the site bundle merges identical selectors, and the page's 60px/44px/66px would win
+                themedRule(".wc-docs-category-page[data-wc-docs-category-page]", "--wc-docs-header-height: var(--hm-docs-header-height, 72px); --wc-docs-project-context-height: 0px; --wc-docs-category-nav-height: 0px"),
                 // under the bar, as the concept: the trail as a small line, the chapters as chips; neither sticks
                 themedRule(".wc-docs-project-context-nav", "position: static; top: auto; border: 0; background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none"),
                 themedRule(".wc-docs-project-context-nav__inner", "max-width: var(--wc-layout-width); margin: 0 auto; padding: 14px var(--wc-layout-gutter) 0; box-sizing: content-box"),
@@ -109,7 +110,7 @@ public extension DocsSite {
                 themedRule("#toc.wc-docs-toc #toc-list > li > .toc-category__title > a[href$=\"#references\"]::before", "content: \"\""),
                 themedRule("#toc.wc-docs-toc #toc-list > li > .toc-category__title > a:hover", "color: \(ink); background: color-mix(in oklab, \(ink) 5%, transparent)"),
                 themedRule("#toc.wc-docs-toc #toc-list > li > .toc-category__title > a.selected-item, #toc.wc-docs-toc #toc-list > li > .toc-category__title > a[aria-current]", "color: \(ink); border-left-color: \(mark); background: \(tint)"),
-                themedRule("#toc.wc-docs-toc::after", "content: \"\"; display: block; height: 3px; margin-top: 16px; border-radius: 3px; background: linear-gradient(\(mark), \(mark)) left / calc(var(--docs-read, 0) * 100%) 100% no-repeat, \(line)"),
+                themedRule("#toc.wc-docs-toc::after", "content: \"\"; display: block; height: 3px; margin-top: 16px; flex: none; border-radius: 3px; background: linear-gradient(\(mark), \(mark)) left / calc(var(--docs-read, 0) * 100%) 100% no-repeat, \(line)"),
             ],
             media: [
                 CSSMedia(

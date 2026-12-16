@@ -136,7 +136,7 @@ public struct DocsScopedTOC: SelectableComponent {
 
             HTML.nav(
                 [
-                    "class": "\(Self.block) \(Self.block)--drawer",
+                    "class": tree == nil ? "\(Self.block) \(Self.block)--drawer" : "\(Self.block) \(Self.block)--drawer \(Self.block)--tree",
                     "aria-labelledby": titleID,
                     "data-wc-docs-toc": drawerID
                 ]

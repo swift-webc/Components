@@ -84,8 +84,12 @@ public struct DocsSiteTree: Sendable {
         return CSSStyleSheet(
             rules: [
                 // the sidebar: no frame of its own, scrolls without a bar
-                themedRule(toc, "padding: 18px 14px 28px 0; border-right: 0; background: transparent; scrollbar-width: none; overscroll-behavior: contain"),
-                themedRule(toc + "::-webkit-scrollbar", "display: none"),
+                themedRule(toc, "padding: 18px 14px 28px 0; border-right: 0; background: transparent"),
+                // as `ContentsRail`: the sidebar doesn't scroll, its list does; the progress keeps the row under it
+                themedRule(".wc-docs-category-page nav#toc" + toc, "display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 12px; height: auto; max-height: calc(100dvh - var(--wc-docs-sticky-offset) - 16px); top: calc(var(--wc-docs-sticky-offset) + 8px); overflow: hidden; padding: 8px 14px 16px 0"),
+                themedRule(".wc-docs-category-page nav#toc" + toc + "::after", "margin-top: 0"),
+                themedRule(toc + " > #toc-list", "min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none"),
+                themedRule(toc + " > #toc-list::-webkit-scrollbar", "display: none"),
                 themedRule(toc + " .wc-docs-toc__title", "position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap"),
                 themedRule(toc + " ul, " + toc + " li", "margin: 0; padding: 0; list-style: none"),
 
