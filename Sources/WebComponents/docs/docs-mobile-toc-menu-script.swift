@@ -108,6 +108,12 @@ public struct DocsMobileTOCMenuScript: ReusableComponent {
                 return true;
             }
 
+            // a drawer that says it stays closed on desktop does, whatever its id
+            // (a modal opened by mistake makes the whole page inert)
+            if (target.dataset.docsMobileMenuDesktopOpen === 'false') {
+                return false;
+            }
+
             return target.id === 'toc';
         }
 

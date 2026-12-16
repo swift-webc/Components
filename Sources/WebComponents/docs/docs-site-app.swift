@@ -289,6 +289,7 @@ public extension DocsSite {
                     site: site,
                     context: context,
                     lexicon: lexicon,
+                    targetID: DocsMobileNavigationDrawer.siteTargetID,
                     globalNavigation: globalNavigation(context),
                     includeStyles: false
                 ).nodes
@@ -385,6 +386,9 @@ public extension DocsSite {
                 if let block = chrome.headerBlock {
                     sheets.append(DocsSite.chromeStylesheet(header: block))
                 }
+                if chrome.siteTree != nil {
+                    sheets.append(Wayfinding.stylesheet())
+                }
             }
             return sheets + (chrome.themeToggle?.sheets ?? [])
         }
@@ -393,10 +397,16 @@ public extension DocsSite {
             chrome.themeToggle.map { [$0.script] } ?? []
         }
 
+        /// With the site's tree: one row from the tree (`Wayfinding`), the
+        /// same as the main site's; beside the chapter's rail only the trail.
+        /// Without: the docs' own trail and parts switcher.
         public func contextNavigation(
             _ context: DocsNavigationContext
         ) -> HTMLFragment {
-            DocsProjectContextNav(
+            if let tree = chrome.siteTree?(context) {
+                return [Wayfinding(tree.context, treeAside: context.surface == .categoryPage).element]
+            }
+            return DocsProjectContextNav(
                 site: site,
                 context: context,
                 lexicon: lexicon,

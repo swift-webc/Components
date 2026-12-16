@@ -31,6 +31,10 @@ public struct DocsMobileNavigationDrawer: SelectableComponent {
         self.includeStyles = includeStyles
     }
 
+    /// The site drawer's id where it isn't the contents (`toc`): the hubs,
+    /// and chapters whose contents are `ContentsRail`.
+    public static let siteTargetID = "docs-mobile-navigation"
+
     public static func targetID(
         for context: DocsNavigationContext
     ) -> String {
