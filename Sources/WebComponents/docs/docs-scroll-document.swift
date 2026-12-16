@@ -303,6 +303,7 @@ public struct DocsScrollDocument: SelectableComponent {
 
         if case .page = surface {
             scripts = DocsScrollSpyScript().nodes.scripts
+                + [DocsReadingProgressScript.script]
                 + scripts
         }
 
@@ -362,7 +363,7 @@ public struct DocsScrollDocument: SelectableComponent {
         let readingControls = readingControlNodes()
 
         var children: HTMLFragment = [
-            heroNode()
+            heroNode(facts: readingFacts(sectionNodes))
         ]
 
         let notice = category.notice()
@@ -394,7 +395,48 @@ public struct DocsScrollDocument: SelectableComponent {
         return children
     }
 
-    private func heroNode() -> any HTMLNode {
+    /// Minutes, topics and sources of the rendered sections (a page only:
+    /// an embedded document is part of another's reading).
+    private func readingFacts(
+        _ sections: HTMLFragment
+    ) -> DocsReadingFacts? {
+        guard case .page = surface else { return nil }
+        let html = sections.map { $0.render(options: .init(doctype: false, pretty: false), indent: 0) }.joined()
+        return DocsReadingFacts(
+            words: DocsReadingFacts.words(inHTML: html),
+            topics: category.sections.flatMap(\.items).filter(\.header).count,
+            sources: CitationResolver.resolve(from: sections).references.count
+        )
+    }
+
+    /// The hero's facts: reading time, topics, sources.
+    private func factsNode(
+        _ facts: DocsReadingFacts
+    ) -> any HTMLNode {
+        let words = lexicon.reading
+        var rows: [(String, String)] = [(words.readingTime, words.minutes(facts.minutes))]
+        if facts.topics > 0 { rows.append((words.topics, String(facts.topics))) }
+        if facts.sources > 0 { rows.append((words.sources, String(facts.sources))) }
+
+        return HTMLElement(
+            .dl,
+            attrs: ["class": "\(Self.block)__facts"],
+            children: rows.map { label, value in
+                HTMLElement(
+                    .div,
+                    attrs: ["class": "\(Self.block)__fact"],
+                    children: [
+                        HTMLElement(.dt, children: [HTMLText(label)]),
+                        HTMLElement(.dd, children: [HTMLText(value)]),
+                    ]
+                )
+            }
+        )
+    }
+
+    private func heroNode(
+        facts: DocsReadingFacts?
+    ) -> any HTMLNode {
         var children: HTMLFragment = [
             HTMLElement(
                 .p,
@@ -422,6 +464,10 @@ public struct DocsScrollDocument: SelectableComponent {
             )
         ]
 
+        if let facts {
+            children.append(factsNode(facts))
+        }
+
         if let articleMeta = category.articleMeta {
             children += DocsArticleMetaSummary(
                 meta: articleMeta,
@@ -440,13 +486,24 @@ public struct DocsScrollDocument: SelectableComponent {
             ).nodes.body
         }
 
+        var attrs: HTMLAttribute = [
+            "class": category.articleAuthors.isEmpty
+                ? "docs-scroll-hero \(Self.block)__hero"
+                : "docs-scroll-hero \(Self.block)__hero \(Self.block)__hero--with-authors"
+        ]
+        if let facts {
+            // read by `DocsReadingProgressScript`: the bar's "Kern · nog 4 min"
+            attrs.merge([
+                "data-docs-reading-hero": "",
+                "data-docs-reading-title": category.label,
+                "data-docs-reading-minutes": String(facts.minutes),
+                "data-docs-reading-left": lexicon.reading.minutesLeft,
+            ])
+        }
+
         return HTMLElement(
             .header,
-            attrs: [
-                "class": category.articleAuthors.isEmpty
-                    ? "docs-scroll-hero \(Self.block)__hero"
-                    : "docs-scroll-hero \(Self.block)__hero \(Self.block)__hero--with-authors"
-            ],
+            attrs: attrs,
             children: children
         )
     }

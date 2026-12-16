@@ -140,6 +140,10 @@ public extension DocsSite {
                 HTML.div(["class": "\(block)__inner"]) {
                     brand()
 
+                    // the chapter and minutes left, once the reader is past the hero
+                    // (`DocsReadingProgressScript` fills it; empty elsewhere)
+                    HTML.span(["class": "\(block)__now", "data-docs-reading-now": "", "aria-hidden": "true"]) {}
+
                     if let navigation {
                         HTML.nav(["class": "\(block)__nav", "aria-label": navigation.ariaLabel]) {
                             for link in navigation.links {

@@ -49,6 +49,42 @@ public struct DocsLexicon: Sendable {
     public let definitionRelatedLinksLabel: String
     public let aiContentNoticeTitle: String
     public let aiContentNoticeMessage: String
+    /// The chapter's reading facts and the bar's "minutes left".
+    public let reading: Reading
+
+    /// Words for reading a chapter: the hero's facts and the header's
+    /// "Kern · nog 4 min" (`{n}` is the minutes).
+    public struct Reading: Sendable {
+        public let readingTime: String
+        public let topics: String
+        public let sources: String
+        public let minutes: String
+        public let minutesLeft: String
+
+        public init(
+            readingTime: String,
+            topics: String,
+            sources: String,
+            minutes: String,
+            minutesLeft: String
+        ) {
+            self.readingTime = readingTime
+            self.topics = topics
+            self.sources = sources
+            self.minutes = minutes
+            self.minutesLeft = minutesLeft
+        }
+
+        public static let english = Reading(readingTime: "Reading time", topics: "Topics", sources: "Sources", minutes: "{n} min", minutesLeft: "{n} min left")
+        public static let dutch = Reading(readingTime: "Leestijd", topics: "Onderwerpen", sources: "Bronnen", minutes: "{n} min", minutesLeft: "nog {n} min")
+
+        /// `minutes` with `n` in it.
+        public func minutes(
+            _ n: Int
+        ) -> String {
+            minutes.replacing("{n}", with: String(n))
+        }
+    }
 
     public init(
         docs: String,
@@ -85,7 +121,8 @@ public struct DocsLexicon: Sendable {
         definitionPluralLabel: String,
         definitionRelatedLinksLabel: String,
         aiContentNoticeTitle: String = "AI-assisted content",
-        aiContentNoticeMessage: String = "This section was created in whole or in part with the assistance of artificial intelligence and may therefore contain errors. This notice applies only to the content on which it is displayed and does not apply to other parts of this documentation."
+        aiContentNoticeMessage: String = "This section was created in whole or in part with the assistance of artificial intelligence and may therefore contain errors. This notice applies only to the content on which it is displayed and does not apply to other parts of this documentation.",
+        reading: Reading = .english
     ) {
         self.docs = docs
         self.allDocs = allDocs
@@ -122,6 +159,7 @@ public struct DocsLexicon: Sendable {
         self.definitionRelatedLinksLabel = definitionRelatedLinksLabel
         self.aiContentNoticeTitle = aiContentNoticeTitle
         self.aiContentNoticeMessage = aiContentNoticeMessage
+        self.reading = reading
     }
 
     public func lightModeDisplayLabel(
@@ -247,6 +285,7 @@ public struct DocsLexicon: Sendable {
         definitionPluralLabel: "Definities",
         definitionRelatedLinksLabel: "Raadpleeg ook",
         aiContentNoticeTitle: "Bevat AI-gegenereerde inhoud",
-        aiContentNoticeMessage: "Dit onderdeel is geheel of gedeeltelijk tot stand gekomen met behulp van kunstmatige intelligentie en kan daarom fouten bevatten. Deze melding geldt uitsluitend voor de inhoud waarbij zij wordt weergegeven en zegt niets over andere onderdelen van deze documentatie."
+        aiContentNoticeMessage: "Dit onderdeel is geheel of gedeeltelijk tot stand gekomen met behulp van kunstmatige intelligentie en kan daarom fouten bevatten. Deze melding geldt uitsluitend voor de inhoud waarbij zij wordt weergegeven en zegt niets over andere onderdelen van deze documentatie.",
+        reading: .dutch
     )
 }
