@@ -276,6 +276,8 @@ public struct DocsReleaseNotesPage: ReusableComponent, Sendable {
     public let lead: String
     public let entries: [Entry]
     public let includeStyles: Bool
+    /// Whether a touched page is in this build; pages left out are not linked.
+    public let isPublished: @Sendable (Site.Page) -> Bool
 
     private var sortedEntries: [Entry] {
         entries.sorted { lhs, rhs in
@@ -304,8 +306,10 @@ public struct DocsReleaseNotesPage: ReusableComponent, Sendable {
         title: String = "Release notes",
         lead: String = "Een overzicht van zichtbare wijzigingen in de documentatie.",
         entries: [Entry],
-        includeStyles: Bool = true
+        includeStyles: Bool = true,
+        isPublished: @escaping @Sendable (Site.Page) -> Bool = { _ in true }
     ) {
+        self.isPublished = isPublished
         self.eyebrow = eyebrow
         self.title = title
         self.lead = lead
@@ -532,7 +536,7 @@ public struct DocsReleaseNotesPage: ReusableComponent, Sendable {
 
                 // the pages it touched: each page's Revisies read the same record
                 let pages = change.affects.compactMap(\.page).reduce(into: [Site.Page]()) { pages, page in
-                    if !pages.contains(page) { pages.append(page) }
+                    if isPublished(page), !pages.contains(page) { pages.append(page) }
                 }
                 if !pages.isEmpty {
                     HTML.p(["class": "\(Self.block)__change-pages"]) {
