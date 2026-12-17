@@ -137,7 +137,7 @@ public struct Wayfinding: Sendable {
 
         return CSSStyleSheet(
             rules: [
-                themedRule(b, "container: way / inline-size; box-sizing: border-box; max-width: var(--wc-layout-width, 1180px); margin: 0 auto; padding: 14px var(--wc-layout-gutter, 20px) 0; font-size: .9rem"),
+                themedRule(b, "container: way / inline-size; box-sizing: border-box; width: 100%; align-self: stretch; max-width: var(--wc-layout-width, 1180px); margin: 0 auto; padding: 14px var(--wc-layout-gutter, 20px) 0; font-size: .9rem"),
                 themedRule("\(b)__trail", "display: flex; align-items: center; gap: 6px; min-width: 0; margin: 0; padding: 0; list-style: none; white-space: nowrap"),
                 themedRule("\(b)__trail > li", "display: flex; align-items: center; gap: 6px; min-width: 0"),
                 themedRule("\(b)__trail > li + li::before", "content: \"›\"; color: \(soft); opacity: .7"),
