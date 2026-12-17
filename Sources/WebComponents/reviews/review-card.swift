@@ -27,6 +27,9 @@ import JS
 /// switch (Nederlands | English). The choice holds for the visit; a visitor
 /// whose browser asks for no Dutch starts in the translation. Every text
 /// carries its `lang`, so a screen reader speaks it in the right voice.
+///
+/// The owner's `reply` follows the author: two lines on the card (the reader
+/// has it whole), so "Lees meer" also appears where the reply is cut.
 public struct ReviewCard: SelectableComponent, ThemedComponent, Sendable {
     public enum Namespace {}
     public typealias SelectorNamespace = Namespace
@@ -125,6 +128,29 @@ public struct ReviewCard: SelectableComponent, ThemedComponent, Sendable {
         }
     }
 
+    /// The owner's answer under the review.
+    public struct Reply: Sendable, Hashable {
+        public let text: String
+        /// Who answered: "Hondenmeesters".
+        public let by: String
+        /// Shown as given: "15 december 2026".
+        public let date: String?
+        /// ISO date for `<time datetime>`.
+        public let datetime: String?
+
+        public init(
+            text: String,
+            by: String,
+            date: String? = nil,
+            datetime: String? = nil
+        ) {
+            self.text = text
+            self.by = by
+            self.date = date
+            self.datetime = datetime
+        }
+    }
+
     public struct Copy: Sendable, Hashable {
         /// The page's language (BCP 47), the text's unless the card says.
         public var language: String
@@ -133,6 +159,8 @@ public struct ReviewCard: SelectableComponent, ThemedComponent, Sendable {
         /// The switch's name: "Taal".
         public var languageSwitch: String
         public var more: String
+        /// Before the replier: "Reactie van".
+        public var reply: String
         /// The reader's name before the author: "Beoordeling van".
         public var reader: String
         public var close: String
@@ -147,6 +175,7 @@ public struct ReviewCard: SelectableComponent, ThemedComponent, Sendable {
             languageName: String,
             languageSwitch: String,
             more: String,
+            reply: String,
             reader: String,
             close: String,
             previous: String,
@@ -158,6 +187,7 @@ public struct ReviewCard: SelectableComponent, ThemedComponent, Sendable {
             self.languageName = languageName
             self.languageSwitch = languageSwitch
             self.more = more
+            self.reply = reply
             self.reader = reader
             self.close = close
             self.previous = previous
@@ -166,14 +196,15 @@ public struct ReviewCard: SelectableComponent, ThemedComponent, Sendable {
             self.stars = stars
         }
 
-        public static let dutch = Copy(language: "nl", languageName: "Nederlands", languageSwitch: "Taal", more: "Lees meer", reader: "Beoordeling van", close: "Sluiten", previous: "Vorige", next: "Volgende", outOf: "van", stars: "sterren")
-        public static let english = Copy(language: "en", languageName: "English", languageSwitch: "Language", more: "Read more", reader: "Review by", close: "Close", previous: "Previous", next: "Next", outOf: "of", stars: "stars")
+        public static let dutch = Copy(language: "nl", languageName: "Nederlands", languageSwitch: "Taal", more: "Lees meer", reply: "Reactie van", reader: "Beoordeling van", close: "Sluiten", previous: "Vorige", next: "Volgende", outOf: "van", stars: "sterren")
+        public static let english = Copy(language: "en", languageName: "English", languageSwitch: "Language", more: "Read more", reply: "Response from", reader: "Review by", close: "Close", previous: "Previous", next: "Next", outOf: "of", stars: "stars")
     }
 
     public let text: String
     /// The text's language (BCP 47); nil: `copy.language`.
     public let language: String?
     public let translation: Translation?
+    public let reply: Reply?
     public let author: String
     /// Shown as given: "17 november 2026".
     public let date: String?
@@ -196,6 +227,7 @@ public struct ReviewCard: SelectableComponent, ThemedComponent, Sendable {
         text: String,
         language: String? = nil,
         translation: Translation? = nil,
+        reply: Reply? = nil,
         author: String,
         date: String? = nil,
         datetime: String? = nil,
@@ -211,6 +243,7 @@ public struct ReviewCard: SelectableComponent, ThemedComponent, Sendable {
         self.text = text
         self.language = language
         self.translation = translation.flatMap { $0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0 }
+        self.reply = reply.flatMap { $0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0 }
         self.author = author
         self.date = date
         self.datetime = datetime
@@ -319,6 +352,26 @@ public struct ReviewCard: SelectableComponent, ThemedComponent, Sendable {
                     RatingPill.googleMark(e("mark"))
                 }
             }
+            if let reply {
+                HTML.div(["class": e("reply"), "lang": copy.language]) {
+                    HTML.p(["class": e("reply-by")]) {
+                        HTML.text("\(copy.reply) \(reply.by)")
+                        if let date = reply.date {
+                            HTML.text(" · ")
+                            if let datetime = reply.datetime {
+                                HTML.el(.time, ["datetime": datetime]) { HTML.text(date) }
+                            } else {
+                                HTML.text(date)
+                            }
+                        }
+                    }
+                    HTML.div(["class": e("reply-text")]) {
+                        for paragraph in Self.paragraphs(reply.text) {
+                            HTML.p { HTML.text(paragraph) }
+                        }
+                    }
+                }
+            }
             if let route {
                 HTML.p(["class": e("route")]) {
                     if let lead = route.lead {
@@ -370,6 +423,15 @@ public struct ReviewCard: SelectableComponent, ThemedComponent, Sendable {
                 themedRule(e("author"), "overflow: hidden; font-style: normal; font-weight: \(strong); white-space: nowrap; text-overflow: ellipsis"),
                 themedRule(e("meta"), "color: \(token(.muted)); font-size: .85rem"),
                 themedRule(e("mark"), "flex: 0 0 auto; width: 18px; height: 18px"),
+                // the owner's answer: under the author, set off by a rule
+                themedRule(e("reply"), "display: grid; gap: 4px; margin: 0; padding: 2px 0 2px 12px; border-left: 2px solid \(token(.accent)); font-size: .9rem; line-height: 1.5"),
+                themedRule(e("reply-by"), "margin: 0; color: \(token(.muted)); font-size: .82rem; font-weight: \(strong)"),
+                themedRule(e("reply-text") + " p", "margin: 0 0 .5em"),
+                themedRule(e("reply-text") + " p:last-child", "margin-bottom: 0"),
+                themedRule("\(root)--compact \(e("reply-text")), \(root)--standard \(e("reply-text"))", "max-height: calc(2 * 1.5em); overflow: hidden"),
+                themedRule(e("reply-text") + "[data-overflow]", "-webkit-mask-image: linear-gradient(to bottom, black 40%, transparent); mask-image: linear-gradient(to bottom, black 40%, transparent)"),
+                themedRule(root + "--reader " + e("reply-text"), "max-height: none; overflow: visible; -webkit-mask-image: none; mask-image: none"),
+                themedRule(root + "--reader " + e("reply"), "margin-top: 6px"),
                 themedRule(e("route"), "margin: 0; padding-top: 14px; border-top: 1px solid \(token(.edge)); color: \(token(.muted)); font-size: .95rem"),
                 themedRule(e("route-link"), "color: \(token(.accent)); font-weight: \(strong); text-decoration: none; transition: color \(fast) ease"),
                 themedRule(e("route-link") + ":hover", "text-decoration: underline; text-underline-offset: 3px"),
@@ -452,15 +514,20 @@ public struct ReviewCard: SelectableComponent, ThemedComponent, Sendable {
     static let source = #"""
 (() => {
   if (window.__wcReviewCut) { window.__wcReviewCut(); return; }
+  // "Lees meer" where the text or the reply is cut
+  const over = (element) => !!element && element.scrollHeight > element.clientHeight + 2;
   const measure = () => {
     document.querySelectorAll('[data-review-cut]').forEach((quote) => {
       const card = quote.closest('.wc-review');
       const more = card && card.querySelector('.wc-review__more');
       if (!more) return;
       if (quote.getClientRects().length === 0) return;
-      const cut = quote.scrollHeight > quote.clientHeight + 2;
-      quote.toggleAttribute('data-overflow', cut);
-      more.hidden = !cut;
+      const text = over(quote);
+      quote.toggleAttribute('data-overflow', text);
+      const reply = card.querySelector('.wc-review__reply-text');
+      const answer = over(reply);
+      if (reply) reply.toggleAttribute('data-overflow', answer);
+      more.hidden = !(text || answer);
     });
   };
   window.__wcReviewCut = measure;
@@ -612,6 +679,7 @@ public struct ReviewCard: SelectableComponent, ThemedComponent, Sendable {
     whole.removeAttribute('tabindex');
     whole.querySelectorAll('.wc-review__more').forEach((more) => more.remove());
     whole.querySelectorAll('[data-review-cut]').forEach((quote) => { quote.removeAttribute('data-review-cut'); quote.removeAttribute('data-overflow'); });
+    whole.querySelectorAll('.wc-review__reply-text').forEach((reply) => reply.removeAttribute('data-overflow'));
     versions(card, whole);
     const body = reader.querySelector('.wc-review-reader__body');
     body.replaceChildren(whole);
