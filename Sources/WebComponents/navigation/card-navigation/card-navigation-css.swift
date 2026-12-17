@@ -3,7 +3,16 @@ import DSL
 
 extension CardNavigation {
     public var stylesheets: [CSSStyleSheet] {
-        [css()] + (appearance.toggle()?.sheets ?? [])
+        [css(), Wayfinding.stylesheet(), wayfindingFit()] + (appearance.toggle()?.sheets ?? [])
+    }
+
+    /// The shared wayfinding row, set to this navigation's width and gutter.
+    func wayfindingFit() -> CSSStyleSheet {
+        let wide = Self.token(.wide)
+        let gut = Self.token(.gutter)
+        return CSSStyleSheet(rules: [
+            themedRule(".\(Wayfinding.block)", "--wc-layout-width: calc(\(wide) + 2 * \(gut)); --wc-layout-gutter: \(gut)")
+        ])
     }
 
     /// The rules, theme tokens only; layout widths are the component's

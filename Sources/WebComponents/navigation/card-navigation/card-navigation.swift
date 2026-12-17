@@ -856,10 +856,10 @@ extension CardNavigation {
     public func wayfinding(
         _ context: Site.NavigationContext
     ) -> any HTMLNode {
-        HTML.div(["class": Self.element("way")]) {
-            breadcrumbs(context)
-            sectionLinks(context)
-        }
+        Wayfinding(
+            context,
+            copy: .init(label: copy.breadcrumbs, overview: copy.overview, pages: copy.section)
+        ).element
     }
 
     /// The footer: the brand, the sections in columns, contact, and a
