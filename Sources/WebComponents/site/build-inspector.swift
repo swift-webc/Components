@@ -105,6 +105,7 @@ enum BuildInspector {
         case "nav": return "Navigation"
         case "markdown": return "AI readiness"
         case "asset": return "Assets"
+        case "conversion": return "Conversion"
         default: return "Build"
         }
     }
