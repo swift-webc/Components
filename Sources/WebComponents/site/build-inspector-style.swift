@@ -1,24 +1,27 @@
 import Constructors
 import CSS
+import DSL
 
 extension BuildInspector {
     // MARK: - Styles
 
-    /// System font, neutral greys, the status colours (red, amber, green).
-    static var stylesheet: CSSStyleSheet {
+    /// System font; every colour from `appearance`'s theme roles, in its
+    /// scheme. The palette sits on the inspector's own root, so it doesn't
+    /// follow (or touch) the page's theme: a light-only page still gets a
+    /// dark inspector when the system is dark.
+    static func stylesheet(
+        _ appearance: Appearance
+    ) -> CSSStyleSheet {
         CSSStyleSheet(
             rules: [
+                palette(appearance),
+                CSS.rule(
+                    ".wc-inspector-document",
+                    CSS.decl("background", "var(--wci-page)"),
+                    CSS.decl("color", "var(--wci-ink)")
+                ),
                 CSS.rule(
                     ".wc-inspector",
-                    CSS.decl("--wci-ink", "#1f2328"),
-                    CSS.decl("--wci-muted", "#59636e"),
-                    CSS.decl("--wci-line", "#d1d9e0"),
-                    CSS.decl("--wci-soft", "#f6f8fa"),
-                    CSS.decl("--wci-surface", "#ffffff"),
-                    CSS.decl("--wci-link", "#0969da"),
-                    CSS.decl("--wci-failed", "#cf222e"),
-                    CSS.decl("--wci-warning", "#9a6700"),
-                    CSS.decl("--wci-passed", "#1a7f37"),
                     CSS.decl("font", "13px/1.5 -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif"),
                     CSS.decl("color", "var(--wci-ink)"),
                     CSS.decl("text-align", "left")
@@ -63,8 +66,8 @@ extension BuildInspector {
                     CSS.decl("padding", "0 14px"),
                     CSS.decl("border", "0"),
                     CSS.decl("border-radius", "999px"),
-                    CSS.decl("background", "#1f2328"),
-                    CSS.decl("color", "#ffffff"),
+                    CSS.decl("background", "var(--wci-ink)"),
+                    CSS.decl("color", "var(--wci-surface)"),
                     CSS.decl("font", "600 12px/1 -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif"),
                     CSS.decl("cursor", "pointer"),
                     CSS.decl("box-shadow", "0 6px 20px rgba(0, 0, 0, 0.22)")
@@ -74,18 +77,18 @@ extension BuildInspector {
                     CSS.decl("width", "8px"),
                     CSS.decl("height", "8px"),
                     CSS.decl("border-radius", "50%"),
-                    CSS.decl("background", "#3fb950")
+                    CSS.decl("background", "var(--wci-passed)")
                 ),
                 CSS.rule(
                     ".wc-inspector__launcher--blocking .wc-inspector__launcher-dot",
-                    CSS.decl("background", "#ff7b72")
+                    CSS.decl("background", "var(--wci-failed)")
                 ),
                 CSS.rule(
                     ".wc-inspector__launcher-count",
                     CSS.decl("min-width", "18px"),
                     CSS.decl("padding", "3px 6px"),
                     CSS.decl("border-radius", "999px"),
-                    CSS.decl("background", "#cf222e"),
+                    CSS.decl("background", "var(--wci-failed)"),
                     CSS.decl("text-align", "center")
                 ),
 
@@ -151,8 +154,8 @@ extension BuildInspector {
                     ".wc-inspector__env",
                     CSS.decl("padding", "2px 8px"),
                     CSS.decl("border-radius", "999px"),
-                    CSS.decl("background", "#ddf4ff"),
-                    CSS.decl("color", "#0550ae"),
+                    CSS.decl("background", "var(--wci-info-soft)"),
+                    CSS.decl("color", "var(--wci-info)"),
                     CSS.decl("font-size", "11px"),
                     CSS.decl("font-weight", "600"),
                     CSS.decl("text-transform", "uppercase"),
@@ -193,7 +196,7 @@ extension BuildInspector {
                 CSS.rule(
                     ".wc-inspector__action:hover",
                     CSS.decl("background", "var(--wci-soft)"),
-                    CSS.decl("border-color", "#afb8c1")
+                    CSS.decl("border-color", "var(--wci-quiet)")
                 ),
                 CSS.rule(
                     ".wc-inspector__action--icon",
@@ -248,7 +251,7 @@ extension BuildInspector {
                 CSS.rule(".wc-inspector__figure--failed", CSS.decl("--wci-tone", "var(--wci-failed)")),
                 CSS.rule(".wc-inspector__figure--warning", CSS.decl("--wci-tone", "var(--wci-warning)")),
                 CSS.rule(".wc-inspector__figure--passed", CSS.decl("--wci-tone", "var(--wci-passed)")),
-                CSS.rule(".wc-inspector__figure--quiet", CSS.decl("--wci-tone", "#afb8c1")),
+                CSS.rule(".wc-inspector__figure--quiet", CSS.decl("--wci-tone", "var(--wci-quiet)")),
                 CSS.rule(
                     ".wc-inspector__ring",
                     CSS.decl("display", "grid"),
@@ -274,7 +277,7 @@ extension BuildInspector {
                 CSS.rule(
                     ".wc-inspector__section",
                     CSS.decl("padding", "8px 0"),
-                    CSS.decl("border-top", "1px solid #eaeef2")
+                    CSS.decl("border-top", "1px solid var(--wci-divider)")
                 ),
                 CSS.rule(
                     ".wc-inspector__section > summary, .wc-inspector__section > h2",
@@ -343,7 +346,7 @@ extension BuildInspector {
                 ),
                 CSS.rule(".wc-inspector__finding--error", CSS.decl("border-left-color", "var(--wci-failed)")),
                 CSS.rule(".wc-inspector__finding--warning", CSS.decl("border-left-color", "var(--wci-warning)")),
-                CSS.rule(".wc-inspector__finding--notice", CSS.decl("border-left-color", "#afb8c1")),
+                CSS.rule(".wc-inspector__finding--notice", CSS.decl("border-left-color", "var(--wci-quiet)")),
                 CSS.rule(".wc-inspector__finding--fixed", CSS.decl("border-left-color", "var(--wci-passed)"), CSS.decl("color", "var(--wci-muted)")),
                 CSS.rule(
                     ".wc-inspector__page-changes",
@@ -361,7 +364,7 @@ extension BuildInspector {
                 ),
                 CSS.rule(
                     ".wc-inspector__page-change.is-current",
-                    CSS.decl("outline", "2px solid #ddf4ff")
+                    CSS.decl("outline", "2px solid var(--wci-info-soft)")
                 ),
                 CSS.rule(
                     ".wc-inspector__change-lines",
@@ -418,12 +421,12 @@ extension BuildInspector {
                     CSS.decl("width", "22px"),
                     CSS.decl("height", "22px"),
                     CSS.decl("border-radius", "50%"),
-                    CSS.decl("color", "#ffffff")
+                    CSS.decl("color", "var(--wci-on-tone)")
                 ),
                 CSS.rule(".wc-inspector__status--failed", CSS.decl("background", "var(--wci-failed)")),
                 CSS.rule(".wc-inspector__status--warning", CSS.decl("background", "var(--wci-warning)")),
                 CSS.rule(".wc-inspector__status--passed", CSS.decl("background", "var(--wci-passed)")),
-                CSS.rule(".wc-inspector__status--skipped", CSS.decl("background", "#afb8c1")),
+                CSS.rule(".wc-inspector__status--skipped", CSS.decl("background", "var(--wci-quiet)")),
                 CSS.rule(
                     ".wc-inspector__area",
                     CSS.decl("margin", "12px 0 2px"),
@@ -450,12 +453,12 @@ extension BuildInspector {
                     CSS.decl("font-size", "11px"),
                     CSS.decl("font-weight", "600"),
                     CSS.decl("white-space", "nowrap"),
-                    CSS.decl("background", "#eaeef2"),
+                    CSS.decl("background", "var(--wci-divider)"),
                     CSS.decl("color", "var(--wci-muted)")
                 ),
-                CSS.rule(".wc-inspector__pill--failed", CSS.decl("background", "#ffebe9"), CSS.decl("color", "var(--wci-failed)")),
-                CSS.rule(".wc-inspector__pill--warning", CSS.decl("background", "#fff8c5"), CSS.decl("color", "var(--wci-warning)")),
-                CSS.rule(".wc-inspector__pill--passed", CSS.decl("background", "#dafbe1"), CSS.decl("color", "var(--wci-passed)")),
+                CSS.rule(".wc-inspector__pill--failed", CSS.decl("background", "var(--wci-failed-soft)"), CSS.decl("color", "var(--wci-failed)")),
+                CSS.rule(".wc-inspector__pill--warning", CSS.decl("background", "var(--wci-warning-soft)"), CSS.decl("color", "var(--wci-warning)")),
+                CSS.rule(".wc-inspector__pill--passed", CSS.decl("background", "var(--wci-passed-soft)"), CSS.decl("color", "var(--wci-passed)")),
 
                 // site tree
                 CSS.rule(
@@ -463,7 +466,7 @@ extension BuildInspector {
                     CSS.decl("margin", "2px 0"),
                     CSS.decl("padding-left", "16px"),
                     CSS.decl("list-style", "none"),
-                    CSS.decl("border-left", "1px solid #eaeef2")
+                    CSS.decl("border-left", "1px solid var(--wci-divider)")
                 ),
                 CSS.rule(
                     ".wc-inspector__node",
@@ -480,19 +483,19 @@ extension BuildInspector {
                 ),
                 CSS.rule(
                     ".wc-inspector__absent",
-                    CSS.decl("color", "#8c959f")
+                    CSS.decl("color", "var(--wci-muted)")
                 ),
                 CSS.rule(
                     ".wc-inspector__badge",
                     CSS.decl("padding", "0 7px"),
                     CSS.decl("border-radius", "999px"),
                     CSS.decl("font-size", "11px"),
-                    CSS.decl("background", "#eaeef2"),
+                    CSS.decl("background", "var(--wci-divider)"),
                     CSS.decl("color", "var(--wci-muted)")
                 ),
-                CSS.rule(".wc-inspector__badge--internal", CSS.decl("background", "#fff1e5"), CSS.decl("color", "#953800")),
-                CSS.rule(".wc-inspector__badge--unlisted", CSS.decl("background", "#ddf4ff"), CSS.decl("color", "#0550ae")),
-                CSS.rule(".wc-inspector__badge--excluded", CSS.decl("background", "#fbefff"), CSS.decl("color", "#6639ba")),
+                CSS.rule(".wc-inspector__badge--internal", CSS.decl("background", "var(--wci-warning-soft)"), CSS.decl("color", "var(--wci-warning)")),
+                CSS.rule(".wc-inspector__badge--unlisted", CSS.decl("background", "var(--wci-info-soft)"), CSS.decl("color", "var(--wci-info)")),
+                CSS.rule(".wc-inspector__badge--excluded", CSS.decl("background", "var(--wci-accent-soft)"), CSS.decl("color", "var(--wci-accent)")),
 
                 // the dashboard's page table
                 CSS.rule(
@@ -507,7 +510,7 @@ extension BuildInspector {
                 CSS.rule(
                     ".wc-inspector__table th, .wc-inspector__table td",
                     CSS.decl("padding", "6px 10px"),
-                    CSS.decl("border-bottom", "1px solid #eaeef2"),
+                    CSS.decl("border-bottom", "1px solid var(--wci-divider)"),
                     CSS.decl("text-align", "left"),
                     CSS.decl("vertical-align", "top")
                 ),

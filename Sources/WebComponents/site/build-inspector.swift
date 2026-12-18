@@ -13,21 +13,14 @@ import Primitives
 /// - the site: every declared page by path, hidden ones as links.
 /// `/_build/` is the same as a full page, with a table of every page.
 /// Opening is a popover and `<details>`; the one script copies the report
-/// (whole, or this page's part) as JSON. English, its own styles outside the
-/// site's theme. It sits in the bottom-left corner beside whatever else docks
+/// (whole, or this page's part) as JSON. English, its colours from a theme
+/// it is given (`themed`), in the system's scheme unless told otherwise,
+/// scoped to its own roots so the page's theme stays as it is. It sits in the bottom-left corner beside whatever else docks
 /// there (`--wc-dock-bottom-left`, which the notifier sets while it shows).
 public extension Site.Inspection {
+    /// The standard theme's neutral colours, in the system's scheme.
     static var standard: Self {
-        .init(
-            panel: { report, page in
-                [BuildInspector.panel(report, current: page)]
-            },
-            page: { report in
-                BuildInspector.page(report)
-            },
-            stylesheet: BuildInspector.stylesheet,
-            script: BuildInspector.script
-        )
+        themed()
     }
 }
 
@@ -198,7 +191,7 @@ enum BuildInspector {
         _ report: Report
     ) -> HTMLDocument {
         HTMLDocument(
-            attributes: .init(html: ["lang": "en"]),
+            attributes: .init(html: ["lang": "en", "class": "wc-inspector-document"]),
             head: [
                 HTML.meta(["charset": "utf-8"]),
                 HTML.meta(["name": "viewport", "content": "width=device-width, initial-scale=1"]),
