@@ -196,7 +196,8 @@ public struct DocsSiteTree: Sendable {
                 themedRule(b + " [hidden]", "display: none"),
 
                 // the panel: the tree as a page's navigator
-                themedRule(panel, "display: grid; gap: 8px; min-width: 0"),
+                // room for the focus ring inside any scrolling sidebar (an overflow box clips outlines)
+                themedRule(panel, "display: grid; gap: 8px; min-width: 0; padding: 4px"),
                 themedRule("\(panel)__label", "position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap"),
                 themedRule("\(panel)__filter", "box-sizing: border-box; width: 100%; min-width: 0; min-height: 38px; padding: 7px 12px; border: 1px solid \(line); border-radius: var(--wc-radius-m, 8px); background: \(raised); color: \(ink); font: inherit; font-size: var(--wc-size-s, .92rem)"),
                 themedRule("\(panel)__empty", "margin: 0; padding: 6px 10px; color: \(soft); font-size: var(--wc-size-s, .92rem)"),
