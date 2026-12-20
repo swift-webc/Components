@@ -28,22 +28,30 @@ public extension DocsSite {
         public var entries: [Entry]
         public var label: String
         public var placeholder: String
+        /// Where the site's text index is served (`textIndex(site:)`):
+        /// fetched the first time the field is used, so the words inside
+        /// the chapters are found too, not only their titles. Nil searches
+        /// titles alone.
+        public var textIndex: String?
 
         public init(
             entries: [Entry],
             label: String,
-            placeholder: String
+            placeholder: String,
+            textIndex: String? = nil
         ) {
             self.entries = entries
             self.label = label
             self.placeholder = placeholder
+            self.textIndex = textIndex
         }
 
         /// Every project, chapter and topic (an item with a header) of `site`.
         public init(
             site: DocsSite,
             label: String,
-            placeholder: String
+            placeholder: String,
+            textIndex: String? = nil
         ) {
             var entries: [Entry] = []
             for project in site.projects {
@@ -57,7 +65,47 @@ public extension DocsSite {
                     }
                 }
             }
-            self.init(entries: entries, label: label, placeholder: placeholder)
+            self.init(entries: entries, label: label, placeholder: placeholder, textIndex: textIndex)
+        }
+
+        /// The site's text as JSON, `[[href, text], …]`: each topic with a
+        /// header under its own anchor, the rest of a chapter under the
+        /// chapter. Served as a file beside the pages (`textIndex`).
+        public static func textIndex(
+            site: DocsSite
+        ) -> String {
+            var index: [[String]] = []
+            for project in site.projects {
+                for category in project.knowledgeBase.categories {
+                    var rest: [String] = [category.description]
+                    for section in category.sections {
+                        for item in section.items {
+                            let html = item.body().map { $0.render(options: .init(doctype: false, pretty: false), indent: 0) }.joined()
+                            let text = ([item.summary] + [plainText(html)]).filter { !$0.isEmpty }.joined(separator: " ")
+                            if item.header {
+                                index.append([category.href + "#" + item.id, item.title + " " + text])
+                            } else {
+                                rest.append(item.title + " " + text)
+                            }
+                        }
+                    }
+                    index.append([category.href, rest.joined(separator: " ")])
+                }
+            }
+            let data = (try? JSONSerialization.data(withJSONObject: index, options: [.withoutEscapingSlashes])) ?? Data("[]".utf8)
+            return String(decoding: data, as: UTF8.self)
+        }
+
+        /// Markup as the words a reader sees.
+        static func plainText(
+            _ html: String
+        ) -> String {
+            var text = html.replacingOccurrences(of: "<(script|style)[^>]*>[\\s\\S]*?</\\1>", with: " ", options: .regularExpression)
+            text = text.replacingOccurrences(of: "<[^>]+>", with: " ", options: .regularExpression)
+            for (entity, character) in [("&nbsp;", " "), ("&amp;", "&"), ("&lt;", "<"), ("&gt;", ">"), ("&quot;", "\""), ("&#39;", "'"), ("&apos;", "'")] {
+                text = text.replacingOccurrences(of: entity, with: character)
+            }
+            return text.replacingOccurrences(of: "\\s+", with: " ", options: .regularExpression).trimmingCharacters(in: .whitespaces)
         }
 
         public static let block = "wc-docs-search"
@@ -68,7 +116,9 @@ public extension DocsSite {
             let json = (try? JSONSerialization.data(withJSONObject: index, options: [.withoutEscapingSlashes]))
                 .map { String(decoding: $0, as: UTF8.self) } ?? "[]"
 
-            return HTML.div(["class": block, "data-docs-site-search": ""]) {
+            var attributes: HTMLAttribute = ["class": block, "data-docs-site-search": ""]
+            if let textIndex { attributes.merge(["data-docs-site-search-text": textIndex]) }
+            return HTML.div(attributes) {
                 HTML.label(["class": "\(block)__label", "for": "docs-site-search"]) { HTML.text(label) }
                 HTML.input([
                     "id": "docs-site-search",
@@ -102,9 +152,33 @@ public extension DocsSite {
                 let entries = [];
                 try { entries = JSON.parse(root.querySelector('[data-docs-site-search-index]').textContent || '[]'); } catch (_) {}
                 const fold = (text) => text.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
-                const indexed = entries.map(([title, context, href]) => ({ title, context, href, hay: fold(title + ' ' + context), head: fold(title) }));
+                const indexed = entries.map(([title, context, href]) => ({ title, context, href, hay: fold(title + ' ' + context), head: fold(title), text: '', words: '' }));
                 let active = -1;
                 let shown = [];
+
+                // the chapters' words, fetched once on first use
+                let loading = null;
+                function loadText() {
+                    const url = root.dataset.docsSiteSearchText;
+                    if (!url || loading) return;
+                    loading = fetch(url).then((response) => response.ok ? response.json() : []).then((pairs) => {
+                        const byHref = new Map(indexed.map((entry) => [entry.href, entry]));
+                        for (const [href, text] of pairs) {
+                            const entry = byHref.get(href);
+                            if (entry) { entry.text = text; entry.words = fold(text); }
+                        }
+                        if (input.value) render();
+                    }).catch(() => {});
+                }
+
+                // the words around the first match, for a match in the text alone
+                function snippet(entry, word) {
+                    const at = entry.words.indexOf(word);
+                    if (at < 0) return '';
+                    const start = Math.max(0, at - 50);
+                    const end = Math.min(entry.text.length, at + word.length + 70);
+                    return (start > 0 ? '… ' : '') + entry.text.slice(start, end).trim() + (end < entry.text.length ? ' …' : '');
+                }
 
                 function close() {
                     list.hidden = true;
@@ -125,11 +199,14 @@ public extension DocsSite {
                     const words = fold(input.value).split(/\s+/).filter(Boolean);
                     if (!words.length) { close(); list.replaceChildren(); return; }
                     shown = indexed
-                        .filter((entry) => words.every((word) => entry.hay.includes(word)))
-                        .map((entry) => ({ entry, score: (entry.head.startsWith(words[0]) ? 0 : entry.head.includes(words[0]) ? 1 : 2) + (entry.context ? 0.5 : 0) }))
+                        .filter((entry) => words.every((word) => entry.hay.includes(word) || entry.words.includes(word)))
+                        .map((entry) => {
+                            const inTitle = words.every((word) => entry.hay.includes(word));
+                            return { entry, inTitle, score: (entry.head.startsWith(words[0]) ? 0 : entry.head.includes(words[0]) ? 1 : 2) + (entry.context ? 0.5 : 0) + (inTitle ? 0 : 3) };
+                        })
                         .sort((a, b) => a.score - b.score)
                         .slice(0, 8)
-                        .map(({ entry }) => entry);
+                        .map(({ entry, inTitle }) => Object.assign({}, entry, { snippet: inTitle ? '' : snippet(entry, words.find((word) => !entry.hay.includes(word)) || words[0]) }));
                     list.replaceChildren(...shown.map((entry, i) => {
                         const item = document.createElement('li');
                         item.id = 'docs-site-search-option-' + i;
@@ -148,6 +225,12 @@ public extension DocsSite {
                             context.textContent = entry.context;
                             link.append(context);
                         }
+                        if (entry.snippet) {
+                            const excerpt = document.createElement('span');
+                            excerpt.className = 'wc-docs-search__snippet';
+                            excerpt.textContent = entry.snippet;
+                            link.append(excerpt);
+                        }
                         item.append(link);
                         return item;
                     }));
@@ -162,8 +245,8 @@ public extension DocsSite {
                     mark(shown.length ? 0 : -1);
                 }
 
-                input.addEventListener('input', render);
-                input.addEventListener('focus', () => { if (input.value) render(); });
+                input.addEventListener('input', () => { loadText(); render(); });
+                input.addEventListener('focus', () => { loadText(); if (input.value) render(); });
                 input.addEventListener('keydown', (event) => {
                     if (event.key === 'ArrowDown' && shown.length) { event.preventDefault(); mark((active + 1) % shown.length); }
                     else if (event.key === 'ArrowUp' && shown.length) { event.preventDefault(); mark((active - 1 + shown.length) % shown.length); }

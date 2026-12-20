@@ -74,6 +74,8 @@ public extension DocsSite {
                 themedRule(".wc-docs-search__results [aria-selected=\"true\"] a, .wc-docs-search__results a:hover", "background: \(tint)"),
                 themedRule(".wc-docs-search__title", "font-weight: var(--wc-weight-strong)"),
                 themedRule(".wc-docs-search__context", "color: \(soft); font-size: .82rem"),
+                // a match in the chapter's words: the words around it
+                themedRule(".wc-docs-search__snippet", "grid-column: 1 / -1; color: \(soft); font-size: .82rem; line-height: 1.4; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden"),
                 themedRule(".wc-docs-search__empty", "padding: 10px 12px; color: \(soft)"),
                 themedRule("\(header)__search + \(header)__actions, .wc-docs-search + \(header)__actions", "margin-left: 0"),
 

@@ -93,6 +93,9 @@ public extension DocsSite {
             /// The hubs' own search fields; off when the header searches
             /// the site (`DocsSite.Search`).
             public var search: Bool
+            /// The home as a featured page beside the site's tree
+            /// (`DocsHome`); nil keeps the project hub.
+            public var home: (@Sendable () -> DocsHome)?
 
             public init(
                 title: String,
@@ -102,9 +105,11 @@ public extension DocsSite {
                 projects: [DocsProject]? = nil,
                 afterGrid: @escaping @Sendable () -> HTMLFragment = { [] },
                 projectSearchPlaceholder: @escaping @Sendable (DocsProject) -> String? = { _ in nil },
-                search: Bool = true
+                search: Bool = true,
+                home: (@Sendable () -> DocsHome)? = nil
             ) {
                 self.search = search
+                self.home = home
                 self.title = title
                 self.lead = lead
                 self.eyebrow = eyebrow
@@ -153,6 +158,9 @@ public extension DocsSite {
             public var siteTree: (@Sendable (DocsNavigationContext) -> DocsSiteTree?)?
             /// A chapter's history, newest first (`DocsRevision.history`).
             public var revisions: (@Sendable (DocsCategory) -> [DocsRevision])?
+            /// Chapter pages remember where the reader stopped, for the
+            /// home's "continue" (`DocsReadingMemory`).
+            public var readingMemory: DocsReadingMemory?
 
             public init(
                 block: String,
@@ -168,10 +176,12 @@ public extension DocsSite {
                 appearance: ThemeAppearance = .selectable(key: "theme"),
                 headerBlock: String? = nil,
                 siteTree: (@Sendable (DocsNavigationContext) -> DocsSiteTree?)? = nil,
-                revisions: (@Sendable (DocsCategory) -> [DocsRevision])? = nil
+                revisions: (@Sendable (DocsCategory) -> [DocsRevision])? = nil,
+                readingMemory: DocsReadingMemory? = nil
             ) {
                 self.siteTree = siteTree
                 self.revisions = revisions
+                self.readingMemory = readingMemory
                 self.block = block
                 self.header = header
                 self.parentBreadcrumbs = parentBreadcrumbs
@@ -221,6 +231,9 @@ public extension DocsSite {
         // MARK: - Pages
 
         public func home() -> ReusableComponentNodes {
+            if let make = hub.home {
+                return shell(["home"], context: .siteHub(), content: make().nodes)
+            }
             let content = DocsProjectHubPage(
                 title: hub.title,
                 lead: hub.lead,
@@ -315,7 +328,7 @@ public extension DocsSite {
                 head: themeHead + drawer.head + page.head,
                 body: page.body,
                 stylesheets: page.stylesheets + drawer.stylesheets + themeSheets,
-                scripts: page.scripts + drawer.scripts + DocsProjectContextNavScript().nodes.scripts + themeScripts
+                scripts: page.scripts + drawer.scripts + DocsProjectContextNavScript().nodes.scripts + themeScripts + (chrome.readingMemory.map { [$0.recordScript] } ?? [])
             )
         }
 

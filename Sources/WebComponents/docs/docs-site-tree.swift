@@ -54,22 +54,50 @@ public struct DocsSiteTree: Sendable {
         }
     }
 
+    /// A word beside a page in the tree: new, or revised lately.
+    public struct Mark: Sendable, Hashable {
+        public enum Kind: String, Sendable, Hashable {
+            case new
+            case revised
+        }
+
+        public let kind: Kind
+        public let label: String
+
+        public init(
+            _ kind: Kind,
+            label: String
+        ) {
+            self.kind = kind
+            self.label = label
+        }
+
+        public static let nieuw = Mark(.new, label: "Nieuw")
+        public static let herzien = Mark(.revised, label: "Herzien")
+        public static let new = Mark(.new, label: "New")
+        public static let revised = Mark(.revised, label: "Revised")
+    }
+
     public let context: Site.NavigationContext
     public let filter: Filter?
     /// The number of children beside each folded group.
     public let counts: Bool
     public let reference: Reference?
+    /// Pages to mark, by href (the release notes' latest changes, say).
+    public let marks: [String: Mark]
 
     public init(
         _ context: Site.NavigationContext,
         filter: Filter? = nil,
         counts: Bool = false,
-        reference: Reference? = nil
+        reference: Reference? = nil,
+        marks: [String: Mark] = [:]
     ) {
         self.context = context
         self.filter = filter
         self.counts = counts
         self.reference = reference
+        self.marks = marks
     }
 
     /// The tree as a list; `topics` (list items) under the current page.
@@ -148,6 +176,10 @@ public struct DocsSiteTree: Sendable {
             link.merge(["rel": "noopener", "target": "_blank"])
         }
         let anchor = HTML.a(link) { HTML.text(item.label) }
+        // beside the link, not in it: the filter matches the title alone
+        let mark: HTMLFragment = marks[item.href].map { mark in
+            [HTML.span(["class": "\(block)__mark \(block)__mark--\(mark.kind.rawValue)"]) { HTML.text(mark.label) }]
+        } ?? []
 
         let below: HTMLFragment = item.children.map { node($0, depth: depth + 1, topics: topics) }
         let ownTopics: HTMLFragment = current && !topics.isEmpty
@@ -156,12 +188,20 @@ public struct DocsSiteTree: Sendable {
 
         return HTML.li(["class": "\(block)__item", "data-depth": String(depth)]) {
             if below.isEmpty {
-                anchor
+                if mark.isEmpty {
+                    anchor
+                } else {
+                    HTML.span(["class": "\(block)__row"]) {
+                        anchor
+                        mark
+                    }
+                }
                 ownTopics
             } else {
                 HTML.el(.details, open ? ["class": "\(block)__group", "open": ""] : ["class": "\(block)__group"]) {
                     HTML.el(.summary, ["class": "\(block)__summary"]) {
                         anchor
+                        mark
                         if counts {
                             HTML.span(["class": "\(block)__count", "aria-hidden": "true"]) { HTML.text(String(item.children.count)) }
                         }
@@ -207,6 +247,12 @@ public struct DocsSiteTree: Sendable {
                 themedRule("\(b)__group[open] > \(b)__summary::before", "transform: rotate(45deg)"),
                 themedRule("\(b)__summary \(b)__link", "flex: 1; min-width: 0"),
                 themedRule("\(b)__count", "flex: none; padding: 6px 8px 0 4px; color: \(soft); font-size: var(--wc-size-xs, .8rem); font-variant-numeric: tabular-nums; line-height: 1.6"),
+                // a mark on the title's first line, beside the link
+                themedRule("\(b)__row", "display: flex; align-items: flex-start; gap: 2px"),
+                themedRule("\(b)__row > \(b)__link", "flex: 1; min-width: 0"),
+                themedRule("\(b)__mark", "flex: none; margin: 7px 6px 0 2px; padding: 1px 6px; border-radius: 999px; font-size: var(--wc-size-xs, .75rem); font-weight: var(--wc-weight-strong, 600); line-height: 1.4"),
+                themedRule("\(b)__mark--new", "background: var(--wc-color-brand, var(--link-color)); color: var(--wc-color-brand-contrast, #fff)"),
+                themedRule("\(b)__mark--revised", "background: \(tint); color: \(ink)"),
                 themedRule("\(b)__divider", "margin: 12px 0 4px; padding-top: 12px; border-top: 1px solid \(line)"),
                 themedRule("\(b)__divider-title", "display: block; padding: 0 10px 2px; color: \(soft); font-size: var(--wc-label-size, .72rem); font-weight: var(--wc-label-weight, 600); letter-spacing: var(--wc-label-tracking, .06em); text-transform: var(--wc-label-case, uppercase)"),
                 themedRule(b + " [hidden]", "display: none"),
@@ -243,7 +289,7 @@ public struct DocsSiteTree: Sendable {
         const groups = [...panel.querySelectorAll('details.wc-docs-tree__group')];
         groups.forEach((group) => { group.dataset.docsTreeOpen = group.open ? '1' : ''; });
         const own = (item) => {
-          const link = item.querySelector(':scope > a, :scope > details > summary > a');
+          const link = item.querySelector(':scope > a, :scope > .wc-docs-tree__row > a, :scope > details > summary > a');
           return link ? link.textContent.toLowerCase() : '';
         };
         const apply = () => {
