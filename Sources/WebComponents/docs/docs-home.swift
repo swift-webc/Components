@@ -304,7 +304,7 @@ public struct DocsHome: ReusableComponent {
                 themedRule("\(b)__card-top .\(DocsSiteTree.block)__mark--new", "background: \(brand); color: var(--wc-color-brand-contrast, #fff)"),
                 themedRule("\(b)__card-top .\(DocsSiteTree.block)__mark--revised", "background: var(--wc-color-brand-soft, color-mix(in oklab, \(brand) 12%, transparent)); color: \(ink)"),
                 themedRule("\(b)__card-title", "\(heading); font-size: var(--wc-size-l, 1.15rem); line-height: 1.25; overflow-wrap: anywhere; hyphens: auto"),
-                themedRule("\(b)__card-lead", "color: \(soft); font-size: var(--wc-size-s, .92rem)"),
+                themedRule("\(b)__card-lead", "display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; color: \(soft); font-size: var(--wc-size-s, .92rem)"),
                 themedRule("\(b)__card-meta", "color: \(soft); font-size: var(--wc-size-xs, .8rem); font-variant-numeric: tabular-nums"),
                 themedRule("\(b)__updated", "margin: 0; color: \(soft); font-size: var(--wc-size-s, .92rem)"),
                 themedRule("\(b)__updated a", "color: var(--wc-color-link, \(brand))"),
