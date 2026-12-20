@@ -128,6 +128,7 @@ public struct ContentsRail: SelectableComponent, ThemedComponent, Sendable {
         var attributes: HTMLAttribute = ["class": Self.block, "aria-label": label, "data-contents": "", "data-position": position]
         if let below { attributes.merge(["data-below": below]) }
         if tree != nil { attributes.merge(["data-contents-tree": ""]) }
+        if tree?.filter != nil { attributes.merge([DocsSiteTree.scope: ""]) }
         return HTML.el(.nav, attributes) {
             HTML.el(.details, ["class": e("fold"), "open": ""]) {
                 HTML.el(.summary, ["class": e("bar")]) {
@@ -148,7 +149,9 @@ public struct ContentsRail: SelectableComponent, ThemedComponent, Sendable {
                 }
                 HTML.p(["class": e("title")]) { HTML.text(label) }
                 if let tree {
+                    tree.field
                     tree.list(topics: items())
+                    tree.empty
                 } else {
                     HTML.ol(["class": e("list")]) { items() }
                 }
@@ -240,6 +243,11 @@ public struct ContentsRail: SelectableComponent, ThemedComponent, Sendable {
                 ),
             ]
         )
+    }
+
+    /// The rail's scripts: its own, and the tree's filter when it has one.
+    public var scripts: [JSScript] {
+        tree?.filter == nil ? [Self.script] : [Self.script, DocsSiteTree.filterScript]
     }
 
     public static var script: JSScript {

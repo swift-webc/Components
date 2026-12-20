@@ -18,7 +18,8 @@ public struct DocsSiteTree: Sendable {
     public static let block = "wc-docs-tree"
     public static let panelBlock = "wc-docs-tree-panel"
 
-    /// A field above the tree that narrows it to what matches (`panel`).
+    /// A field above the tree that narrows it to what matches, in a
+    /// `panel` or in `ContentsRail` (`field`, `empty`, `filterScript`).
     public struct Filter: Sendable {
         public let placeholder: String
         public let label: String
@@ -102,17 +103,31 @@ public struct DocsSiteTree: Sendable {
     public func panel(
         label: String
     ) -> any HTMLNode {
-        let block = Self.panelBlock
-        return HTML.el(.nav, ["class": block, "aria-label": label]) {
-            if let filter {
-                HTML.el(.label, ["class": "\(block)__label", "for": "\(block)-filter"]) { HTML.text(filter.label) }
-                HTML.input(["id": "\(block)-filter", "class": "\(block)__filter", "type": "search", "placeholder": filter.placeholder, "autocomplete": "off", "data-docs-tree-filter": ""])
-            }
+        HTML.el(.nav, ["class": Self.panelBlock, "aria-label": label, Self.scope: ""]) {
+            field
             list(topics: [])
-            if let filter {
-                HTML.p(HTML.attrs(["class": "\(block)__empty", "data-docs-tree-empty": ""], .bool("hidden", true))) { HTML.text(filter.empty) }
-            }
+            empty
         }
+    }
+
+    /// What the filter narrows: the panel, or the rail around the tree.
+    public static let scope = "data-docs-tree-scope"
+
+    /// The filter field (nothing without a `filter`); above the tree, in
+    /// an element marked with `scope`.
+    public var field: HTMLFragment {
+        guard let filter else { return [] }
+        let block = Self.block
+        return [
+            HTML.el(.label, ["class": "\(block)__label", "for": "\(block)-filter"]) { HTML.text(filter.label) },
+            HTML.input(["id": "\(block)-filter", "class": "\(block)__filter", "type": "search", "placeholder": filter.placeholder, "autocomplete": "off", "data-docs-tree-filter": ""]),
+        ]
+    }
+
+    /// What the filter says when nothing matches; after the tree.
+    public var empty: HTMLFragment {
+        guard let filter else { return [] }
+        return [HTML.p(HTML.attrs(["class": "\(Self.block)__empty", "data-docs-tree-empty": ""], .bool("hidden", true))) { HTML.text(filter.empty) }]
     }
 
     private func node(
@@ -166,6 +181,7 @@ public struct DocsSiteTree: Sendable {
         let rail = "." + ContentsRail.block
         let panel = "." + panelBlock
         let b = ":is(\(rail), \(panel)) ." + block
+        let own = ":is(\(rail), \(panel)) ." + block
         let ink = "var(--wc-color-text, var(--text-color))"
         let soft = "var(--wc-color-text-muted, var(--muted-text-color))"
         let line = "var(--wc-color-border-subtle, var(--border-color))"
@@ -198,16 +214,20 @@ public struct DocsSiteTree: Sendable {
                 // the panel: the tree as a page's navigator
                 // room for the focus ring inside any scrolling sidebar (an overflow box clips outlines)
                 themedRule(panel, "display: grid; gap: 8px; min-width: 0; padding: 4px"),
-                themedRule("\(panel)__label", "position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap"),
-                themedRule("\(panel)__filter", "box-sizing: border-box; width: 100%; min-width: 0; min-height: 38px; padding: 7px 12px; border: 1px solid \(line); border-radius: var(--wc-radius-m, 8px); background: \(raised); color: \(ink); font: inherit; font-size: var(--wc-size-s, .92rem)"),
-                themedRule("\(panel)__empty", "margin: 0; padding: 6px 10px; color: \(soft); font-size: var(--wc-size-s, .92rem)"),
-                themedRule("\(panel)__empty[hidden]", "display: none"),
+                // the filter, in the panel or the rail: its own width, never wider
+                themedRule("\(own)__label", "position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap"),
+                themedRule("\(own)__filter", "display: block; box-sizing: border-box; width: 100%; min-width: 0; min-height: 38px; padding: 7px 12px; border: 1px solid \(line); border-radius: var(--wc-radius-m, 8px); background: \(raised); color: \(ink); font: inherit; font-size: var(--wc-size-s, .92rem)"),
+                themedRule("\(rail) .\(block)__filter", "margin: 0 0 10px"),
+                // the ring inside the field: a scrolling rail clips what is drawn outside
+                themedRule("\(own)__filter:focus-visible", "outline: var(--wc-focus-width, 2px) solid var(--wc-color-focus, var(--link-color)); outline-offset: -2px"),
+                themedRule("\(own)__empty", "margin: 0; padding: 6px 10px; color: \(soft); font-size: var(--wc-size-s, .92rem)"),
+                themedRule("\(own)__empty[hidden]", "display: none"),
             ],
             media: [PreviewRoles.reducedMotion("\(b)__summary::before", "\(b)__link")]
         )
     }
 
-    /// The panel's filter: a page shows when its title (or its group's)
+    /// The filter (panel or rail): a page shows when its title (or its group's)
     /// contains the text; a group with a match opens, and closes again
     /// (as it was) when the field is cleared.
     public static var filterScript: JSScript {
@@ -217,7 +237,7 @@ public struct DocsSiteTree: Sendable {
     static let filterSource = #"""
     (() => {
       document.querySelectorAll('[data-docs-tree-filter]').forEach((field) => {
-        const panel = field.closest('.wc-docs-tree-panel');
+        const panel = field.closest('[data-docs-tree-scope]');
         if (!panel) return;
         const empty = panel.querySelector('[data-docs-tree-empty]');
         const groups = [...panel.querySelectorAll('details.wc-docs-tree__group')];

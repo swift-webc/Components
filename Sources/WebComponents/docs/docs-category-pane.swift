@@ -260,7 +260,7 @@ public struct DocsCategoryPane: ReusableComponent {
         var scripts: [JSScript] = []
 
         if case .page = surface {
-            scripts += rail == nil ? DocsMobileTOCMenuScript().nodes.scripts : [ContentsRail.script]
+            scripts += rail?.scripts ?? DocsMobileTOCMenuScript().nodes.scripts
 
             if case .scrollDocument = mode {
                 scripts += DocsReadingPreferencesScript().nodes.scripts
