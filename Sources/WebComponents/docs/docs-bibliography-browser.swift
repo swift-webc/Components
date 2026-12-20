@@ -30,6 +30,95 @@ public struct DocsBibliographyBrowser: ReusableComponent {
     public let citedByCaption: String
     public let includeStyles: Bool
     public let includeScript: Bool
+    /// The controls' and counts' words.
+    public let words: Words
+    public let filter: Filter
+    /// A work's own page (cynology.org's source page), shown on its card;
+    /// nil, or nil for a work, shows none.
+    public let sourcePage: (@Sendable (any ReferenceProviding) -> String?)?
+
+    /// The words around the list, in the site's language.
+    public struct Words: Sendable {
+        public var search: String
+        public var selectAll: String
+        public var deselectAll: String
+        public var reset: String
+        public var matchLegend: String
+        public var matchAny: String
+        public var matchAll: String
+        public var presets: String
+        public var empty: String
+        public var sources: String
+        public var moreTags: String
+        public var sourcePage: String
+
+        public init(
+            search: String,
+            selectAll: String,
+            deselectAll: String,
+            reset: String,
+            matchLegend: String,
+            matchAny: String,
+            matchAll: String,
+            presets: String,
+            empty: String,
+            sources: String,
+            moreTags: String,
+            sourcePage: String
+        ) {
+            self.search = search
+            self.selectAll = selectAll
+            self.deselectAll = deselectAll
+            self.reset = reset
+            self.matchLegend = matchLegend
+            self.matchAny = matchAny
+            self.matchAll = matchAll
+            self.presets = presets
+            self.empty = empty
+            self.sources = sources
+            self.moreTags = moreTags
+            self.sourcePage = sourcePage
+        }
+
+        public static let dutch = Words(
+            search: "Zoeken",
+            selectAll: "Selecteer alle tags",
+            deselectAll: "Deselecteer alle tags",
+            reset: "Reset",
+            matchLegend: "Tagselectie",
+            matchAny: "Minstens één tag",
+            matchAll: "Alle geselecteerde tags",
+            presets: "Snelle selecties",
+            empty: "Geen bronnen gevonden voor deze zoekopdracht of tagselectie.",
+            sources: "bronnen",
+            moreTags: "Meer tags",
+            sourcePage: "Bron op cynology.org"
+        )
+
+        public static let english = Words(
+            search: "Search",
+            selectAll: "Select all tags",
+            deselectAll: "Deselect all tags",
+            reset: "Reset",
+            matchLegend: "Tags",
+            matchAny: "Any tag",
+            matchAll: "All selected tags",
+            presets: "Quick selections",
+            empty: "No sources match this search or these tags.",
+            sources: "sources",
+            moreTags: "More tags",
+            sourcePage: "Source page"
+        )
+    }
+
+    /// How much of the tag filter shows.
+    public enum Filter: Sendable, Hashable {
+        /// Every tag, select and deselect all, any or all.
+        case full
+        /// The `tags` most used in the list as buttons, the rest under
+        /// "More tags"; picking tags narrows (all must match); reset only.
+        case compact(tags: Int)
+    }
 
     public init(
         references: [any ReferenceProviding],
@@ -49,8 +138,14 @@ public struct DocsBibliographyBrowser: ReusableComponent {
         lead: String? = nil,
         searchPlaceholder: String = "Zoek op titel, auteur, DOI, tag of bron...",
         includeStyles: Bool = true,
-        includeScript: Bool = true
+        includeScript: Bool = true,
+        words: Words = .dutch,
+        filter: Filter = .full,
+        sourcePage: (@Sendable (any ReferenceProviding) -> String?)? = nil
     ) {
+        self.words = words
+        self.filter = filter
+        self.sourcePage = sourcePage
         self.references = references
         self.sections = sections
         self.tagLabels = tagLabels
@@ -143,7 +238,7 @@ public struct DocsBibliographyBrowser: ReusableComponent {
                     [
                         "class": Self.block,
                         "data-docs-bibliography-browser": "",
-                        "data-reference-match-default": "any"
+                        "data-reference-match-default": filter == .full ? "any" : "all"
                     ]
                 ) {
                     header(
@@ -174,6 +269,8 @@ public struct DocsBibliographyBrowser: ReusableComponent {
                                     )
                                 ) + citationNodes(
                                     pair.element
+                                ) + sourcePageNodes(
+                                    pair.element
                                 ),
                                 label: pair.element.data.shortCitation
                             )
@@ -187,7 +284,7 @@ public struct DocsBibliographyBrowser: ReusableComponent {
                             "hidden": ""
                         ]
                     ) {
-                        HTML.text("Geen bronnen gevonden voor deze zoekopdracht of tagselectie.")
+                        HTML.text(words.empty)
                     }
                 }
             ],
@@ -301,6 +398,25 @@ public struct DocsBibliographyBrowser: ReusableComponent {
             attrs: attrs,
             children: [HTMLText(text)]
         )
+    }
+
+    // MARK: - Source page
+
+    private func sourcePageNodes(
+        _ reference: any ReferenceProviding
+    ) -> [any HTMLNode] {
+        guard let href = sourcePage?(reference) else {
+            return []
+        }
+        return [
+            HTMLElement(
+                .p,
+                attrs: ["class": "\(Self.block)__source-page"],
+                children: [
+                    HTMLElement(.a, attrs: ["href": href], children: [HTMLText(words.sourcePage + " →")]),
+                ]
+            ),
+        ]
     }
 
     // MARK: - Citations
@@ -527,7 +643,7 @@ public struct DocsBibliographyBrowser: ReusableComponent {
                 }
 
                 HTML.span {
-                    HTML.text("bronnen")
+                    HTML.text(words.sources)
                 }
             }
         }
@@ -545,7 +661,7 @@ public struct DocsBibliographyBrowser: ReusableComponent {
                         "for": "bibliography-search"
                     ]
                 ) {
-                    HTML.text("Zoeken")
+                    HTML.text(words.search)
                 }
 
                 HTML.input(
@@ -560,81 +676,122 @@ public struct DocsBibliographyBrowser: ReusableComponent {
                 )
             }
 
-            HTML.div(["class": "\(Self.block)__toolbar"]) {
-                HTML.button(
-                    [
-                        "type": "button",
-                        "class": "\(Self.block)__button",
-                        "data-reference-action": "select-all"
-                    ]
-                ) {
-                    HTML.text("Selecteer alle tags")
-                }
-
-                HTML.button(
-                    [
-                        "type": "button",
-                        "class": "\(Self.block)__button",
-                        "data-reference-action": "deselect-all"
-                    ]
-                ) {
-                    HTML.text("Deselecteer alle tags")
-                }
-
-                HTML.button(
-                    [
-                        "type": "button",
-                        "class": "\(Self.block)__button",
-                        "data-reference-action": "reset"
-                    ]
-                ) {
-                    HTML.text("Reset")
-                }
-            }
-
-            HTML.fieldset(["class": "\(Self.block)__match"]) {
-                HTML.legend(["class": "\(Self.block)__label"]) {
-                    HTML.text("Tagselectie")
-                }
-
-                HTML.label(["class": "\(Self.block)__radio"]) {
-                    HTML.input(
+            if filter == .full {
+                HTML.div(["class": "\(Self.block)__toolbar"]) {
+                    HTML.button(
                         [
-                            "type": "radio",
-                            "name": "bibliography-match-mode",
-                            "value": "any",
-                            "checked": "",
-                            "data-reference-match-mode": ""
+                            "type": "button",
+                            "class": "\(Self.block)__button",
+                            "data-reference-action": "select-all"
                         ]
-                    )
+                    ) {
+                        HTML.text(words.selectAll)
+                    }
 
-                    HTML.span {
-                        HTML.text("Minstens één tag")
+                    HTML.button(
+                        [
+                            "type": "button",
+                            "class": "\(Self.block)__button",
+                            "data-reference-action": "deselect-all"
+                        ]
+                    ) {
+                        HTML.text(words.deselectAll)
+                    }
+
+                    HTML.button(
+                        [
+                            "type": "button",
+                            "class": "\(Self.block)__button",
+                            "data-reference-action": "reset"
+                        ]
+                    ) {
+                        HTML.text(words.reset)
                     }
                 }
 
-                HTML.label(["class": "\(Self.block)__radio"]) {
-                    HTML.input(
-                        [
-                            "type": "radio",
-                            "name": "bibliography-match-mode",
-                            "value": "all",
-                            "data-reference-match-mode": ""
-                        ]
-                    )
+                HTML.fieldset(["class": "\(Self.block)__match"]) {
+                    HTML.legend(["class": "\(Self.block)__label"]) {
+                        HTML.text(words.matchLegend)
+                    }
 
-                    HTML.span {
-                        HTML.text("Alle geselecteerde tags")
+                    HTML.label(["class": "\(Self.block)__radio"]) {
+                        HTML.input(
+                            [
+                                "type": "radio",
+                                "name": "bibliography-match-mode",
+                                "value": "any",
+                                "checked": "",
+                                "data-reference-match-mode": ""
+                            ]
+                        )
+
+                        HTML.span {
+                            HTML.text(words.matchAny)
+                        }
+                    }
+
+                    HTML.label(["class": "\(Self.block)__radio"]) {
+                        HTML.input(
+                            [
+                                "type": "radio",
+                                "name": "bibliography-match-mode",
+                                "value": "all",
+                                "data-reference-match-mode": ""
+                            ]
+                        )
+
+                        HTML.span {
+                            HTML.text(words.matchAll)
+                        }
                     }
                 }
             }
 
-            HTML.div(["class": "\(Self.block)__tags"]) {
-                for tag in tags {
-                    tagButton(
-                        tag: tag,
-                        count: counts[tag.id] ?? 0
-                    )
+            switch filter {
+            case .full:
+                HTML.div(["class": "\(Self.block)__tags"]) {
+                    for tag in tags {
+                        tagButton(
+                            tag: tag,
+                            count: counts[tag.id] ?? 0
+                        )
+                    }
+                }
+            case .compact(let shown):
+                let ranked = tags.enumerated().sorted { (counts[$0.element.id] ?? 0, -$0.offset) > (counts[$1.element.id] ?? 0, -$1.offset) }.map(\.element)
+                let first = Array(ranked.prefix(shown))
+                let rest = Array(ranked.dropFirst(shown))
+                HTML.div(["class": "\(Self.block)__tags"]) {
+                    for tag in first {
+                        tagButton(
+                            tag: tag,
+                            count: counts[tag.id] ?? 0
+                        )
+                    }
+                    HTML.button(
+                        [
+                            "type": "button",
+                            "class": "\(Self.block)__button \(Self.block)__reset",
+                            "data-reference-action": "reset"
+                        ]
+                    ) {
+                        HTML.text(words.reset)
+                    }
+                }
+                if !rest.isEmpty {
+                    HTML.details(["class": "\(Self.block)__more"]) {
+                        HTML.summary(["class": "\(Self.block)__more-summary"]) {
+                            HTML.text("\(words.moreTags) (\(rest.count))")
+                        }
+                        HTML.div(["class": "\(Self.block)__tags"]) {
+                            for tag in rest {
+                                tagButton(
+                                    tag: tag,
+                                    count: counts[tag.id] ?? 0
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -666,7 +823,7 @@ public struct DocsBibliographyBrowser: ReusableComponent {
     private func presets() -> any HTMLNode {
         HTML.div(["class": "\(Self.block)__presets"]) {
             HTML.div(["class": "\(Self.block)__presets-title"]) {
-                HTML.text("Snelle selecties")
+                HTML.text(words.presets)
             }
 
             HTML.div(["class": "\(Self.block)__preset-list"]) {
@@ -798,6 +955,37 @@ public struct DocsBibliographyBrowser: ReusableComponent {
                     CSS.decl("color", "var(--wc-color-text, var(--text-color))"),
                     CSS.decl("cursor", "pointer"),
                     CSS.decl("font", "inherit")
+                ),
+
+                CSS.rule(
+                    ".\(block)__more",
+                    CSS.decl("display", "grid"),
+                    CSS.decl("gap", "8px")
+                ),
+
+                CSS.rule(
+                    ".\(block)__more-summary",
+                    CSS.decl("width", "fit-content"),
+                    CSS.decl("color", "var(--wc-color-link, var(--link-color))"),
+                    CSS.decl("font-size", ".88rem"),
+                    CSS.decl("cursor", "pointer")
+                ),
+
+                CSS.rule(
+                    ".\(block)__reset",
+                    CSS.decl("border-style", "dashed")
+                ),
+
+                CSS.rule(
+                    ".\(block)__source-page",
+                    CSS.decl("margin", "6px 0 0"),
+                    CSS.decl("font-size", ".88rem")
+                ),
+
+                CSS.rule(
+                    ".\(block)__source-page a",
+                    CSS.decl("color", "var(--wc-color-link, var(--link-color))"),
+                    CSS.decl("font-weight", "var(--wc-weight-strong, 600)")
                 ),
 
                 CSS.rule(
@@ -1349,7 +1537,8 @@ public struct DocsBibliographyBrowserScript: ReusableComponent {
 
         function matchMode(root) {
             const checked = root.querySelector('[data-reference-match-mode]:checked');
-            return checked?.value === 'all' ? 'all' : 'any';
+            const value = checked ? checked.value : root.getAttribute('data-reference-match-default');
+            return value === 'all' ? 'all' : 'any';
         }
 
         function itemMatchesTags(item, selected, mode) {
