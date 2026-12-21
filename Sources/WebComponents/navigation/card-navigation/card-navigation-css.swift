@@ -42,7 +42,7 @@ extension CardNavigation {
         let slow = t(.duration(.slow))
         let ease = t(.easing)
         let strong = t(.weight(.strong))
-        let label = "font-size: \(t(.labelSize)); font-weight: \(t(.labelWeight)); letter-spacing: \(t(.labelTracking)); text-transform: \(t(.labelCase))"
+        let label = "font-family: \(t(.labelFont)); font-size: \(t(.labelSize)); font-weight: \(t(.labelWeight)); letter-spacing: \(t(.labelTracking)); text-transform: \(t(.labelCase))"
         let wide = Self.token(.wide)
         let gut = Self.token(.gutter)
         let roots = [root, e("menu"), e("way"), e("footer")]

@@ -4,7 +4,7 @@ import DSL
 import HTML
 
 /// The small label of the theme (eyebrows, terms, crumbs, panel names):
-/// its size step, case, weight and tracking come from the language's
+/// its family, size step, case, weight and tracking come from the language's
 /// label; its colour from the variant.
 public struct ThemeLabel: SelectableComponent, ThemedComponent, Sendable {
     public enum Namespace {}
@@ -16,6 +16,7 @@ public struct ThemeLabel: SelectableComponent, ThemedComponent, Sendable {
     /// its siblings are the theme's own label tokens.
     public enum Token: String, CaseIterable, Sendable {
         case ink
+        case type_font = "type-font"
         case type_size = "type-size"
         case type_weight = "type-weight"
         case type_tracking = "type-tracking"
@@ -27,6 +28,7 @@ public struct ThemeLabel: SelectableComponent, ThemedComponent, Sendable {
     ) -> TokenDefault {
         switch token {
         case .ink: return .role(.color(.text_muted))
+        case .type_font: return .role(.labelFont)
         case .type_size: return .role(.labelSize)
         case .type_weight: return .role(.labelWeight)
         case .type_tracking: return .role(.labelTracking)
@@ -95,6 +97,7 @@ public struct ThemeLabel: SelectableComponent, ThemedComponent, Sendable {
                     themed("display", "inline-block"),
                     themed("margin", "0"),
                     themed("color", token(.ink)),
+                    themed("font-family", token(.type_font)),
                     themed("font-size", token(.type_size)),
                     themed("font-weight", token(.type_weight)),
                     themed("letter-spacing", token(.type_tracking)),
