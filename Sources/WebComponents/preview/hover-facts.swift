@@ -97,6 +97,12 @@ public struct HoverFacts: SelectableComponent {
         )
     }
 
+    /// The element alone, for placing inline; its stylesheet comes from
+    /// `stylesheet(zIndex:)`, once per page.
+    public func node() -> any HTMLNode {
+        nodes.body[0]
+    }
+
     public static func stylesheet(
         zIndex: Int = 1000
     ) -> CSSStyleSheet {
