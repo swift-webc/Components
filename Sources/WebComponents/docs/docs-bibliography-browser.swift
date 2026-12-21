@@ -1208,7 +1208,7 @@ public struct DocsBibliographyBrowser: ReusableComponent {
                     ".\(block)__lineage-link--conceptual",
                     CSS.decl("background", "transparent"),
                     CSS.decl("font-style", "italic"),
-                    CSS.decl("box-shadow", "inset 0 0 0 1px color-mix(in srgb, var(--wc-color-text, var(--text-color)) 30%, transparent)")
+                    CSS.decl("box-shadow", "inset 0 0 0 1px var(--wc-color-border-subtle, var(--border-color))")
                 ),
 
                 CSS.rule(
