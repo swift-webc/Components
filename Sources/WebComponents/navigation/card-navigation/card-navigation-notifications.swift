@@ -291,7 +291,9 @@ extension CardNavigation {
 
         return CSSStyleSheet(
             rules: [
-                r(e("notes"), "position: relative; display: flex; align-items: center; animation: wc-card-nav-notes-in \(slow) \(ease)"),
+                r(e("notes"), "position: relative; display: flex; align-items: center"),
+                // it pops in only when it appears after the page's first paint, not on every page
+                r(e("notes") + "[data-appear]", "animation: wc-card-nav-notes-in \(slow) \(ease)"),
                 // signed out with nothing to say: no bell
                 r(e("notes") + "[data-card-nav-account=\"signed-out\"][data-empty]", "display: none"),
                 r(e("bell"), "position: relative; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: \(ink); cursor: pointer; transition: background \(fast) \(ease)"),
@@ -348,7 +350,7 @@ extension CardNavigation {
                 ),
                 CSS.media(
                     "(prefers-reduced-motion: reduce)",
-                    r("\(e("notes")), \(e("bell"))[data-ring] svg, \(e("count"))[data-bump]", "animation: none"),
+                    r("\(e("notes"))[data-appear], \(e("bell"))[data-ring] svg, \(e("count"))[data-bump]", "animation: none"),
                     r("\(e("notes-card")), \(e("note-dot"))", "transition: none")
                 ),
             ],
@@ -397,6 +399,10 @@ extension CardNavigation {
   const URGENCY = { high: 0, normal: 1, low: 2 };
   const sources = new Map();
   let lastUnread = -1;
+  // items that come while the page loads (a feed, the page's own) just show;
+  // the bell pops in only for what arrives later
+  let settled = false;
+  setTimeout(() => { settled = true; }, 1500);
 
   // read: { id: version } opened; seen: { "id@version": 1 } already shown
   // by a page (the bell rings only for what is new); resolved: { id:
@@ -612,6 +618,7 @@ extension CardNavigation {
     }
     const shown = entries.slice(0, limit);
     roots.forEach((root) => {
+      if (settled && root.hasAttribute('data-empty') && entries.length) root.setAttribute('data-appear', '');
       root.toggleAttribute('data-empty', entries.length === 0);
       const list = root.querySelector('[data-card-nav-notes-list]');
       if (list) list.replaceChildren(...shown.map(itemNode));
