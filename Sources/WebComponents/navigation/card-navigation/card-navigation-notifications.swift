@@ -6,20 +6,37 @@ import JS
 extension CardNavigation {
     /// What needs the visitor's attention, at the right of the bar: a bell
     /// with the number of unread items in a circle, and a card that drops
-    /// from it with the items, newest unread first. Toasts (feedback on what
-    /// you just did) stay with `SiteNotifier`; these stay until read.
+    /// from it with the open items, unread first, each with its first
+    /// actions under it, and a link to the inbox (`NotificationInbox`).
+    /// Toasts (feedback on what you just did) stay with `SiteNotifier`;
+    /// these stay until read.
     ///
     /// A built page holds no items: sources fill them through
     /// `window.cardNavNotifications.set(source, items)`, each replacing its
-    /// own (the server's feed, the page itself, the collected technical
-    /// problems). An item is `{ id, version?, title, text?, href?, at?,
-    /// tone?, label?, read? }`; `tone` is `attention` (default), `info` or
-    /// `technical`. Technical items fold into one item that sends
-    /// `card-nav:notifications-group` (`detail.group = "technical"`) when
-    /// opened. Read state is per id and version (a new version is unread
-    /// again), kept in localStorage under `storageKey`, and announced as
-    /// `card-nav:notifications-read` (`detail.items`, `[{ id, version }]`)
-    /// for the server to keep.
+    /// own (the server's feed, the page itself, `SiteNotifier` in its
+    /// `.collected` placement). A source that may load first pushes
+    /// `[source, items]` onto `window.cardNavNotificationsQueue`. An item:
+    ///
+    /// - `id`, `title`; `version` (a new one is unread again), `text`,
+    ///   `href`, `at` (ISO)
+    /// - `category`: one of `categories` (planning, betaling, …); its label
+    ///   shows unless the item has its own `label`
+    /// - `urgency`: `high`, `normal` (default), `low`
+    /// - `status`: `open` (default) or `resolved` (handled at the source;
+    ///   out of the bell, dimmed in the inbox)
+    /// - `tone`: `attention` (default), `info` or `technical`: technical
+    ///   items fold into one item in the bell, which sends
+    ///   `card-nav:notifications-group` (`detail.group = "technical"`)
+    /// - `actions`: `[{ label, href? , action?, primary? }]`: a link, or an
+    ///   action the page handles on `card-nav:notifications-action`
+    ///   (`detail.item`, `detail.action`)
+    /// - `detail`: `{ facts: [[label, value]], body, code? }` for the inbox
+    /// - `read: true`: the server already knows it was read
+    ///
+    /// Read and resolved state are per id and version, kept in localStorage
+    /// under `storageKey`, and announced (`card-nav:notifications-read`,
+    /// `card-nav:notifications-resolve`) for the server to keep. Every
+    /// change sends `card-nav:notifications-update`.
     ///
     /// Signed out and empty, the bell isn't shown; it appears with the
     /// first item. Signed in (`window.cardNavAccount`) it stays.
@@ -27,6 +44,23 @@ extension CardNavigation {
         Sendable,
         Hashable
     {
+        /// A kind of notification: its key on items, its label on screen.
+        public struct Category:
+            Sendable,
+            Hashable
+        {
+            public var key: String
+            public var label: String
+
+            public init(
+                _ key: String,
+                _ label: String
+            ) {
+                self.key = key
+                self.label = label
+            }
+        }
+
         public struct Copy:
             Sendable,
             Hashable
@@ -36,11 +70,14 @@ extension CardNavigation {
             public var unread: String
             public var markAllRead: String
             public var empty: String
+            /// The link to the inbox under the bell's items.
+            public var all: String
+            /// The chip on an urgent item.
+            public var urgent: String
             /// The technical group's title after its number, one and many.
             public var technicalOne: String
             public var technicalMany: String
             public var technicalText: String
-            public var technicalLabel: String
             /// For dates (`Intl.DateTimeFormat`).
             public var locale: String
 
@@ -49,20 +86,22 @@ extension CardNavigation {
                 unread: String,
                 markAllRead: String,
                 empty: String,
+                all: String,
+                urgent: String,
                 technicalOne: String,
                 technicalMany: String,
                 technicalText: String,
-                technicalLabel: String,
                 locale: String
             ) {
                 self.title = title
                 self.unread = unread
                 self.markAllRead = markAllRead
                 self.empty = empty
+                self.all = all
+                self.urgent = urgent
                 self.technicalOne = technicalOne
                 self.technicalMany = technicalMany
                 self.technicalText = technicalText
-                self.technicalLabel = technicalLabel
                 self.locale = locale
             }
 
@@ -71,10 +110,11 @@ extension CardNavigation {
                 unread: "ongelezen",
                 markAllRead: "Alles gelezen",
                 empty: "Niets dat je aandacht nodig heeft.",
+                all: "Alle meldingen",
+                urgent: "Dringend",
                 technicalOne: "technisch probleem opgetreden",
                 technicalMany: "technische problemen opgetreden",
                 technicalText: "Meld het aan ons ontwikkelteam, dan lossen we het op.",
-                technicalLabel: "Techniek",
                 locale: "nl-NL"
             )
 
@@ -83,25 +123,85 @@ extension CardNavigation {
                 unread: "unread",
                 markAllRead: "Mark all read",
                 empty: "Nothing needs your attention.",
+                all: "All notifications",
+                urgent: "Urgent",
                 technicalOne: "technical problem occurred",
                 technicalMany: "technical problems occurred",
                 technicalText: "Tell our developers and we'll fix it.",
-                technicalLabel: "Technical",
                 locale: "en-GB"
             )
         }
+
+        public static let dutchCategories: [Category] = [
+            .init("planning", "Planning"),
+            .init("betaling", "Betaling"),
+            .init("traject", "Traject"),
+            .init("aanvraag", "Aanvraag"),
+            .init("techniek", "Techniek"),
+            .init("overig", "Overig"),
+        ]
+
+        public static let englishCategories: [Category] = [
+            .init("planning", "Scheduling"),
+            .init("betaling", "Payment"),
+            .init("traject", "Programme"),
+            .init("aanvraag", "Request"),
+            .init("techniek", "Technical"),
+            .init("overig", "Other"),
+        ]
 
         public var copy: Copy
         /// The localStorage key of the read state; one per host's audience
         /// (a client's and the team's lists never mix).
         public var storageKey: String
+        /// In this order in the inbox's filter and groups; `techniek` is
+        /// where technical items go, `overig` where items without one go.
+        public var categories: [Category]
+        /// The inbox page, linked under the bell's items.
+        public var inbox: String?
+        /// The most items the bell shows; the inbox has the rest.
+        public var limit: Int
 
         public init(
             copy: Copy = .dutch,
-            storageKey: String = "card-nav-notifications-read"
+            storageKey: String = "card-nav-notifications-read",
+            categories: [Category] = Notifications.dutchCategories,
+            inbox: String? = nil,
+            limit: Int = 6
         ) {
             self.copy = copy
             self.storageKey = storageKey
+            self.categories = categories
+            self.inbox = inbox
+            self.limit = limit
+        }
+
+        /// `[{"key":…,"label":…}]` for the runtime.
+        var categoriesJSON: String {
+            "[" + categories.map { "{\"key\":\(Self.json($0.key)),\"label\":\(Self.json($0.label))}" }.joined(separator: ",") + "]"
+        }
+
+        static func json(
+            _ text: String
+        ) -> String {
+            var out = "\""
+            for scalar in text.unicodeScalars {
+                switch scalar {
+                case "\"": out += "\\\""
+                case "\\": out += "\\\\"
+                case "\n": out += "\\n"
+                case "\r": out += "\\r"
+                case "\t": out += "\\t"
+                default:
+                    if scalar.value < 0x20 {
+                        let hex = String(scalar.value, radix: 16)
+                        out += "\\u" + String(repeating: "0", count: 4 - hex.count) + hex
+                    } else {
+                        out.unicodeScalars.append(scalar)
+                    }
+                }
+            }
+            return out + "\""
         }
     }
 }
@@ -116,22 +216,27 @@ extension CardNavigation {
         let e = Self.element
         let cardID = menuID + "-notifications"
         let copy = notifications.copy
-        return HTML.div(
-            [
-                "class": e("notes"),
-                "data-card-nav-notes": "",
-                "data-card-nav-account": account?.state.rawValue ?? Account.State.signedOut.rawValue,
-                "data-empty": "",
-                "data-storage-key": notifications.storageKey,
-                "data-locale": copy.locale,
-                "data-title": copy.title,
-                "data-unread": copy.unread,
-                "data-technical-one": copy.technicalOne,
-                "data-technical-many": copy.technicalMany,
-                "data-technical-text": copy.technicalText,
-                "data-technical-label": copy.technicalLabel,
-            ]
-        ) {
+        var attributes: HTMLAttribute = [
+            "class": e("notes"),
+            "data-card-nav-notes": "",
+            "data-card-nav-account": account?.state.rawValue ?? Account.State.signedOut.rawValue,
+            "data-empty": "",
+            "data-storage-key": notifications.storageKey,
+            "data-locale": copy.locale,
+            "data-title": copy.title,
+            "data-unread": copy.unread,
+            "data-urgent": copy.urgent,
+            "data-all": copy.all,
+            "data-limit": String(notifications.limit),
+            "data-categories": notifications.categoriesJSON,
+            "data-technical-one": copy.technicalOne,
+            "data-technical-many": copy.technicalMany,
+            "data-technical-text": copy.technicalText,
+        ]
+        if let inbox = notifications.inbox {
+            attributes.merge(["data-inbox-link": inbox])
+        }
+        return HTML.div(attributes) {
             HTML.button(["type": "button", "class": e("bell"), "data-card-nav": "notes", "aria-expanded": "false", "aria-controls": cardID, "aria-label": copy.title, "title": copy.title]) {
                 HTML.raw(Self.bellIcon)
                 HTML.span(["class": e("count"), "data-card-nav-notes-count": "", "aria-hidden": "true", "hidden": ""]) {}
@@ -143,6 +248,9 @@ extension CardNavigation {
                 }
                 HTML.ul(["class": e("notes-list"), "role": "list", "data-card-nav-notes-list": ""]) {}
                 HTML.p(["class": e("notes-empty"), "data-card-nav-notes-empty": ""]) { HTML.text(copy.empty) }
+                if let inbox = notifications.inbox {
+                    HTML.a(inbox, ["class": e("notes-more"), "data-card-nav-notes-more": ""]) { HTML.text(copy.all) }
+                }
             }
         }
     }
@@ -195,7 +303,7 @@ extension CardNavigation {
                 r(e("count") + "[data-bump]", "animation: wc-card-nav-pop \(normal) \(ease)"),
 
                 // the card: from the bell's top right corner
-                r(e("notes-card"), "position: absolute; top: calc(100% + 10px); right: 0; z-index: 30; width: min(24rem, calc(100vw - 24px)); max-height: min(70vh, 32rem); display: flex; flex-direction: column; padding: 8px; border-radius: \(rCard); background: \(card); box-shadow: \(t(.shadow(.medium))), \(t(.shadow(.high))); visibility: hidden; opacity: 0; transform: translateY(-6px) scale(.97); transform-origin: top right; transition: opacity \(fast) ease, transform \(normal) \(ease), visibility 0s linear \(normal)"),
+                r(e("notes-card"), "position: absolute; top: calc(100% + 10px); right: 0; z-index: 30; width: min(25rem, calc(100vw - 24px)); max-height: min(72vh, 34rem); display: flex; flex-direction: column; padding: 8px; border-radius: \(rCard); background: \(card); box-shadow: \(t(.shadow(.medium))), \(t(.shadow(.high))); visibility: hidden; opacity: 0; transform: translateY(-6px) scale(.97); transform-origin: top right; transition: opacity \(fast) ease, transform \(normal) \(ease), visibility 0s linear \(normal)"),
                 r(e("notes-card") + ".is-open", "visibility: visible; opacity: 1; transform: none; transition-delay: 0s"),
                 r(e("notes-head"), "display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 8px 10px 12px; border-bottom: 1px solid \(line)"),
                 r(e("notes-title"), "margin: 0; color: \(mute); \(label)"),
@@ -206,20 +314,30 @@ extension CardNavigation {
                 r(e("notes-list") + ":empty", "display: none"),
                 r(e("notes-empty"), "margin: 0; padding: 18px 12px 14px; color: \(soft); font-size: .92rem; text-align: center"),
                 r(e("notes-list") + ":not(:empty) + " + e("notes-empty"), "display: none"),
+                r(e("notes-more"), "display: block; margin-top: 4px; padding: 11px 12px 6px; border-top: 1px solid \(line); color: \(blue); font: 500 .9rem \(font); text-align: center; text-decoration: none"),
+                r(e("notes-more") + ":hover", "color: \(ink)"),
 
-                // an item: the unread dot, its kind and time, title, a line
-                r(e("note"), "display: grid; grid-template-columns: 10px minmax(0, 1fr); gap: 10px; width: 100%; padding: 10px 12px; border: 0; border-radius: \(rInner); background: transparent; color: \(ink); font: inherit; text-align: left; text-decoration: none; cursor: pointer; transition: background \(fast) \(ease)"),
-                r(e("note") + ":hover", "background: \(ground)"),
+                // an item: the unread dot, its kind and time, title, a line; its actions under it
+                r(e("note-row"), "display: grid; border-radius: \(rInner); transition: background \(fast) \(ease)"),
+                r(e("note-row") + ":hover", "background: \(ground)"),
+                r(e("note"), "display: grid; grid-template-columns: 10px minmax(0, 1fr); gap: 10px; width: 100%; padding: 10px 12px; border: 0; border-radius: \(rInner); background: transparent; color: \(ink); font: inherit; text-align: left; text-decoration: none; cursor: pointer"),
                 r(e("note-dot"), "width: 8px; height: 8px; margin-top: 7px; border-radius: 50%; background: \(blue); opacity: 0; transform: scale(.4); transition: opacity \(normal) ease, transform \(normal) \(ease)"),
                 r(e("note") + "[data-unread] " + e("note-dot"), "opacity: 1; transform: none"),
+                r(e("note") + "[data-urgency=high][data-unread] " + e("note-dot"), "background: \(danger)"),
                 r(e("note") + "[data-tone=technical] " + e("note-dot"), "background: \(warning)"),
                 r(e("note-body"), "display: grid; gap: 2px; min-width: 0"),
-                r(e("note-meta"), "display: flex; gap: 8px; align-items: baseline; color: \(mute); font-size: .78rem"),
+                r(e("note-meta"), "display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; color: \(mute); font-size: .78rem"),
                 r(e("note-label"), "color: \(blue); \(label)"),
                 r(e("note") + "[data-tone=technical] " + e("note-label"), "color: color-mix(in oklab, \(warning) 60%, \(ink))"),
+                r(e("note-urgent"), "padding: 0 6px; border-radius: \(pill); background: color-mix(in oklab, \(danger) 14%, transparent); color: color-mix(in oklab, \(danger) 75%, \(ink)); font-weight: \(strong); font-size: .7rem; line-height: 1.5"),
                 r(e("note-title"), "color: \(soft); font-size: .95rem; font-weight: 500; line-height: 1.3"),
                 r(e("note") + "[data-unread] " + e("note-title"), "color: \(ink); font-weight: \(strong)"),
                 r(e("note-text"), "overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; color: \(soft); font-size: .88rem; line-height: 1.35"),
+                r(e("note-actions"), "display: flex; flex-wrap: wrap; gap: 6px; padding: 0 12px 10px 32px; margin-top: -4px"),
+                r(e("note-action"), "display: inline-flex; align-items: center; min-height: 30px; padding: 4px 12px; border: 1px solid \(line); border-radius: \(pill); background: \(card); color: \(ink); font: 500 .82rem \(font); text-decoration: none; cursor: pointer; transition: background \(fast) \(ease), border-color \(fast) \(ease)"),
+                r(e("note-action") + ":hover", "border-color: \(blue)"),
+                r(e("note-action") + "[data-primary]", "border-color: transparent; background: \(t(.color(.action))); color: \(t(.color(.action_contrast)))"),
+                r(e("note-action") + "[data-primary]:hover", "background: \(t(.color(.action_hover)))"),
             ],
             media: [
                 // narrow: the card spans the bar, under it
@@ -264,8 +382,8 @@ extension CardNavigation {
 // MARK: - Runtime
 
 extension CardNavigation {
-    /// `window.cardNavNotifications`: sources, read state, rendering, the
-    /// bell's card.
+    /// `window.cardNavNotifications`: sources, read and resolved state, the
+    /// bell; the inbox (`NotificationInbox`) reads the same store.
     static let notificationsScript = #"""
 (() => {
   const roots = Array.from(document.querySelectorAll('[data-card-nav-notes]'));
@@ -273,57 +391,87 @@ extension CardNavigation {
   const conf = (name, fallback) => (first && first.getAttribute('data-' + name)) || fallback;
   const storageKey = conf('storage-key', 'card-nav-notifications-read');
   const locale = conf('locale', 'nl-NL');
+  const limit = Math.max(1, parseInt(conf('limit', '6'), 10) || 6);
+  const categories = (() => { try { return JSON.parse(conf('categories', '[]')) || []; } catch (_) { return []; } })();
+  const categoryLabel = (key) => (categories.find((c) => c.key === key) || {}).label || '';
+  const URGENCY = { high: 0, normal: 1, low: 2 };
   const sources = new Map();
   let lastUnread = -1;
 
-  // { read: { id: version }, seen: { "id@version": 1 } }: read is what the
-  // visitor opened; seen is what a page already showed, so the bell rings
-  // only for what is new, not each time a feed arrives after the paint
+  // read: { id: version } opened; seen: { "id@version": 1 } already shown
+  // by a page (the bell rings only for what is new); resolved: { id:
+  // version } handled here before the source says so
   const load = () => {
     try {
       const stored = JSON.parse(localStorage.getItem(storageKey) || '{}') || {};
-      return { read: stored.read || {}, seen: stored.seen || {} };
-    } catch (_) { return { read: {}, seen: {} }; }
+      return { read: stored.read || {}, seen: stored.seen || {}, resolved: stored.resolved || {} };
+    } catch (_) { return { read: {}, seen: {}, resolved: {} }; }
   };
   const state = load();
-  const readState = state.read;
   const prune = (map) => {
     const keys = Object.keys(map);
     if (keys.length > 300) keys.slice(0, keys.length - 300).forEach((key) => { delete map[key]; });
   };
-  const saveRead = () => {
+  const save = () => {
     prune(state.read);
     prune(state.seen);
+    prune(state.resolved);
     try { localStorage.setItem(storageKey, JSON.stringify(state)); } catch (_) {}
   };
   const versionOf = (item) => String(item.version == null ? '' : item.version);
-  const isRead = (item) => item.read === true || readState[item.id] === versionOf(item);
+  const isRead = (item) => item.read === true || state.read[item.id] === versionOf(item);
+  const isResolved = (item) => item.status === 'resolved' || state.resolved[item.id] === versionOf(item);
   const time = (item) => { const t = item.at ? Date.parse(item.at) : NaN; return isNaN(t) ? 0 : t; };
 
-  const clean = (item, source) => ({
-    id: String(item.id),
-    version: item.version == null ? '' : String(item.version),
-    title: String(item.title || ''),
-    text: item.text ? String(item.text) : '',
-    href: item.href ? String(item.href) : '',
-    at: item.at || null,
-    tone: item.tone === 'technical' || item.tone === 'info' ? item.tone : 'attention',
-    label: item.label ? String(item.label) : '',
-    read: item.read === true,
-    source,
-  });
+  const cleanAction = (a) => a && a.label ? {
+    label: String(a.label), href: a.href ? String(a.href) : '', action: a.action ? String(a.action) : '', primary: a.primary === true,
+  } : null;
+  const cleanDetail = (d) => d && typeof d === 'object' ? {
+    facts: Array.isArray(d.facts) ? d.facts.filter((f) => Array.isArray(f) && f.length === 2).map((f) => [String(f[0]), String(f[1])]) : [],
+    body: d.body ? String(d.body) : '',
+    code: d.code === true,
+  } : null;
+  const clean = (item, source) => {
+    const tone = item.tone === 'technical' || item.tone === 'info' ? item.tone : 'attention';
+    const category = item.category ? String(item.category) : tone === 'technical' ? 'techniek' : 'overig';
+    return {
+      id: String(item.id),
+      version: item.version == null ? '' : String(item.version),
+      title: String(item.title || ''),
+      text: item.text ? String(item.text) : '',
+      href: item.href ? String(item.href) : '',
+      at: item.at || null,
+      tone,
+      category,
+      label: item.label ? String(item.label) : categoryLabel(category),
+      urgency: item.urgency === 'high' || item.urgency === 'low' ? item.urgency : 'normal',
+      status: item.status === 'resolved' ? 'resolved' : 'open',
+      read: item.read === true,
+      actions: (Array.isArray(item.actions) ? item.actions : []).map(cleanAction).filter(Boolean),
+      detail: cleanDetail(item.detail),
+      source,
+    };
+  };
+  const view = (item) => Object.assign({}, item, { unread: !isResolved(item) && !isRead(item), resolved: isResolved(item) });
+  const order = (a, b) => (b.unread - a.unread) || (URGENCY[a.urgency] - URGENCY[b.urgency]) || (time(b) - time(a));
 
-  /// every source's items, the technical ones folded into one
-  const merged = () => {
-    const all = [];
+  /// every source's items, once each
+  const all = () => {
+    const items = [];
     const seen = new Set();
-    sources.forEach((items) => items.forEach((item) => {
+    sources.forEach((list) => list.forEach((item) => {
       if (seen.has(item.id)) return;
       seen.add(item.id);
-      all.push(item);
+      items.push(item);
     }));
-    const technical = all.filter((item) => item.tone === 'technical');
-    const rest = all.filter((item) => item.tone !== 'technical').map((item) => Object.assign({}, item, { unread: !isRead(item) }));
+    return items;
+  };
+
+  /// the bell's list: the open items, the technical ones folded into one
+  const bellEntries = () => {
+    const open = all().map(view).filter((item) => !item.resolved);
+    const technical = open.filter((item) => item.tone === 'technical');
+    const rest = open.filter((item) => item.tone !== 'technical');
     if (technical.length) {
       const latest = technical.slice().sort((a, b) => time(b) - time(a))[0];
       const n = technical.length;
@@ -333,14 +481,35 @@ extension CardNavigation {
         members: technical,
         title: n + ' ' + (n === 1 ? conf('technical-one', 'technisch probleem opgetreden') : conf('technical-many', 'technische problemen opgetreden')),
         text: conf('technical-text', ''),
-        label: conf('technical-label', 'Techniek'),
+        label: categoryLabel('techniek') || 'Techniek',
+        category: 'techniek',
         tone: 'technical',
+        urgency: 'low',
         at: latest.at,
         href: '',
-        unread: technical.some((item) => !isRead(item)),
+        actions: [],
+        unread: technical.some((item) => item.unread),
+        resolved: false,
       });
     }
-    return rest.sort((a, b) => (b.unread - a.unread) || (time(b) - time(a)));
+    return rest.sort(order);
+  };
+  const membersOf = (entry) => entry.group ? entry.members : [entry];
+  const find = (id) => {
+    const key = String(id);
+    if (key === 'technical') return bellEntries().find((entry) => entry.group) || null;
+    const item = all().find((candidate) => candidate.id === key);
+    return item ? view(item) : null;
+  };
+  const plain = (entry) => JSON.parse(JSON.stringify(entry));
+
+  const announce = (name, detail) => document.dispatchEvent(new CustomEvent('card-nav:notifications-' + name, { detail }));
+  const markRead = (items) => {
+    const changed = items.filter((item) => !isRead(item));
+    if (!changed.length) return;
+    changed.forEach((item) => { state.read[item.id] = versionOf(item); });
+    save();
+    announce('read', { items: changed.map((item) => ({ id: item.id, version: versionOf(item), source: item.source })) });
   };
 
   const dateFormat = (() => {
@@ -358,92 +527,96 @@ extension CardNavigation {
     return date.toDateString() === new Date().toDateString() ? dateFormat.hour.format(date) : dateFormat.day.format(date);
   };
 
-  const markRead = (items) => {
-    const changed = items.filter((item) => !isRead(item));
-    if (!changed.length) return;
-    changed.forEach((item) => { readState[item.id] = versionOf(item); });
-    saveRead();
-    document.dispatchEvent(new CustomEvent('card-nav:notifications-read', {
-      detail: { items: changed.map((item) => ({ id: item.id, version: versionOf(item), source: item.source })) },
-    }));
+  const make = (tag, className, text) => {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text != null) node.textContent = text;
+    return node;
   };
-  const membersOf = (entry) => entry.group ? entry.members : [entry];
+
+  /// runs an item's action: read, then the page's handler or the link
+  const perform = (entry, act) => {
+    markRead(membersOf(entry));
+    if (act.action) announce('action', { item: plain(entry), action: act.action });
+    render();
+    return act.href || '';
+  };
+  const actionNode = (entry, act, className) => {
+    const node = make(act.href ? 'a' : 'button', className, act.label);
+    if (act.href) node.setAttribute('href', act.href); else node.setAttribute('type', 'button');
+    if (act.primary) node.setAttribute('data-primary', '');
+    if (act.action) node.setAttribute('data-action', act.action);
+    node.addEventListener('click', () => { perform(entry, act); });
+    return node;
+  };
 
   const itemNode = (entry) => {
-    const li = document.createElement('li');
-    const node = document.createElement(entry.href ? 'a' : 'button');
-    node.className = 'wc-card-nav__note';
+    const li = make('li', 'wc-card-nav__note-row');
+    const node = make(entry.href ? 'a' : 'button', 'wc-card-nav__note');
     if (entry.href) node.setAttribute('href', entry.href); else node.setAttribute('type', 'button');
     node.setAttribute('data-note-id', entry.id);
     node.setAttribute('data-tone', entry.tone);
+    node.setAttribute('data-category', entry.category);
+    node.setAttribute('data-urgency', entry.urgency);
     if (entry.unread) node.setAttribute('data-unread', '');
-    const dot = document.createElement('span');
-    dot.className = 'wc-card-nav__note-dot';
+    const dot = make('span', 'wc-card-nav__note-dot');
     dot.setAttribute('aria-hidden', 'true');
-    const body = document.createElement('span');
-    body.className = 'wc-card-nav__note-body';
+    const body = make('span', 'wc-card-nav__note-body');
     const stamp = when(entry);
-    if (entry.label || stamp) {
-      const meta = document.createElement('span');
-      meta.className = 'wc-card-nav__note-meta';
-      if (entry.label) {
-        const label = document.createElement('span');
-        label.className = 'wc-card-nav__note-label';
-        label.textContent = entry.label;
-        meta.appendChild(label);
-      }
-      if (stamp) {
-        const at = document.createElement('time');
-        at.setAttribute('datetime', new Date(time(entry)).toISOString());
-        at.textContent = stamp;
-        meta.appendChild(at);
-      }
-      body.appendChild(meta);
+    const urgent = entry.urgency === 'high';
+    const meta = make('span', 'wc-card-nav__note-meta');
+    if (entry.label) meta.appendChild(make('span', 'wc-card-nav__note-label', entry.label));
+    if (urgent) meta.appendChild(make('span', 'wc-card-nav__note-urgent', conf('urgent', 'Dringend')));
+    if (stamp) {
+      const at = make('time', null, stamp);
+      at.setAttribute('datetime', new Date(time(entry)).toISOString());
+      meta.appendChild(at);
     }
-    const title = document.createElement('span');
-    title.className = 'wc-card-nav__note-title';
-    title.textContent = entry.title;
-    body.appendChild(title);
-    if (entry.text) {
-      const text = document.createElement('span');
-      text.className = 'wc-card-nav__note-text';
-      text.textContent = entry.text;
-      body.appendChild(text);
-    }
+    if (entry.label || urgent || stamp) body.appendChild(meta);
+    body.appendChild(make('span', 'wc-card-nav__note-title', entry.title));
+    if (entry.text) body.appendChild(make('span', 'wc-card-nav__note-text', entry.text));
     node.appendChild(dot);
     node.appendChild(body);
     node.addEventListener('click', () => {
       markRead(membersOf(entry));
       if (entry.group) {
         api.close();
-        document.dispatchEvent(new CustomEvent('card-nav:notifications-group', { detail: { group: entry.group, items: entry.members.slice() } }));
+        announce('group', { group: entry.group, items: plain(entry.members) });
       } else if (!entry.href) {
-        document.dispatchEvent(new CustomEvent('card-nav:notifications-open', { detail: { item: entry } }));
+        announce('open', { item: plain(entry) });
       }
       render();
     });
     li.appendChild(node);
+    if (entry.actions && entry.actions.length) {
+      const bar = make('div', 'wc-card-nav__note-actions');
+      entry.actions.slice(0, 2).forEach((act) => bar.appendChild(actionNode(entry, act, 'wc-card-nav__note-action')));
+      li.appendChild(bar);
+    }
     return li;
   };
 
   const render = () => {
-    const entries = merged();
+    const entries = bellEntries();
     const unread = entries.filter((entry) => entry.unread).length;
     // something unread that no page has shown before: the bell rings
     const unseen = [];
     entries.forEach((entry) => membersOf(entry).forEach((item) => {
       const key = item.id + '@' + versionOf(item);
-      if (!isRead(item) && !state.seen[key]) unseen.push(key);
+      if (item.unread && !state.seen[key]) unseen.push(key);
     }));
     const fresh = unseen.length > 0;
     if (fresh) {
       unseen.forEach((key) => { state.seen[key] = 1; });
-      saveRead();
+      save();
     }
+    const shown = entries.slice(0, limit);
     roots.forEach((root) => {
       root.toggleAttribute('data-empty', entries.length === 0);
       const list = root.querySelector('[data-card-nav-notes-list]');
-      if (list) list.replaceChildren(...entries.map(itemNode));
+      if (list) list.replaceChildren(...shown.map(itemNode));
+      const more = root.querySelector('[data-card-nav-notes-more]');
+      if (more) more.textContent = conf('all', 'Alle meldingen') + (entries.length > shown.length ? ' (' + entries.length + ')' : '');
       const count = root.querySelector('[data-card-nav-notes-count]');
       if (count) {
         count.textContent = unread > 99 ? '99+' : String(unread);
@@ -454,8 +627,8 @@ extension CardNavigation {
           count.setAttribute('data-bump', '');
         }
       }
-      const all = root.querySelector('[data-card-nav="notes-read"]');
-      if (all) all.toggleAttribute('hidden', unread === 0);
+      const readAll = root.querySelector('[data-card-nav="notes-read"]');
+      if (readAll) readAll.toggleAttribute('hidden', unread === 0);
       const bell = root.querySelector('[data-card-nav="notes"]');
       if (bell) {
         const name = conf('title', 'Meldingen');
@@ -467,10 +640,9 @@ extension CardNavigation {
         }
       }
     });
-    if (unread !== lastUnread) {
-      document.dispatchEvent(new CustomEvent('card-nav:notifications-change', { detail: { unread, total: entries.length } }));
-    }
+    if (unread !== lastUnread) announce('change', { unread, total: entries.length });
     lastUnread = unread;
+    announce('update', { unread });
   };
 
   const cards = [];
@@ -489,13 +661,13 @@ extension CardNavigation {
       bell.setAttribute('aria-expanded', 'true');
       card.classList.add('is-open');
     };
-    cards.push({ open, close, isOpen });
+    cards.push({ open, close });
     bell.addEventListener('click', () => { if (isOpen()) close(false); else open(); });
     bell.addEventListener('animationend', () => bell.removeAttribute('data-ring'));
     const count = root.querySelector('[data-card-nav-notes-count]');
     if (count) count.addEventListener('animationend', () => count.removeAttribute('data-bump'));
-    const all = root.querySelector('[data-card-nav="notes-read"]');
-    if (all) all.addEventListener('click', () => { api.readAll(); });
+    const readAll = root.querySelector('[data-card-nav="notes-read"]');
+    if (readAll) readAll.addEventListener('click', () => { api.readAll(); });
     document.addEventListener('click', (e) => {
       if (isOpen() && !card.contains(e.target) && !bell.contains(e.target)) close(false);
     }, true);
@@ -512,17 +684,49 @@ extension CardNavigation {
       sources.delete(String(source));
       render();
     },
-    /// the list as shown, with `unread`
-    items() { return merged().map((entry) => Object.assign({}, entry)); },
-    unread() { return merged().filter((entry) => entry.unread).length; },
+    /// the bell's list (technical folded), or with `{ fold: false }` every
+    /// item, resolved ones too: what the inbox shows
+    items(options) {
+      const list = options && options.fold === false ? all().map(view).sort(order) : bellEntries();
+      return plain(list);
+    },
+    get(id) { const entry = find(id); return entry ? plain(entry) : null; },
+    unread() { return bellEntries().filter((entry) => entry.unread).length; },
     read(id) {
-      const entry = merged().find((candidate) => candidate.id === String(id));
+      const entry = find(id);
       if (entry) { markRead(membersOf(entry)); render(); }
     },
-    readAll() {
-      markRead(merged().flatMap(membersOf));
+    markUnread(id) {
+      const entry = find(id);
+      if (!entry) return;
+      membersOf(entry).forEach((item) => { delete state.read[item.id]; });
+      save();
       render();
     },
+    readAll() {
+      markRead(all().map(view).filter((item) => !item.resolved));
+      render();
+    },
+    /// handled (or not) here; the source's own `status` still wins
+    resolve(id, resolved) {
+      const entry = find(id);
+      if (!entry) return;
+      const on = resolved !== false;
+      membersOf(entry).forEach((item) => {
+        if (on) state.resolved[item.id] = versionOf(item); else delete state.resolved[item.id];
+      });
+      save();
+      announce('resolve', { items: membersOf(entry).map((item) => ({ id: item.id, version: versionOf(item), source: item.source, resolved: on })) });
+      render();
+    },
+    /// runs an item's action by index; returns its link, if any
+    perform(id, index) {
+      const entry = find(id);
+      const act = entry && entry.actions[index];
+      return act ? perform(entry, act) : '';
+    },
+    categories() { return plain(categories); },
+    categoryLabel,
     open() { cards.forEach((card) => card.open()); },
     close() { cards.forEach((card) => card.close(false)); },
   };
@@ -532,6 +736,7 @@ extension CardNavigation {
   window.cardNavNotificationsQueue = { push: (entry) => api.set(entry[0], entry[1]) };
   queued.forEach((entry) => api.set(entry[0], entry[1]));
   render();
+  announce('ready', {});
 })();
 """#
 }

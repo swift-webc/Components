@@ -320,7 +320,18 @@ public struct SiteNotifier: SelectableComponent, Sendable {
         }
     }
 
+    /// Where the notifier lives on the page.
+    public enum Placement: String, Sendable {
+        /// Its own history toggle, bottom left (the default).
+        case floating
+        /// No toggle: warnings and errors go to the header's bell
+        /// (`CardNavigation.Notifications`) as technical items, one
+        /// grouped item there that opens this history; toasts still show.
+        case collected
+    }
+
     public struct Model: Sendable {
+        public let placement: Placement
         public let copy: Copy
         public let report: Report
         public let storageKey: String
@@ -349,8 +360,10 @@ public struct SiteNotifier: SelectableComponent, Sendable {
             progressProperty: String = "--wc-site-notifier-progress",
             stackHeightProperty: String = "--wc-site-notifier-stack-height",
             globalName: String = "Notifier",
-            compatibilityAliases: [String] = []
+            compatibilityAliases: [String] = [],
+            placement: Placement = .floating
         ) {
+            self.placement = placement
             self.copy = copy
             self.report = report
             self.storageKey = storageKey
@@ -382,7 +395,8 @@ public struct SiteNotifier: SelectableComponent, Sendable {
             body: [
                 HTML.div([
                     "class": s.root.rawValue,
-                    "data-notifier-system": ""
+                    "data-notifier-system": "",
+                    "data-notifier-placement": model.placement.rawValue
                 ]) {
                     // one named region, a manual popover so toasts sit in
                     // the top layer (above the page's own stacking)
@@ -398,6 +412,7 @@ public struct SiteNotifier: SelectableComponent, Sendable {
                         "data-notification-host": ""
                     ]) {}
 
+                    if model.placement == .floating {
                     HTML.button([
                         "id": model.historyToggleID,
                         "class": s.historyToggle.rawValue,
@@ -414,6 +429,7 @@ public struct SiteNotifier: SelectableComponent, Sendable {
                         ]) {
                             HTML.text("0")
                         }
+                    }
                     }
 
                     // a native modal: focus moves in and returns, the page is
@@ -1432,6 +1448,7 @@ public extension SiteNotifier {
             const held = [];
 
             const settings = {
+                placement: "\(model.placement.rawValue)",
                 rootId: "\(model.rootID)",
                 hostSelector: "[data-notifier-host], [data-notification-host]",
                 historySelector: "[data-notifier-history-panel]",
@@ -2320,7 +2337,44 @@ public extension SiteNotifier {
                 return item;
             }
 
+            /// `.collected`: warnings and errors as the bell's technical
+            /// items (the header's runtime may load after this one)
+            function publishCollected() {
+                if (settings.placement !== "collected") return;
+                const label = settings.copy.reportSectionPage.replace(/:\\s*$/, "");
+                const items = records
+                    .filter(function (record) {
+                        return record.type === "error" || record.type === "warning";
+                    })
+                    .map(function (record) {
+                        const details = stringifyDetails(record.details);
+                        return {
+                            id: "notifier-" + record.id,
+                            version: String(record.createdAt),
+                            title: record.title || settings.copy.reportFallbackTitle,
+                            text: record.message || "",
+                            tone: "technical",
+                            category: "techniek",
+                            urgency: record.type === "error" ? "normal" : "low",
+                            at: new Date(record.createdAt).toISOString(),
+                            detail: {
+                                facts: record.page ? [[label, record.page]] : [],
+                                body: details || "",
+                                code: Boolean(details)
+                            },
+                            actions: [{
+                                label: settings.copy.reportText,
+                                href: reportHref(record.report, record),
+                                primary: true
+                            }]
+                        };
+                    });
+                const queue = window.cardNavNotificationsQueue = window.cardNavNotificationsQueue || [];
+                queue.push(["technical", items]);
+            }
+
             function renderHistory() {
+                publishCollected();
                 const list = historyList();
                 const json = historyJsonNode();
                 const report = historyReportNode();
@@ -2625,6 +2679,13 @@ public extension SiteNotifier {
             }
 
             setupViewportKeyboardOffset();
+
+            // the bell's technical group opens this history
+            document.addEventListener("card-nav:notifications-group", function (event) {
+                if (settings.placement === "collected" && event.detail && event.detail.group === "technical") {
+                    openHistory();
+                }
+            });
 
             if (document.readyState === "loading") {
                 document.addEventListener("DOMContentLoaded", setupHistoryControls);
