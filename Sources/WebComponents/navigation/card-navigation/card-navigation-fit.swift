@@ -79,7 +79,9 @@ extension CardNavigation {
         let cta = action.map { 44 + text($0.label, rem: 0.95) } ?? 0
         // the account: the sign-in icon or the initials, 44px either way
         let signIn: Double = account == nil ? 0 : 44
-        let actions = signIn + tel + cta + (signIn > 0 ? 6 : 0) + (tel > 0 && cta > 0 ? 6 : 0)
+        // the bell, 44px, whenever it can show
+        let bell: Double = notifications == nil ? 0 : 44 + 6
+        let actions = bell + signIn + tel + cta + (signIn > 0 ? 6 : 0) + (tel > 0 && cta > 0 ? 6 : 0)
         // the bar's two gaps between brand, links and actions
         return brand + links + more + actions + 24
     }

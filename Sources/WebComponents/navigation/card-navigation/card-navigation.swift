@@ -440,6 +440,8 @@ public struct CardNavigation:
     public var action: Action?
     public var contact: Contact?
     public var account: Account?
+    /// The bell with what needs attention, left of the account.
+    public var notifications: Notifications?
     public var footerCopy: FooterCopy
     public var appearance: ThemeAppearance
     public var copy: Copy
@@ -464,10 +466,12 @@ public struct CardNavigation:
         panelID: String = "card-nav-panel",
         menuID: String = "card-nav-menu",
         account: Account? = nil,
+        notifications: Notifications? = nil,
         showsMore: Bool = true
     ) {
         self.showsMore = showsMore
         self.account = account
+        self.notifications = notifications
         self.brand = brand
         self.phone = phone
         self.mail = mail
@@ -562,6 +566,9 @@ extension CardNavigation {
                 }
             }
             HTML.div(["class": e("actions")]) {
+                if let notifications {
+                    notificationsControl(notifications)
+                }
                 if let account {
                     accountControl(account)
                 }

@@ -3,7 +3,7 @@ import DSL
 
 extension CardNavigation {
     public var stylesheets: [CSSStyleSheet] {
-        [css(), Wayfinding.stylesheet(), wayfindingFit()] + (appearance.toggle()?.sheets ?? [])
+        [css(), Wayfinding.stylesheet(), wayfindingFit()] + (notifications == nil ? [] : [notificationsCSS()]) + (appearance.toggle()?.sheets ?? [])
     }
 
     /// The shared wayfinding row, set to this navigation's width and gutter.
