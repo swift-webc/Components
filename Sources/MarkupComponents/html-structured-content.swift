@@ -397,7 +397,11 @@ private struct Walker {
             if tag == .div, let parts = Self.row(children) {
                 let texts = parts.map { Self.trimmed(inlines([$0])) }.filter { !$0.isEmpty }
                 guard let first = texts.first else { return [] }
-                return [.paragraph(Self.merged(texts.dropFirst().reduce(first) { $0 + [.text(" · ")] + $1 }))]
+                return [.paragraph(Self.merged(texts.dropFirst().reduce(first) { row, next in
+                    // a label that ends in a colon already leads to the next
+                    let leads = StructuredContent.paragraph(row).plainText.hasSuffix(":")
+                    return row + [.text(leads ? " " : " · ")] + next
+                }))]
             }
 
             // layout containers carry no meaning, unless they are a group

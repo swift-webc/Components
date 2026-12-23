@@ -249,6 +249,10 @@ extension MarkupComponentsFlowSuite {
                     HTML.span { HTML.text("Ann · 2026-12-22") }
                 }
             },
+            HTML.div(["class": "label"]) {
+                HTML.span { HTML.text("Expectation:") }
+                HTML.span { HTML.text("optimistic") }
+            },
             HTML.el(.dl) {
                 HTML.div(["class": "row"]) {
                     HTML.el(.dt) { HTML.text("FCI") }
@@ -281,6 +285,8 @@ extension MarkupComponentsFlowSuite {
             1. [Points](/d/) — 435 in all.
 
             Quote checked · AI-assisted (Written with a model's help; Model: Claude; Each quote checked) Ann · 2026-12-22
+
+            Expectation: optimistic
 
             **FCI**
               No. 157
