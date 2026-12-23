@@ -75,7 +75,8 @@ public struct HoverFacts: SelectableComponent {
                             if !facts.isEmpty {
                                 HTML.span(["class": "\(Self.block)__facts"]) {
                                     for fact in facts {
-                                        HTML.span(["class": "\(Self.block)__label"]) {
+                                        // `data-label`: the lift to Markdown joins it to its value
+                                        HTML.span(["class": "\(Self.block)__label", "data-label": ""]) {
                                             HTML.text(fact.label)
                                         }
                                         HTML.span(["class": "\(Self.block)__value" + (fact.code ? " \(Self.block)__value--code" : "")]) {

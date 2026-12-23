@@ -70,7 +70,8 @@ public enum HTMLStructuredContent {
         {
             /// An element with no content form (script, form, media); left out.
             case dropped(HTMLTag)
-            /// Raw HTML; kept as its text.
+            /// Raw HTML that isn't inline text (`HTMLRawInlines`); kept as
+            /// its text.
             case raw
             /// A custom node without `HTMLStructuredContentProviding`; kept
             /// as its rendered text.
@@ -236,13 +237,22 @@ private struct Walker {
                 }
                 return
             }
+            // tiles side by side are separate things: a list
+            let links = run.filter { !Self.isWhitespace($0) }
+            if links.count > 1, links.allSatisfy(Self.isCard) {
+                result.append(.list(
+                    style: .unordered,
+                    items: links.map { .paragraph(Self.trimmed(walker.inlines([$0]))) }
+                ))
+                return
+            }
             let inlines = Self.trimmed(walker.inlines(run))
             if !inlines.isEmpty {
                 result.append(.paragraph(inlines))
             }
         }
 
-        for node in nodes {
+        for node in Self.expanded(nodes) {
             if isBlock(node) {
                 flush(&self)
                 result += block(node)
@@ -383,6 +393,13 @@ private struct Walker {
             return blocks(children)
 
         default:
+            // labels CSS sets apart in a row
+            if tag == .div, let parts = Self.row(children) {
+                let texts = parts.map { Self.trimmed(inlines([$0])) }.filter { !$0.isEmpty }
+                guard let first = texts.first else { return [] }
+                return [.paragraph(Self.merged(texts.dropFirst().reduce(first) { $0 + [.text(" · ")] + $1 }))]
+            }
+
             // layout containers carry no meaning, unless they are a group
             if let role = element.attrs.value(for: "data-role") ?? (tag == .aside ? "" : nil) {
                 return group(role: role, children)
@@ -455,17 +472,30 @@ private struct Walker {
         return [.table(header: header, rows: Array(body))]
     }
 
+    /// Terms and descriptions, also when each pair sits in its own `div`.
+    /// Several terms share the description after them; several descriptions
+    /// belong to the term before them.
     mutating func definitions(
         _ children: HTMLFragment
     ) -> [StructuredContent.Definition] {
         var result: [StructuredContent.Definition] = []
         var term: [StructuredContent.Inline]?
-        for child in children.compactMap({ $0 as? HTMLElement }) {
-            switch child.tag {
+        let entries = children.compactMap { $0 as? HTMLElement }
+            .flatMap { $0.tag == .div ? $0.children.compactMap { $0 as? HTMLElement } : [$0] }
+        for entry in entries {
+            switch entry.tag {
             case .dt:
-                term = Self.trimmed(inlines(child.children))
+                let next = Self.trimmed(inlines(entry.children))
+                term = term.map { $0 + [.text(", ")] + next } ?? next
             case .dd:
-                result.append(.init(term: term ?? [], description: Self.single(blocks(child.children))))
+                let description = blocks(entry.children)
+                if term == nil, let last = result.popLast() {
+                    let before: [StructuredContent]
+                    if case .collection(let items) = last.description { before = items } else { before = [last.description] }
+                    result.append(.init(term: last.term, description: Self.single(before + description)))
+                } else {
+                    result.append(.init(term: Self.merged(term ?? []), description: Self.single(description)))
+                }
                 term = nil
             default:
                 break
@@ -500,22 +530,23 @@ private struct Walker {
 
     /// Adjacent boxes (`span`, `a`, `div`, …) are separated by a space:
     /// their gap came from CSS, and without it `<span>v1</span><span>Beta
-    /// </span>` reads `v1Beta`.
+    /// </span>` reads `v1Beta`. So is a box next to bold text
+    /// (`<strong>Title</strong><span>Summary</span>`).
     mutating func inlines(
         _ nodes: HTMLFragment,
         collapsing: Bool = true
     ) -> [StructuredContent.Inline] {
         var result: [StructuredContent.Inline] = []
-        var previousBox = false
-        for node in nodes {
+        var previous: (box: Bool, bold: Bool) = (false, false)
+        for node in Self.expanded(nodes) {
             let part = inline(node, collapsing: collapsing)
             guard !part.isEmpty else { continue }
-            let box = Self.isBox(node)
-            if box && previousBox {
+            let current = (box: Self.isBox(node), bold: Self.isBold(node))
+            if (current.box && (previous.box || previous.bold)) || (current.bold && previous.box) {
                 result.append(.text(" "))
             }
             result += part
-            previousBox = box
+            previous = current
         }
         return Self.merged(result)
     }
@@ -570,6 +601,11 @@ private struct Walker {
             return inlines(children, collapsing: collapsing)
         }
 
+        // the card that explains a label: an aside to it, in brackets
+        if element.attrs.value(for: "role") == "tooltip" {
+            return tooltip(children)
+        }
+
         if Self.droppedTags.contains(element.tag) {
             if !Self.silentTags.contains(element.tag) {
                 diagnostics.append(.init(kind: .dropped(element.tag)))
@@ -593,12 +629,18 @@ private struct Walker {
             }
             let target = target(href)
 
-            // a card: its first box is the link, the rest describes it
-            if let (head, rest) = Self.card(children) {
-                let title = Self.trimmed(inlines(head, collapsing: collapsing))
-                let description = Self.trimmed(inlines(rest, collapsing: collapsing))
-                if !title.isEmpty && !description.isEmpty {
-                    return [.link(target: target, content: title), .text(" — ")] + description
+            // a card: its title is the link; a kicker stands before it,
+            // the rest describes it
+            if let card = Self.card(children) {
+                let kicker = Self.trimmed(inlines(card.kicker, collapsing: collapsing))
+                let title = Self.trimmed(inlines(card.title, collapsing: collapsing))
+                let description = Self.trimmed(inlines(card.rest, collapsing: collapsing))
+                if !title.isEmpty && !(kicker.isEmpty && description.isEmpty) {
+                    return Self.merged(
+                        (kicker.isEmpty ? [] : kicker + [.text(" · ")])
+                            + [.link(target: target, content: title)]
+                            + (description.isEmpty ? [] : [.text(" — ")] + description)
+                    )
                 }
             }
             return [.link(target: target, content: inlines(children, collapsing: collapsing))]
@@ -618,7 +660,47 @@ private struct Walker {
         }
     }
 
+    /// `(title; label: value; note)`: the innermost boxes in order, a
+    /// `data-label` box joined to the value after it.
+    mutating func tooltip(
+        _ children: HTMLFragment
+    ) -> [StructuredContent.Inline] {
+        var result: [StructuredContent.Inline] = []
+        var separator = ""
+        for box in Self.innermostBoxes(children) {
+            var part = Self.trimmed(inlines([box]))
+            guard !part.isEmpty else { continue }
+            // one sentence among others: its full stop is the bracket's
+            if case .text(let last)? = part.last, last.hasSuffix(".") {
+                part[part.count - 1] = .text(String(last.dropLast()))
+            }
+            result += [.text(separator)] + part
+            separator = (box as? HTMLElement)?.attrs.value(for: "data-label") != nil ? ": " : "; "
+        }
+        return result.isEmpty ? [] : Self.merged([.text(" (")] + result + [.text(")")])
+    }
+
     // MARK: - Helpers
+
+    static func innermostBoxes(
+        _ nodes: HTMLFragment
+    ) -> HTMLFragment {
+        nodes.filter { !isWhitespace($0) }.flatMap { node -> HTMLFragment in
+            guard let element = node as? HTMLElement, element.tag != .a else { return [node] }
+            let children = element.children.filter { !isWhitespace($0) }
+            return !children.isEmpty && children.allSatisfy(isBox) ? innermostBoxes(children) : [node]
+        }
+    }
+
+    /// Raw inline HTML as the nodes it stands for.
+    static func expanded(
+        _ nodes: HTMLFragment
+    ) -> HTMLFragment {
+        guard nodes.contains(where: { $0 is HTMLRaw }) else { return nodes }
+        return nodes.flatMap { node -> HTMLFragment in
+            (node as? HTMLRaw).flatMap { HTMLRawInlines.nodes($0.html) } ?? [node]
+        }
+    }
 
     static func single(
         _ blocks: [StructuredContent]
@@ -647,6 +729,26 @@ private struct Walker {
         return boxTags.contains(element.tag) || blockTags.contains(element.tag)
     }
 
+    static func isBold(
+        _ node: any HTMLNode
+    ) -> Bool {
+        guard let element = node as? HTMLElement else { return false }
+        return element.tag == .strong || element.tag == .b
+    }
+
+    /// The boxes of a row of labels: two or more `span`s or `time`s and
+    /// nothing else, not even space between them.
+    static func row(
+        _ children: HTMLFragment
+    ) -> HTMLFragment? {
+        let parts = children.filter { !($0 is HTMLNewline) && !($0 is HTMLComment) }
+        guard parts.count > 1, parts.allSatisfy({ node in
+            guard let element = node as? HTMLElement else { return false }
+            return (element.tag == .span || element.tag == .time) && !containsBlock(element.children)
+        }) else { return nil }
+        return parts
+    }
+
     static func isWhitespace(
         _ node: any HTMLNode
     ) -> Bool {
@@ -654,14 +756,34 @@ private struct Walker {
         return node is HTMLComment || node is HTMLNewline
     }
 
-    /// A link's content made of two or more boxes and no loose text:
-    /// the first box and the rest.
+    static func isCard(
+        _ node: any HTMLNode
+    ) -> Bool {
+        guard let element = node as? HTMLElement, element.tag == .a else { return false }
+        return card(element.children) != nil
+    }
+
+    /// A link's content made of two or more boxes and no loose text. The
+    /// title is its heading or bold text, else its first box; what stands
+    /// before the title is a kicker, what follows describes it. Parts that
+    /// are not content (decoration, supplements) don't count.
     static func card(
         _ children: HTMLFragment
-    ) -> (HTMLFragment, HTMLFragment)? {
-        let meaningful = children.filter { !isWhitespace($0) }
-        guard meaningful.count >= 2, meaningful.allSatisfy(isBox) else { return nil }
-        return ([meaningful[0]], Array(meaningful.dropFirst()))
+    ) -> (kicker: HTMLFragment, title: HTMLFragment, rest: HTMLFragment)? {
+        let parts = children.filter { node in
+            guard !isWhitespace(node) else { return false }
+            if let element = node as? HTMLElement, case .silent? = omission(element) { return false }
+            return true
+        }
+        // one box around them all is layout
+        if parts.count == 1, let box = parts[0] as? HTMLElement, box.tag == .span || box.tag == .div {
+            return card(box.children)
+        }
+        guard parts.count >= 2, parts.allSatisfy({ isBox($0) || isBold($0) }) else { return nil }
+        let title = parts.firstIndex { isBold($0) || ($0 as? HTMLElement)?.tag.headingLevel != nil } ?? 0
+        // the link says it is the title: no bold inside it
+        let head = isBold(parts[title]) ? (parts[title] as? HTMLElement)?.children ?? [] : [parts[title]]
+        return (Array(parts[..<title]), head, Array(parts[(title + 1)...]))
     }
 
     /// Whether a block element sits anywhere below: an inline element that

@@ -17,6 +17,7 @@ enum MarkupComponentsFlowSuite:
         liftRoundTripFlow,
         liftAuthoredHTMLFlow,
         liftPageFlow,
+        liftPartsFlow,
         liftLinksFlow,
         liftTreeProjectionFlow,
     ]

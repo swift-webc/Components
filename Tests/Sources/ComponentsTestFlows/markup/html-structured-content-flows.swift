@@ -79,7 +79,7 @@ extension MarkupComponentsFlowSuite {
                     HTML.li { HTML.text("two") }
                 }
             },
-            HTML.raw("<b>raw</b> bit"),
+            HTML.raw("<div><b>raw</b> bit</div>"),
         ]
 
         let lifted = HTMLStructuredContent.lift(page)
@@ -195,6 +195,107 @@ extension MarkupComponentsFlowSuite {
             "lift.page.markdown"
         )
         try Expect.equal(lifted.diagnostics.map(\.kind), [.hidden(.p)], "lift.page.diagnostics")
+        return []
+    }
+
+    static let liftPartsFlow = TestFlow(
+        "markup.lift.parts",
+        title: "Cards, label rows, tooltips, grouped definitions and raw inline HTML keep their parts apart and their links",
+        tags: ["markup", "structured-content", "lift", "markdown"]
+    ) {
+        func tile(_ href: String, _ kicker: String, _ title: String, _ lead: String?) -> any HTMLNode {
+            HTML.a(href, ["class": "tile"]) {
+                HTML.span(["class": "tile__kicker"]) { HTML.text(kicker) }
+                HTML.strong(["class": "tile__title"]) { HTML.text(title) }
+                if let lead { HTML.span(["class": "tile__lead"]) { HTML.text(lead) } }
+                HTML.span(["class": "tile__go", "aria-hidden": "true"]) { HTML.text("Read") }
+            }
+        }
+        let page: HTMLFragment = [
+            HTML.div(["class": "tiles"]) {
+                tile("/a/", "Breeds", "A to Z", "Every breed.")
+                tile("/b/", "63 sources", "Learning", nil)
+            },
+            HTML.div(["class": "one"]) { tile("/c/", "Featured", "Misread rules", "Extra commands.") },
+            HTML.ol {
+                HTML.li {
+                    HTML.a("/d/", ["class": "chapter"]) {
+                        HTML.span(["aria-hidden": "true"]) { HTML.text("1") }
+                        HTML.span {
+                            HTML.strong { HTML.text("Points") }
+                            HTML.span { HTML.text("435 in all.") }
+                        }
+                    }
+                }
+            },
+            HTML.div(["class": "meta"]) {
+                HTML.span { HTML.text("Quote checked") }
+                HTML.span {
+                    HTML.span(["class": "facts"]) {
+                        HTML.button(["type": "button", "aria-describedby": "made"]) {
+                            HTML.span { HTML.text("AI-assisted") }
+                        }
+                        HTML.span(["id": "made", "role": "tooltip"]) {
+                            HTML.span {
+                                HTML.span { HTML.text("Written with a model's help") }
+                                HTML.span {
+                                    HTML.span(["data-label": ""]) { HTML.text("Model") }
+                                    HTML.span { HTML.text("Claude") }
+                                }
+                                HTML.span { HTML.text("Each quote checked.") }
+                            }
+                        }
+                    }
+                    HTML.span { HTML.text("Ann · 2026-12-22") }
+                }
+            },
+            HTML.el(.dl) {
+                HTML.div(["class": "row"]) {
+                    HTML.el(.dt) { HTML.text("FCI") }
+                    HTML.el(.dd) { HTML.text("No. 157") }
+                }
+                HTML.div(["class": "row"]) {
+                    HTML.el(.dt) { HTML.text("Kind") }
+                    HTML.el(.dd) { HTML.text("Breed") }
+                    HTML.el(.dd) { HTML.text("Molosser") }
+                }
+            },
+            HTML.ul {
+                HTML.li {
+                    HTML.strong { HTML.text("Checked") }
+                    HTML.span { HTML.text("by Ann") }
+                }
+                HTML.li { HTML.raw("<b>Down.</b> A dog &amp; a <q lang=\"nl\">zit</q> <a class='x' href=\"/f/?a=1&amp;b=2\">[p. 2 &gt; 1]</a>") }
+            },
+        ]
+
+        let lifted = HTMLStructuredContent.lift(page)
+        try Expect.equal(
+            StructuredContentMarkdown().markdown(lifted.content),
+            """
+            - Breeds · [A to Z](/a/) — Every breed.
+            - 63 sources · [Learning](/b/)
+
+            Featured · [Misread rules](/c/) — Extra commands.
+
+            1. [Points](/d/) — 435 in all.
+
+            Quote checked · AI-assisted (Written with a model's help; Model: Claude; Each quote checked) Ann · 2026-12-22
+
+            **FCI**
+              No. 157
+
+            **Kind**
+              Breed
+
+              Molosser
+
+            - **Checked** by Ann
+            - **Down.** A dog & a “zit” [\\[p. 2 > 1\\]](/f/?a=1&b=2)
+            """,
+            "lift.parts.markdown"
+        )
+        try Expect.equal(lifted.diagnostics.map(\.kind), [], "lift.parts.diagnostics")
         return []
     }
 
