@@ -297,6 +297,17 @@ enum ThemedPartsFlowSuite:
             let linked = html(ProductCard(product, href: "/materieel/lijn/", shopHref: "/naar/lijn").node())
             try Expect.true(linked.contains("href=\"/materieel/lijn/\"") && linked.contains("href=\"/naar/lijn\"") && !linked.contains("href=\"https://shop.test\""), "product.own-links")
 
+            // the docs tree: a rule that names its container twice matches nothing,
+            // and the reset is as specific as `ul` + a class: the indent must be too
+            let tree = DocsSiteTree.stylesheet().render()
+            let container = ":is(.wc-contents, .wc-docs-tree-panel)"
+            for rule in tree.components(separatedBy: "}") {
+                let selectors = (rule.components(separatedBy: "{").first ?? "").replacingOccurrences(of: container, with: "@")
+                for selector in selectors.components(separatedBy: ",") {
+                    try Expect.true(selector.filter { $0 == "@" }.count < 2, "docs-tree.container-once: \(selector)")
+                }
+            }
+            try Expect.true(tree.contains(container + " .wc-docs-tree ul.wc-docs-tree__children"), "docs-tree.children-indented")
             let contents = html(ContentsRail(entries: [.init(target: "a", number: "Artikel 1", title: "Definities"), .init(target: "b", title: "Betaling")]).node())
             try Expect.true(contents.contains("data-contents") && contents.contains("data-position=\"{n} van {total}\""), "contents.markers")
             try Expect.equal(contents.components(separatedBy: "aria-current=\"location\"").count - 1, 1, "contents.first-current")

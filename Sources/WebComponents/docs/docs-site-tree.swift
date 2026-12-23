@@ -221,7 +221,9 @@ public struct DocsSiteTree: Sendable {
         let rail = "." + ContentsRail.block
         let panel = "." + panelBlock
         let b = ":is(\(rail), \(panel)) ." + block
-        let own = ":is(\(rail), \(panel)) ." + block
+        let own = b
+        // a part inside another: named alone, the container is said once
+        let part = "." + block
         let ink = "var(--wc-color-text, var(--text-color))"
         let soft = "var(--wc-color-text-muted, var(--muted-text-color))"
         let line = "var(--wc-color-border-subtle, var(--border-color))"
@@ -232,24 +234,25 @@ public struct DocsSiteTree: Sendable {
         return CSSStyleSheet(
             rules: [
                 themedRule(b + ", " + b + " ul:not(.wc-docs-tree__topics)", "margin: 0; padding: 0; list-style: none"),
-                themedRule("\(b)__children", "margin: 2px 0 6px 13px; padding-left: 10px; border-left: 1px solid \(line)"),
-                themedRule("\(b)__item + \(b)__item", "margin-top: 1px"),
+                // as specific as the reset above, and after it: the indent holds
+                themedRule("\(b) ul\(part)__children", "margin: 2px 0 6px 13px; padding-left: 10px; border-left: 1px solid \(line)"),
+                themedRule("\(b)__item + \(part)__item", "margin-top: 1px"),
                 // titles wrap (long Dutch compounds break), never truncate
                 themedRule("\(b)__link", "display: block; padding: 6px 10px; border-radius: var(--wc-radius-m, 8px); color: \(soft); font-size: var(--wc-size-s, .92rem); font-weight: 500; line-height: 1.35; overflow-wrap: anywhere; hyphens: auto; text-decoration: none; transition: background \(ease), color \(ease)"),
                 themedRule("\(b)__link:hover", "color: \(ink); background: color-mix(in oklab, \(ink) 5%, transparent)"),
                 themedRule("\(b)__link[data-docs-tree-trail]", "color: \(ink); font-weight: var(--wc-weight-strong, 600)"),
                 themedRule("\(b)__link[aria-current=page]", "color: \(ink); font-weight: var(--wc-weight-strong, 600); background: \(tint)"),
-                themedRule("\(b)__item[data-depth=\"0\"] > \(b)__link, \(b)__item[data-depth=\"0\"] > \(b)__group > \(b)__summary > \(b)__link", "color: \(ink); font-weight: var(--wc-weight-strong, 600)"),
+                themedRule("\(b)__item[data-depth=\"0\"] > \(part)__link, \(b)__item[data-depth=\"0\"] > \(part)__row > \(part)__link, \(b)__item[data-depth=\"0\"] > \(part)__group > \(part)__summary > \(part)__link", "color: \(ink); font-weight: var(--wc-weight-strong, 600)"),
                 // the chevron and the count sit on the title's first line
                 themedRule("\(b)__summary", "display: flex; align-items: flex-start; gap: 2px; list-style: none; cursor: pointer"),
                 themedRule("\(b)__summary::-webkit-details-marker", "display: none"),
                 themedRule("\(b)__summary::before", "content: \"\"; flex: none; width: 6px; height: 6px; margin: calc(6px + .675em - 4px) 4px 0 2px; border-right: 1.5px solid \(soft); border-bottom: 1.5px solid \(soft); transform: rotate(-45deg); transition: transform \(ease)"),
-                themedRule("\(b)__group[open] > \(b)__summary::before", "transform: rotate(45deg)"),
-                themedRule("\(b)__summary \(b)__link", "flex: 1; min-width: 0"),
+                themedRule("\(b)__group[open] > \(part)__summary::before", "transform: rotate(45deg)"),
+                themedRule("\(b)__summary \(part)__link", "flex: 1; min-width: 0"),
                 themedRule("\(b)__count", "flex: none; padding: 6px 8px 0 4px; color: \(soft); font-size: var(--wc-size-xs, .8rem); font-variant-numeric: tabular-nums; line-height: 1.6"),
                 // a mark on the title's first line, beside the link
                 themedRule("\(b)__row", "display: flex; align-items: flex-start; gap: 2px"),
-                themedRule("\(b)__row > \(b)__link", "flex: 1; min-width: 0"),
+                themedRule("\(b)__row > \(part)__link", "flex: 1; min-width: 0"),
                 themedRule("\(b)__mark", "flex: none; margin: 7px 6px 0 2px; padding: 1px 6px; border-radius: 999px; font-size: var(--wc-size-xs, .75rem); font-weight: var(--wc-weight-strong, 600); line-height: 1.4"),
                 themedRule("\(b)__mark--new", "background: var(--wc-color-brand, var(--link-color)); color: var(--wc-color-brand-contrast, #fff)"),
                 themedRule("\(b)__mark--revised", "background: \(tint); color: \(ink)"),
