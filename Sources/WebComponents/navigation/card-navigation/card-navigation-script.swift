@@ -2,7 +2,7 @@ import JS
 
 extension CardNavigation {
     public var scripts: [JSScript] {
-        [JSSource(Self.script).as_inline_script()] + (notifications == nil ? [] : [JSSource(Self.notificationsScript).as_inline_script()]) + (appearance.toggle().map { [$0.script] } ?? [])
+        [JSSource(Self.script).as_inline_script()] + (notifications == nil ? [] : [Notifications.script]) + (appearance.toggle().map { [$0.script] } ?? [])
     }
 
     /// "Meer" opens and closes its panel (outside click and Escape close

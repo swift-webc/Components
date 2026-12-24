@@ -198,6 +198,7 @@ public struct DocsCategoryPane: ReusableComponent {
                 // the references close the chapter, unnumbered
                 ContentsRail.Entry(target: entry.0, number: entry.0 == "references" ? nil : "\(index + 1)", title: entry.1)
             },
+            position: lexicon.reading.position,
             below: "#global-header",
             tree: tree
         )

@@ -209,17 +209,30 @@ extension CardNavigation {
 // MARK: - Markup
 
 extension CardNavigation {
-    /// The bell and its card; `data-empty` until an item arrives.
+    /// The bell and its card in the bar.
     func notificationsControl(
         _ notifications: Notifications
     ) -> any HTMLNode {
-        let e = Self.element
-        let cardID = menuID + "-notifications"
+        notifications.control(id: menuID + "-notifications", account: account?.state ?? .signedOut)
+    }
+}
+
+extension CardNavigation.Notifications {
+    /// The bell and its card, for any header (`CardNavigation` places it in
+    /// its bar; a docs header in its actions): `data-empty` until an item
+    /// arrives, hidden then while `account` is signed out. With it go
+    /// `stylesheet(narrow:)` and `script`, once per page.
+    public func control(
+        id cardID: String,
+        account: CardNavigation.Account.State = .signedOut
+    ) -> any HTMLNode {
+        let e = CardNavigation.element
+        let notifications = self
         let copy = notifications.copy
         var attributes: HTMLAttribute = [
             "class": e("notes"),
             "data-card-nav-notes": "",
-            "data-card-nav-account": account?.state.rawValue ?? Account.State.signedOut.rawValue,
+            "data-card-nav-account": account.rawValue,
             "data-empty": "",
             "data-storage-key": notifications.storageKey,
             "data-locale": copy.locale,
@@ -238,7 +251,7 @@ extension CardNavigation {
         }
         return HTML.div(attributes) {
             HTML.button(["type": "button", "class": e("bell"), "data-card-nav": "notes", "aria-expanded": "false", "aria-controls": cardID, "aria-label": copy.title, "title": copy.title]) {
-                HTML.raw(Self.bellIcon)
+                HTML.raw(CardNavigation.bellIcon)
                 HTML.span(["class": e("count"), "data-card-nav-notes-count": "", "aria-hidden": "true", "hidden": ""]) {}
             }
             HTML.div(["id": cardID, "class": e("notes-card"), "role": "region", "aria-label": copy.title]) {
@@ -255,6 +268,13 @@ extension CardNavigation {
         }
     }
 
+    /// The bell's runtime (`window.cardNavNotifications`).
+    public static var script: JSScript {
+        JSSource(CardNavigation.notificationsScript).as_inline_script()
+    }
+}
+
+extension CardNavigation {
     static let bellIcon = #"<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2H4.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M10 21h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>"#
 }
 
@@ -264,8 +284,19 @@ extension CardNavigation {
     /// The bell, its counter and the card; read only when `notifications`
     /// is set.
     func notificationsCSS() -> CSSStyleSheet {
+        Notifications.stylesheet(narrow: breakpoints.bar)
+    }
+}
+
+extension CardNavigation.Notifications {
+    /// The bell's rules, theme tokens only; below `narrow` (px) the card
+    /// spans its header.
+    public static func stylesheet(
+        narrow: Int = 768
+    ) -> CSSStyleSheet {
         func t(_ key: CSSTheme.Key) -> String { CSSTheme.value(key).description }
-        func e(_ name: String) -> String { "." + Self.element(name) }
+        func e(_ name: String) -> String { "." + CardNavigation.element(name) }
+        func r(_ selector: String, _ body: String) -> CSSRule { themedRule(selector, body) }
 
         let ink = t(.color(.text))
         let mute = t(.color(.text_muted))
@@ -287,7 +318,6 @@ extension CardNavigation {
         let ease = t(.easing)
         let strong = t(.weight(.strong))
         let label = "font-family: \(t(.labelFont)); font-size: \(t(.labelSize)); font-weight: \(t(.labelWeight)); letter-spacing: \(t(.labelTracking)); text-transform: \(t(.labelCase))"
-        let b = breakpoints
 
         return CSSStyleSheet(
             rules: [
@@ -344,7 +374,7 @@ extension CardNavigation {
             media: [
                 // narrow: the card spans the bar, under it
                 CSS.media(
-                    "(max-width: \(b.bar - 1)px)",
+                    "(max-width: \(narrow - 1)px)",
                     r(e("notes"), "position: static"),
                     r(e("notes-card"), "left: 0; right: 0; width: auto")
                 ),

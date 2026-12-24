@@ -65,6 +65,9 @@ public struct DocsLexicon: Sendable {
         public let previous: String
         public let next: String
         public let updated: String
+        /// The contents rail's place in the chapter ("4 van 16"):
+        /// `{n}` and `{total}`.
+        public let position: String
         /// The Revisies list: its title, the kinds of change, "Onderdelen".
         public let revisions: DocsRevisionList.Words
 
@@ -77,8 +80,10 @@ public struct DocsLexicon: Sendable {
             previous: String = "Previous",
             next: String = "Next",
             updated: String = "Updated",
-            revisions: DocsRevisionList.Words = .english
+            revisions: DocsRevisionList.Words = .english,
+            position: String = "{n} of {total}"
         ) {
+            self.position = position
             self.updated = updated
             self.revisions = revisions
             self.previous = previous
@@ -91,7 +96,7 @@ public struct DocsLexicon: Sendable {
         }
 
         public static let english = Reading(readingTime: "Reading time", topics: "Topics", sources: "Sources", minutes: "{n} min", minutesLeft: "{n} min left")
-        public static let dutch = Reading(readingTime: "Leestijd", topics: "Onderwerpen", sources: "Bronnen", minutes: "{n} min", minutesLeft: "nog {n} min", previous: "Vorige", next: "Volgende", updated: "Bijgewerkt", revisions: .dutch)
+        public static let dutch = Reading(readingTime: "Leestijd", topics: "Onderwerpen", sources: "Bronnen", minutes: "{n} min", minutesLeft: "nog {n} min", previous: "Vorige", next: "Volgende", updated: "Bijgewerkt", revisions: .dutch, position: "{n} van {total}")
 
         /// `minutes` with `n` in it.
         public func minutes(

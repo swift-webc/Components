@@ -61,7 +61,9 @@ public extension DocsSite {
                 themedRule("\(header)__actions [data-theme-toggle] .wc-segmented", "padding: 2px; background: \(surface); box-shadow: none"),
 
                 // the search field, as the concept's pill; results drop below it
-                themedRule(".wc-docs-search", "position: relative; display: flex; align-items: center; flex: 0 1 240px; min-width: 150px; margin-left: auto"),
+                themedRule(".wc-docs-search", "position: relative; display: flex; align-items: center"),
+                // in the header: pushed right, a fixed share of the bar (a hub's field keeps its own width)
+                themedRule(".\(block) .wc-docs-search", "flex: 0 1 240px; min-width: 150px; margin-left: auto"),
                 themedRule(".wc-docs-search__label", "position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap"),
                 themedRule(".wc-docs-search__input", "width: 100%; height: 36px; box-sizing: border-box; padding: 0 34px 0 14px; border: 1px solid \(line); border-radius: var(--wc-radius-pill); background: \(surface); color: \(ink); font: inherit; font-size: var(--wc-size-s); outline: none; -webkit-appearance: none; appearance: none"),
                 themedRule(".wc-docs-search__input::placeholder", "color: \(soft)"),
@@ -129,7 +131,7 @@ public extension DocsSite {
                 CSSMedia(
                     query: "(max-width: 640px)",
                     rules: [
-                        themedRule(".wc-docs-search", "display: none"),
+                        themedRule(".\(block) .wc-docs-search", "display: none"),
                         themedRule("\(header)__subtitle, \(header)__release-badge", "display: none"),
                         themedRule("#global-header\(header)", "padding: 8px 10px 0"),
                     ]

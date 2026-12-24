@@ -108,6 +108,11 @@ public extension DocsSite {
         public var themeToggle: ThemeToggle?
         /// The site search, before the actions.
         public var search: Search?
+        /// The bell (`CardNavigation.Notifications`), first in the actions:
+        /// what needs attention and the collected technical problems. Its
+        /// rules and runtime come with `nodes` (with `element` alone, add
+        /// `CardNavigation.Notifications.stylesheet()` and `.script`).
+        public var notifications: CardNavigation.Notifications?
 
         public init(
             block: String,
@@ -120,8 +125,10 @@ public extension DocsSite {
             menu: Menu,
             lexicon: DocsLexicon = .english,
             themeToggle: ThemeToggle? = nil,
-            search: Search? = nil
+            search: Search? = nil,
+            notifications: CardNavigation.Notifications? = nil
         ) {
+            self.notifications = notifications
             self.block = block
             self.homeHref = homeHref
             self.mark = mark
@@ -136,7 +143,8 @@ public extension DocsSite {
         }
 
         public var nodes: ReusableComponentNodes {
-            .body([element])
+            guard notifications != nil else { return .body([element]) }
+            return .body([element], stylesheets: [CardNavigation.Notifications.stylesheet(narrow: 641)], scripts: [CardNavigation.Notifications.script])
         }
 
         public var element: any HTMLNode {
@@ -161,6 +169,9 @@ public extension DocsSite {
                     }
 
                     HTML.div(["class": "\(block)__actions"]) {
+                        if let notifications {
+                            notifications.control(id: "\(block)-notifications")
+                        }
                         if let themeToggle {
                             themeToggle.node()
                         } else {
