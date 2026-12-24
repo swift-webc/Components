@@ -11,6 +11,7 @@ public struct DocsBibliographyBrowser: ReusableComponent {
     public let sections: [ReferenceTagSection]
     public let tagLabels: [String: String]
     public let title: String
+    public let titleLevel: TitleLevel
     public let lead: String?
     public let searchPlaceholder: String
     /// Lineages to mark on the cards of the works they contain.
@@ -36,6 +37,15 @@ public struct DocsBibliographyBrowser: ReusableComponent {
     /// A work's own page (cynology.org's source page), shown on its card;
     /// nil, or nil for a work, shows none.
     public let sourcePage: (@Sendable (any ReferenceProviding) -> String?)?
+    /// The works in this list: only these have a card to link to.
+    private let listed: Set<String>
+
+    /// The title's heading: `page` (h1) when the browser is the page's
+    /// content, `section` (h2) under a page title of its own.
+    public enum TitleLevel: Sendable, Hashable {
+        case page
+        case section
+    }
 
     /// The words around the list, in the site's language.
     public struct Words: Sendable {
@@ -135,6 +145,7 @@ public struct DocsBibliographyBrowser: ReusableComponent {
         citesCaption: String = "Citeert",
         citedByCaption: String = "Geciteerd door",
         title: String = "Bibliografie",
+        titleLevel: TitleLevel = .section,
         lead: String? = nil,
         searchPlaceholder: String = "Zoek op titel, auteur, DOI, tag of bron...",
         includeStyles: Bool = true,
@@ -160,6 +171,8 @@ public struct DocsBibliographyBrowser: ReusableComponent {
         self.citesCaption = citesCaption
         self.citedByCaption = citedByCaption
         self.title = title
+        self.titleLevel = titleLevel
+        self.listed = Set(references.map(\.public_name_or_id))
         self.lead = lead
         self.searchPlaceholder = searchPlaceholder
         self.includeStyles = includeStyles
@@ -386,18 +399,30 @@ public struct DocsBibliographyBrowser: ReusableComponent {
     ) -> any HTMLNode {
         var attrs: HTMLAttribute = [
             "class": "\(Self.block)__lineage-link \(Self.block)__lineage-link--\(link.kind.rawValue) \(Self.block)__lineage-link--\(direction) \(Self.block)__lineage-link--\(DocsReferenceLineage.basisClass(link.basis))",
-            "href": "#ref-\(target.public_name_or_id)",
         ]
+        let href = location(of: target)
+        if let href {
+            attrs.merge(["href": href])
+        }
 
         if let title = DocsReferenceLineage.linkTitle(link) {
             attrs.merge(["title": title])
         }
 
         return HTMLElement(
-            .a,
+            href == nil ? .span : .a,
             attrs: attrs,
             children: [HTMLText(text)]
         )
+    }
+
+    /// Where a work named on a card is: its card in this list, else its own
+    /// page; nil when it has neither (a citation outside this list).
+    private func location(
+        of work: any ReferenceProviding
+    ) -> String? {
+        let id = work.public_name_or_id
+        return listed.contains(id) ? "#ref-\(id)" : sourcePage?(work)
     }
 
     // MARK: - Source page
@@ -485,16 +510,18 @@ public struct DocsBibliographyBrowser: ReusableComponent {
     private func workRow(
         _ target: any ReferenceProviding
     ) -> any HTMLNode {
-        HTMLElement(
+        let href = location(of: target)
+        var attrs: HTMLAttribute = ["class": "\(Self.block)__related-link"]
+        if let href {
+            attrs.merge(["href": href])
+        }
+        return HTMLElement(
             .li,
             attrs: ["class": "\(Self.block)__related-item"],
             children: [
                 HTMLElement(
-                    .a,
-                    attrs: [
-                        "class": "\(Self.block)__related-link",
-                        "href": "#ref-\(target.public_name_or_id)",
-                    ],
+                    href == nil ? .span : .a,
+                    attrs: attrs,
                     children: [
                         HTMLElement(
                             .span,
@@ -618,7 +645,7 @@ public struct DocsBibliographyBrowser: ReusableComponent {
     ) -> any HTMLNode {
         HTML.div(["class": "\(Self.block)__header"]) {
             HTML.div(["class": "\(Self.block)__title-group"]) {
-                HTML.h2(["class": "\(Self.block)__title"]) {
+                HTML.el(titleLevel == .page ? .h1 : .h2, ["class": "\(Self.block)__title"]) {
                     HTML.text(title)
                 }
 
