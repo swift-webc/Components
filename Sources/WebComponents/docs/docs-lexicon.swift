@@ -51,6 +51,8 @@ public struct DocsLexicon: Sendable {
     public let aiContentNoticeMessage: String
     /// The chapter's reading facts and the bar's "minutes left".
     public let reading: Reading
+    /// The row under the header (`Wayfinding`).
+    public let wayfinding: Wayfinding.Copy
 
     /// Words for reading a chapter: the hero's facts and the header's
     /// "Kern · nog 4 min" (`{n}` is the minutes).
@@ -135,8 +137,10 @@ public struct DocsLexicon: Sendable {
         definitionRelatedLinksLabel: String,
         aiContentNoticeTitle: String = "AI-assisted content",
         aiContentNoticeMessage: String = "This section was created in whole or in part with the assistance of artificial intelligence and may therefore contain errors. This notice applies only to the content on which it is displayed and does not apply to other parts of this documentation.",
-        reading: Reading = .english
+        reading: Reading = .english,
+        wayfinding: Wayfinding.Copy = .english
     ) {
+        self.wayfinding = wayfinding
         self.docs = docs
         self.allDocs = allDocs
         self.projectHome = projectHome
@@ -299,6 +303,7 @@ public struct DocsLexicon: Sendable {
         definitionRelatedLinksLabel: "Raadpleeg ook",
         aiContentNoticeTitle: "Bevat AI-gegenereerde inhoud",
         aiContentNoticeMessage: "Dit onderdeel is geheel of gedeeltelijk tot stand gekomen met behulp van kunstmatige intelligentie en kan daarom fouten bevatten. Deze melding geldt uitsluitend voor de inhoud waarbij zij wordt weergegeven en zegt niets over andere onderdelen van deze documentatie.",
-        reading: .dutch
+        reading: .dutch,
+        wayfinding: .dutch
     )
 }

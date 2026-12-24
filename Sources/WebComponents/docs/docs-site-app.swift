@@ -129,9 +129,8 @@ public extension DocsSite {
             public var header: @Sendable (DocsNavigationContext) -> HTMLFragment
             /// Breadcrumbs above a project (a grouping plane, say).
             public var parentBreadcrumbs: @Sendable (DocsProject) -> [DocsNavigationCrumb]
-            /// The context navigation's switcher; nil shows the projects.
-            public var switcherLinks: @Sendable (DocsNavigationContext) -> [DocsNavigationCrumb]?
-            /// The mobile drawer's global navigation; no drawer when nil.
+            /// The mobile drawer's global navigation; nil draws it from the
+            /// site's tree (`siteTree`).
             public var drawer: (@Sendable (DocsNavigationContext) -> NavigationStructure?)?
             /// Rendered at the end of every shell; the shell gets
             /// `--with-footer` when set.
@@ -142,20 +141,20 @@ public extension DocsSite {
             /// docs' own (`DocsThemeScript`), and the header shows it when
             /// the site passes it to `DocsSite.Header`.
             public var themeToggle: ThemeToggle?
-            /// The site's theme (`Theme.Language.….tokens()`): with it the
-            /// app brings the theme sheet under `appearance`, docs' own
+            /// The site's theme (`Theme.Language.….tokens()`): the app
+            /// brings the theme sheet under `appearance`, docs' own
             /// variables on the theme's roles (`DocsSite.themeBridge`), the
             /// chrome (`DocsSite.chromeStylesheet(header:)` on
             /// `headerBlock`) and, unless given, the theme's toggle.
-            public var theme: Theme.Tokens?
+            public var theme: Theme.Tokens
             public var appearance: ThemeAppearance
             /// The header's BEM block (`DocsSite.Header.block`), for the chrome.
-            public var headerBlock: String?
-            /// The site's tree for a page (`DocsSiteTree`): with it a
-            /// chapter's sidebar is the tree with the chapter's topics
-            /// nested, the parts switcher and the row of sibling chapters
-            /// go, previous and next close the chapter.
-            public var siteTree: (@Sendable (DocsNavigationContext) -> DocsSiteTree?)?
+            public var headerBlock: String
+            /// The site's tree for a page (`DocsSiteTree`, from the site's
+            /// declaration): a chapter's sidebar is the tree with the
+            /// chapter's topics nested, the row under the header is the
+            /// wayfinding (`Wayfinding`), previous and next close the chapter.
+            public var siteTree: @Sendable (DocsNavigationContext) -> DocsSiteTree
             /// A chapter's history, newest first (`DocsRevision.history`).
             public var revisions: (@Sendable (DocsCategory) -> [DocsRevision])?
             /// Chapter pages remember where the reader stopped, for the
@@ -166,16 +165,15 @@ public extension DocsSite {
                 block: String,
                 header: @escaping @Sendable (DocsNavigationContext) -> HTMLFragment,
                 parentBreadcrumbs: @escaping @Sendable (DocsProject) -> [DocsNavigationCrumb] = { _ in [] },
-                switcherLinks: @escaping @Sendable (DocsNavigationContext) -> [DocsNavigationCrumb]? = { _ in nil },
                 drawer: (@Sendable (DocsNavigationContext) -> NavigationStructure?)? = nil,
                 footer: (@Sendable () -> ReusableComponentNodes)? = nil,
                 categoryMode: @escaping @Sendable (DocsProject, DocsCategory) -> DocsCategoryContentMode = { _, _ in .scrollDocument },
                 definitionRelatedLinks: @escaping DocsDefinitionRelatedLinkProvider = { _, _ in [] },
                 themeToggle: ThemeToggle? = nil,
-                theme: Theme.Tokens? = nil,
+                theme: Theme.Tokens,
                 appearance: ThemeAppearance = .selectable(key: "theme"),
-                headerBlock: String? = nil,
-                siteTree: (@Sendable (DocsNavigationContext) -> DocsSiteTree?)? = nil,
+                headerBlock: String,
+                siteTree: @escaping @Sendable (DocsNavigationContext) -> DocsSiteTree,
                 revisions: (@Sendable (DocsCategory) -> [DocsRevision])? = nil,
                 readingMemory: DocsReadingMemory? = nil
             ) {
@@ -185,7 +183,6 @@ public extension DocsSite {
                 self.block = block
                 self.header = header
                 self.parentBreadcrumbs = parentBreadcrumbs
-                self.switcherLinks = switcherLinks
                 self.drawer = drawer
                 self.footer = footer
                 self.categoryMode = categoryMode
@@ -193,7 +190,7 @@ public extension DocsSite {
                 self.theme = theme
                 self.appearance = appearance
                 self.headerBlock = headerBlock
-                self.themeToggle = themeToggle ?? (theme == nil ? nil : appearance.toggle(placement: .inline, showsLabel: true))
+                self.themeToggle = themeToggle ?? appearance.toggle(placement: .inline, showsLabel: true)
             }
         }
 
@@ -294,19 +291,17 @@ public extension DocsSite {
 
             let chrome = chrome
             let navigation = contextNavigation(context)
-            let tree = chrome.siteTree?(context)
-            // with the tree the contents are the rail (its own bar on phones);
-            // the header's menu opens the site's drawer, as on the hubs
-            let drawer: ReusableComponentNodes = tree == nil ? .init() : (chrome.drawer.map { globalNavigation in
-                DocsMobileNavigationDrawer(
-                    site: site,
-                    context: context,
-                    lexicon: lexicon,
-                    targetID: DocsMobileNavigationDrawer.siteTargetID,
-                    globalNavigation: globalNavigation(context),
-                    includeStyles: false
-                ).nodes
-            } ?? .init())
+            let tree = chrome.siteTree(context)
+            // the contents are the rail (its own bar on phones); the header's
+            // menu opens the site's drawer, as on the hubs
+            let drawer = DocsMobileNavigationDrawer(
+                site: site,
+                context: context,
+                lexicon: lexicon,
+                targetID: DocsMobileNavigationDrawer.siteTargetID,
+                globalNavigation: globalNavigation(context),
+                includeStyles: false
+            ).nodes
 
             let page = DocsCategoryPage(
                 knowledgeBase: project.knowledgeBase,
@@ -328,7 +323,7 @@ public extension DocsSite {
                 head: themeHead + drawer.head + page.head,
                 body: page.body,
                 stylesheets: page.stylesheets + drawer.stylesheets + themeSheets,
-                scripts: page.scripts + drawer.scripts + DocsProjectContextNavScript().nodes.scripts + themeScripts + (chrome.readingMemory.map { [$0.recordScript] } ?? [])
+                scripts: page.scripts + drawer.scripts + themeScripts + (chrome.readingMemory.map { [$0.recordScript] } ?? [])
             )
         }
 
@@ -344,15 +339,13 @@ public extension DocsSite {
             context: DocsNavigationContext,
             content: ReusableComponentNodes
         ) -> ReusableComponentNodes {
-            let drawer = chrome.drawer.map { globalNavigation in
-                DocsMobileNavigationDrawer(
-                    site: site,
-                    context: context,
-                    lexicon: lexicon,
-                    globalNavigation: globalNavigation(context),
-                    includeStyles: false
-                ).nodes
-            } ?? .body([])
+            let drawer = DocsMobileNavigationDrawer(
+                site: site,
+                context: context,
+                lexicon: lexicon,
+                globalNavigation: globalNavigation(context),
+                includeStyles: false
+            ).nodes
 
             let footer = chrome.footer?() ?? .body([])
 
@@ -377,8 +370,18 @@ public extension DocsSite {
                 head: themeHead + drawer.head + content.head + footer.head,
                 body: [HTML.div(attributes) { body }],
                 stylesheets: [DocsSkipLink.stylesheet()] + drawer.stylesheets + content.stylesheets + footer.stylesheets + themeSheets,
-                scripts: DocsProjectContextNavScript().nodes.scripts + drawer.scripts + content.scripts + footer.scripts + themeScripts
+                scripts: drawer.scripts + content.scripts + footer.scripts + themeScripts
             )
+        }
+
+        /// The drawer's navigation: the site's own, else its tree.
+        func globalNavigation(
+            _ context: DocsNavigationContext
+        ) -> NavigationStructure? {
+            if let drawer = chrome.drawer {
+                return drawer(context)
+            }
+            return NavigationStructure(tree: chrome.siteTree(context).context.tree)
         }
 
         // MARK: - Theme
@@ -393,16 +396,10 @@ public extension DocsSite {
         /// components' own sheets read the theme; the toggle's after.
         private var themeSheets: [CSSStyleSheet] {
             var sheets: [CSSStyleSheet] = []
-            if let theme = chrome.theme {
-                sheets.append(chrome.appearance.stylesheet(theme))
-                sheets.append(DocsSite.themeBridge)
-                if let block = chrome.headerBlock {
-                    sheets.append(DocsSite.chromeStylesheet(header: block))
-                }
-                if chrome.siteTree != nil {
-                    sheets.append(Wayfinding.stylesheet())
-                }
-            }
+            sheets.append(chrome.appearance.stylesheet(chrome.theme))
+            sheets.append(DocsSite.themeBridge)
+            sheets.append(DocsSite.chromeStylesheet(header: chrome.headerBlock))
+            sheets.append(Wayfinding.stylesheet())
             return sheets + (chrome.themeToggle?.sheets ?? [])
         }
 
@@ -410,23 +407,24 @@ public extension DocsSite {
             chrome.themeToggle.map { [$0.script] } ?? []
         }
 
-        /// With the site's tree: one row from the tree (`Wayfinding`), the
-        /// same as the main site's; beside the chapter's rail only the trail.
-        /// Without: the docs' own trail and parts switcher.
+        /// One row from the site's tree (`Wayfinding`), the same as the
+        /// main sites'; beside the chapter's rail only the trail.
         public func contextNavigation(
             _ context: DocsNavigationContext
         ) -> HTMLFragment {
-            if let tree = chrome.siteTree?(context) {
-                return [Wayfinding(tree.context, treeAside: context.surface == .categoryPage).element]
-            }
-            return DocsProjectContextNav(
-                site: site,
-                context: context,
-                lexicon: lexicon,
-                switcherLinks: chrome.switcherLinks(context),
-                includeStyles: false,
-                switcher: chrome.siteTree == nil
-            ).nodes.body
+            [Wayfinding(chrome.siteTree(context).context, copy: lexicon.wayfinding, treeAside: context.surface == .categoryPage).element]
         }
+    }
+}
+
+extension NavigationStructure {
+    /// A site's tree as a menu: the home, then every item with its children.
+    init(
+        tree: Site.NavigationTree
+    ) {
+        func node(_ item: Site.NavigationTree.Item) -> NavigationNode {
+            NavigationNode(label: item.label, path: item.href, children: item.children.map(node))
+        }
+        self.init(roots: (tree.home.map { [$0] } ?? []).map(node) + tree.items.map(node))
     }
 }
