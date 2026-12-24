@@ -5,14 +5,15 @@ import HTML
 /// A docs page's head, generated from what the page declares: the title
 /// (the headline, or "label · section"; the build adds the site name), the
 /// description (the summary), `og:type` article for chapters and articles,
-/// and JSON-LD (`TechArticle` or `Article`, and the `BreadcrumbList`). The
+/// and JSON-LD (`Article`, the type Google reads, not its subtype
+/// `TechArticle`; and the `BreadcrumbList`). The
 /// subtitle is never in the title. `problems(_:)` checks a whole site's
 /// heads: unique titles of 30–60 characters, descriptions of 70–160.
 public struct DocsPageHead: Sendable {
     public enum Kind: Sendable {
-        /// A knowledge-base chapter: `TechArticle`.
+        /// A knowledge-base chapter.
         case chapter
-        /// A written article: `Article`.
+        /// A written article.
         case article
         /// Hubs, tools, indexes.
         case page
@@ -45,6 +46,8 @@ public struct DocsPageHead: Sendable {
     public var language: String
     public var version: String?
     public var publisher: String?
+    /// The page that says who the publisher is, for the author markup.
+    public var publisherURL: String?
     /// ISO dates from the page's history (`DocsRevision.history`): its
     /// first and its latest revision.
     public var published: String?
@@ -63,6 +66,7 @@ public struct DocsPageHead: Sendable {
         language: String,
         version: String? = nil,
         publisher: String? = nil,
+        publisherURL: String? = nil,
         published: String? = nil,
         modified: String? = nil
     ) {
@@ -80,6 +84,7 @@ public struct DocsPageHead: Sendable {
         self.language = language
         self.version = version
         self.publisher = publisher
+        self.publisherURL = publisherURL
     }
 
     /// The headline, or "label · section".
@@ -117,7 +122,7 @@ public struct DocsPageHead: Sendable {
         case .chapter, .article:
             var article: [String: Any] = [
                 "@context": "https://schema.org",
-                "@type": kind == .chapter ? "TechArticle" : "Article",
+                "@type": "Article",
                 "headline": title,
                 "inLanguage": language,
                 "url": url,
@@ -130,8 +135,10 @@ public struct DocsPageHead: Sendable {
             if let published { article["datePublished"] = published }
             if let modified { article["dateModified"] = modified }
             if let publisher {
-                article["publisher"] = ["@type": "Organization", "name": publisher]
-                article["author"] = ["@type": "Organization", "name": publisher]
+                var organization = ["@type": "Organization", "name": publisher]
+                if let publisherURL { organization["url"] = publisherURL }
+                article["publisher"] = organization
+                article["author"] = organization
             }
             documents.append(article)
         case .page:
