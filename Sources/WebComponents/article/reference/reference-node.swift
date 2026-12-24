@@ -26,15 +26,20 @@ public struct Reference: HTMLNode {
     public let annotations: [any HTMLNode]
     /// Short name shown above the title (e.g. `Craske et al. (2014)`), so a card can be told apart at a glance.
     public let label: String?
+    /// Whether the numbers link back to the citations (`#cite-<n>`); off in
+    /// a list no text cites, where they only number the cards.
+    public let linksBack: Bool
 
     public init(
         _ reference: any Referencable,
         pointers: [Int],
         comments: [Comment] = [],
         annotations: [any HTMLNode] = [],
-        label: String? = nil
+        label: String? = nil,
+        linksBack: Bool = true
     ) {
         self.label = label
+        self.linksBack = linksBack
         self.reference = reference
         self.pointers = pointers
         self.comments = comments
@@ -208,6 +213,17 @@ public struct Reference: HTMLNode {
                 children.append(
                     HTMLText(" ")
                 )
+            }
+
+            guard linksBack else {
+                children.append(
+                    HTMLElement(
+                        .span,
+                        attrs: ["class": "\(indexClass) ref-backlink"],
+                        children: [HTMLText("[\(pointer)]")]
+                    )
+                )
+                continue
             }
 
             children.append(

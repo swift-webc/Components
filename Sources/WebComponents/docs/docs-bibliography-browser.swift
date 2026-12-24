@@ -285,7 +285,8 @@ public struct DocsBibliographyBrowser: ReusableComponent {
                                 ) + sourcePageNodes(
                                     pair.element
                                 ),
-                                label: pair.element.data.shortCitation
+                                label: pair.element.data.shortCitation,
+                                linksBack: false
                             )
                         }
                     }
