@@ -1,3 +1,4 @@
+import DSL
 import Constructors
 import Foundation
 import HTML
@@ -134,7 +135,16 @@ enum GuidePassDocsFlowSuite: TestFlowRegistry {
         ) {
             let chrome = DocsSite.App.Chrome(
                 block: "fx-docs-app",
-                header: { _ in [HTML.header(["class": "fx-header"]) {}] }
+                header: { _ in [HTML.header(["class": "fx-header"]) {}] },
+                theme: Theme.Language().tokens(),
+                headerBlock: "fx-header",
+                siteTree: { _ in
+                    let tree = Site.NavigationTree(
+                        home: .init(target: .page(Site.Page(host: "example.org", path: [], title: "Docs")), label: "Docs"),
+                        items: []
+                    )
+                    return DocsSiteTree(Site.NavigationContext(tree: tree, current: nil, trail: [], section: nil))
+                }
             )
             let home = DocsSite.App(
                 site: site,

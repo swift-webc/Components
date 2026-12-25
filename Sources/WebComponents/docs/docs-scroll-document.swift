@@ -971,7 +971,7 @@ public struct DocsScrollDocument: SelectableComponent {
                     ".\(block)__item-body pre",
                     CSS.decl("overflow-x", "auto")
                 )
-            ],
+            ] + proseRules,
             media: [
                 CSS.media(
                     "(max-width: 640px)",

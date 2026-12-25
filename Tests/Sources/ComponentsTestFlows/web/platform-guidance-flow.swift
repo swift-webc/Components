@@ -1,4 +1,5 @@
 import Constructors
+import DSL
 import HTML
 import JS
 import TestFlows
@@ -275,7 +276,16 @@ enum PlatformGuidanceFlowSuite: TestFlowRegistry {
             let chrome = DocsSite.App.Chrome(
                 block: "fx-docs-app",
                 header: { _ in [] },
-                drawer: { _ in nil }
+                drawer: { _ in nil },
+                theme: Theme.Language().tokens(),
+                headerBlock: "fx-header",
+                siteTree: { _ in
+                    let tree = Site.NavigationTree(
+                        home: .init(target: .page(Site.Page(host: "example.org", path: [], title: "Docs")), label: "Docs"),
+                        items: []
+                    )
+                    return DocsSiteTree(Site.NavigationContext(tree: tree, current: nil, trail: [], section: nil))
+                }
             )
             let app = DocsSite.App(
                 site: site,
