@@ -98,6 +98,7 @@ enum BuildInspector {
         case "nav": return "Navigation"
         case "markdown": return "AI readiness"
         case "asset": return "Assets"
+        case "html": return "Markup"
         case "conversion": return "Conversion"
         default: return "Build"
         }
@@ -436,6 +437,15 @@ enum BuildInspector {
                 fact("Title", "\(metrics.titleLength) characters", detail: "description \(metrics.descriptionLength)")
                 fact("Size", kilobytes(metrics.htmlBytes) + " HTML", detail: kilobytes(metrics.pageBytes) + " with assets")
                 fact("Schema", metrics.schemaTypes.isEmpty ? "none" : metrics.schemaTypes.joined(separator: ", "), detail: nil)
+                if let elements = metrics.elements {
+                    fact("Elements", "\(elements)", detail: metrics.textShare.map { "text is \(Int(($0 * 100).rounded()))% of the HTML" })
+                }
+                if let styles = metrics.inlineStyleBytes, let scripts = metrics.inlineScriptBytes, let svg = metrics.inlineSVGBytes {
+                    fact("Inline", kilobytes(styles + scripts + svg), detail: "CSS \(kilobytes(styles)), scripts \(kilobytes(scripts)), SVG \(kilobytes(svg))")
+                }
+                if let inlinks = metrics.inlinks, let content = metrics.contentInlinks {
+                    fact("Linked from", "\(inlinks) page\(inlinks == 1 ? "" : "s")", detail: "\(content) from their content")
+                }
             }
         }
     }
