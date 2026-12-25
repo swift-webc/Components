@@ -135,6 +135,29 @@ enum DocsCompendiumFlowSuite {
             let article = text(compendium.chapter(reading, presentation))
             try Expect.true(article.contains("Written by Model, not reviewed by a person"), "pages.provenance")
             try Expect.true(article.contains("as of 5 Jan 2026"), "pages.pin-day")
+
+            // what a model did is named for what it was, behind the question mark
+            let worded = Compendium.Provenance.person("P", ai: [.wording], note: "May contain errors.")
+            try Expect.equal(worded.id, "assisted", "provenance.assisted")
+            try Expect.equal(worded.label(), "Written by P · Written out with AI", "provenance.label")
+            try Expect.equal(worded.explanation(), "The ideas and the framework are P's own; an AI model wrote them out as text. May contain errors.", "provenance.explanation")
+            try Expect.equal(Compendium.Provenance.person("P").explanation(), nil, "provenance.person-silent")
+            try Expect.true(Compendium.notice(.person("P")) == nil, "provenance.no-card")
+            try Expect.equal(Compendium.notice(.person("P", ai: [.sources]))?.title, "Sources with AI help", "provenance.card-title")
+            let made = [Compendium.made(worded)].snippet()
+            try Expect.true(made.contains("<details") && made.contains("wrote them out as text"), "provenance.question-mark")
+            let authored = Compendium.Record(id: "x", kind: .topic, page: page(["x"], "X"), revisions: [.init(first, .published, "First.")], provenance: worded, sections: [])
+            try Expect.true(text(Compendium(records: [authored]).chapter(authored)).contains("Written by P"), "provenance.on-record")
+            try Expect.equal(Compendium(records: [authored]).feed.first?.provenance, "assisted", "provenance.in-feed")
+
+            // a chapter's links, and more sections after its own
+            let linking = DocsCategory(id: "l", label: "L", description: "", href: "/l/", sections: [
+                DocsSection(id: "s", title: "S", summary: "", items: [
+                    DocsItem(id: "i", title: "I", summary: "", body: { [HTML.a("/a/") { HTML.text("a") }, HTML.a("/b/#x") { HTML.text("b") }, HTML.a("/a/") { HTML.text("again") }] }),
+                ]),
+            ])
+            try Expect.equal(linking.linkedHrefs, ["/a/", "/b/#x"], "chapter.linked")
+            try Expect.equal(linking.adding([DocsSection(id: "more", title: "More", summary: "", items: [])]).sections.map(\.id), ["s", "more"], "chapter.adding")
             // pinned at the first revision; the record was revised since
             try Expect.true(article.contains("The Method changed since."), "pages.stale")
             try Expect.true(article.contains("9 Feb 2026: The second chapter rewritten."), "pages.stale-what")

@@ -26,6 +26,21 @@ public extension DocsCompendium {
             Self.rule(".wc-docs-latest :where(a:visited)", [("color", "var(--wc-color-link)")]),
             Self.rule(".wc-docs-latest a:hover", [("text-decoration-color", "currentColor")]),
 
+            // who made it, with the explanation behind a question mark
+            Self.rule(".wc-docs-made", [("display", "flex"), ("flex-wrap", "wrap"), ("align-items", "baseline"), ("gap", "4px 10px"), ("margin", "0 0 12px"), ("color", muted), ("font-size", ".92rem")]),
+            Self.rule(".wc-docs-made__how", [("display", "contents")]),
+            Self.rule(".wc-docs-made__how > summary", [
+                ("display", "inline-grid"), ("place-items", "center"), ("width", "1.5em"), ("height", "1.5em"),
+                ("border", "1px solid \(border)"), ("border-radius", "50%"), ("color", accent),
+                ("font-size", ".8rem"), ("font-weight", "650"), ("cursor", "pointer"), ("list-style", "none"),
+            ]),
+            Self.rule(".wc-docs-made__how > summary::-webkit-details-marker", [("display", "none")]),
+            Self.rule(".wc-docs-made__how[open] > summary", [("background", "color-mix(in oklab, \(accent) 14%, transparent)")]),
+            Self.rule(".wc-docs-made__how > p", [
+                ("flex-basis", "100%"), ("margin", "2px 0 0"), ("padding", "8px 12px"),
+                ("border-left", "2px solid \(accent)"), ("color", "var(--wc-color-text)"), ("line-height", "1.55"),
+            ]),
+
             // tags and claims
             Self.rule(".wc-docs-tag", [
                 ("display", "inline-block"),

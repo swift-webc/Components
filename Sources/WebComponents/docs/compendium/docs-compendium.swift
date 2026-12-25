@@ -257,6 +257,8 @@ public extension DocsCompendium {
         /// Oldest first.
         public let revisions: [Revision]
         public let relations: [Relation]
+        /// Who made it and what a model did in it; nil says nothing.
+        public let provenance: Provenance?
         public let sections: [DocsSection]
 
         public init(
@@ -267,8 +269,10 @@ public extension DocsCompendium {
             subjects: [Subject] = [],
             revisions: [Revision],
             relations: [Relation] = [],
+            provenance: Provenance? = nil,
             sections: [DocsSection]
         ) {
+            self.provenance = provenance
             self.id = id
             self.kind = kind
             self.page = page
@@ -284,46 +288,119 @@ public extension DocsCompendium {
         }
     }
 
-    /// Who made an article.
-    enum Provenance: Sendable {
-        case person(String)
-        /// A person with a model's help.
-        case assisted(String, model: String)
-        /// A model's own piece, and who reviewed it, if anyone.
-        case agent(model: String, reviewedBy: String?)
+    /// What a model did in a piece. A person who thought something out
+    /// and had a model write it down is not a model's article, and neither
+    /// is help with sources: each is named for what it was.
+    enum AIRole: String, Sendable, CaseIterable {
+        /// The ideas are the author's; a model wrote them out.
+        case wording
+        /// The author wrote it; a model edited the text.
+        case editing
+        /// The author wrote it; a model helped find or cite sources.
+        case sources
+        /// A model summarised someone else's work.
+        case summary
+        /// A model wrote the piece: its reasoning and its words.
+        case authorship
+        case translation
+    }
 
-        /// The feed's facet: `person`, `assisted`, `agent`.
+    /// Who made a record or an article, and what a model did in it.
+    struct Provenance: Sendable {
+        /// The person whose piece it is; nil for a model's own.
+        public let person: String?
+        public let model: String?
+        /// Empty when no model was involved.
+        public let roles: [AIRole]
+        public let reviewedBy: String?
+        /// What is still open, in the site's words ("The source
+        /// references have not been checked yet.").
+        public let note: String?
+
+        public init(
+            person: String?,
+            model: String? = nil,
+            roles: [AIRole] = [],
+            reviewedBy: String? = nil,
+            note: String? = nil
+        ) {
+            self.person = person
+            self.model = model
+            self.roles = roles
+            self.reviewedBy = reviewedBy
+            self.note = note
+        }
+
+        /// A person's piece; `ai` names what a model did in it, if anything.
+        public static func person(
+            _ name: String,
+            ai roles: [AIRole] = [],
+            model: String? = nil,
+            reviewedBy: String? = nil,
+            note: String? = nil
+        ) -> Provenance {
+            Provenance(person: name, model: model, roles: roles, reviewedBy: reviewedBy, note: note)
+        }
+
+        /// A model's own piece, and who reviewed it, if anyone.
+        public static func agent(
+            model: String,
+            reviewedBy: String?,
+            note: String? = nil
+        ) -> Provenance {
+            Provenance(person: nil, model: model, roles: [.authorship], reviewedBy: reviewedBy, note: note)
+        }
+
+        /// The feed's facet: `person` (no model), `assisted` (a person's,
+        /// with a model in some role), `agent` (a model's own).
         public var id: String {
-            switch self {
-            case .person: "person"
-            case .assisted: "assisted"
-            case .agent: "agent"
-            }
+            person == nil ? "agent" : (roles.isEmpty ? "person" : "assisted")
         }
 
         /// Whose name a post carries: the person, or the model.
         public var author: String {
-            switch self {
-            case .person(let name), .assisted(let name, _): name
-            case .agent(let model, _): model
-            }
+            person ?? model ?? "AI"
         }
 
+        /// One line: who, and in a few words what a model did.
         public func label(
             _ copy: Copy = .english
         ) -> String {
-            switch self {
-            case .person(let name):
-                copy.writtenBy.replacingOccurrences(of: "{name}", with: name)
-            case .assisted(let name, let model):
-                copy.writtenWith.replacingOccurrences(of: "{name}", with: name).replacingOccurrences(of: "{model}", with: model)
-            case .agent(let model, let reviewer):
-                if let reviewer {
-                    copy.writtenByModelReviewed.replacingOccurrences(of: "{model}", with: model).replacingOccurrences(of: "{name}", with: reviewer)
-                } else {
-                    copy.writtenByModel.replacingOccurrences(of: "{model}", with: model)
+            guard let person else {
+                let model = model ?? copy.ai
+                if let reviewedBy {
+                    return copy.filled(copy.writtenByModelReviewed, ["model": model, "name": reviewedBy])
                 }
+                return copy.filled(copy.writtenByModel, ["model": model])
             }
+            let by = copy.filled(copy.writtenBy, ["name": person])
+            guard !roles.isEmpty else { return by }
+            return by + " · " + roles.map { copy.aiRoles[$0.rawValue]?.label ?? $0.rawValue }.joined(separator: ", ")
+        }
+
+        /// What the model did, in sentences, then the review and the note:
+        /// what a reader finds behind the question mark. Nil when no model
+        /// was involved and nothing is open.
+        public func explanation(
+            _ copy: Copy = .english
+        ) -> String? {
+            var parts = roles.compactMap { role in
+                copy.aiRoles[role.rawValue].map { copy.filled($0.sentence, ["name": person ?? "", "model": model ?? copy.aModel]) }
+            }
+            if let reviewedBy {
+                parts.append(copy.filled(copy.reviewedBy, ["name": reviewedBy]))
+            } else if person == nil {
+                parts.append(copy.notReviewed)
+            }
+            if let note { parts.append(note) }
+            return parts.isEmpty ? nil : parts.joined(separator: " ")
+        }
+
+        /// The card's title: the one role's name, or the general one.
+        public func title(
+            _ copy: Copy = .english
+        ) -> String {
+            roles.count == 1 ? (copy.aiRoles[roles[0].rawValue]?.label ?? copy.aiAssisted) : copy.aiAssisted
         }
     }
 
@@ -399,7 +476,7 @@ public extension DocsCompendium {
         public let subjects: [Subject]
         /// The records it concerns: the record itself, or an article's pins.
         public let records: [String]
-        /// An article's `Provenance.id`.
+        /// The `Provenance.id` of the article, or of the record changed.
         public let provenance: String?
     }
 }
@@ -480,7 +557,7 @@ public extension DocsCompendium {
                         release: revision.release,
                         subjects: record.subjects,
                         records: [record.id],
-                        provenance: nil
+                        provenance: record.provenance?.id
                     )
                 )
             }

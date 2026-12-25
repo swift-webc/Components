@@ -137,6 +137,45 @@ public struct DocsCategory: Sendable {
         }
     }
 
+    /// The chapter with more after its own sections (what a site derives
+    /// about it: who made it, what it relates to), and optionally another
+    /// notice above it.
+    public func adding(
+        _ more: [DocsSection],
+        notice: (@Sendable () -> HTMLFragment)? = nil
+    ) -> DocsCategory {
+        DocsCategory(
+            id: id,
+            label: label,
+            subtitle: subtitle,
+            description: description,
+            href: href,
+            notice: notice ?? self.notice,
+            sections: sections + more,
+            reading: reading,
+            articleMeta: articleMeta,
+            articleAuthors: articleAuthors,
+            visibility: visibility
+        )
+    }
+
+    /// Every address the chapter's text links to, in order, once each:
+    /// what it refers to, for relations derived from the text.
+    public var linkedHrefs: [String] {
+        var seen: Set<String> = []
+        var hrefs: [String] = []
+        let html = items.map { $0.body().snippet() }.joined()
+        var rest = html[...]
+        while let start = rest.range(of: "href=\"") {
+            rest = rest[start.upperBound...]
+            guard let end = rest.firstIndex(of: "\"") else { break }
+            let href = String(rest[..<end])
+            if seen.insert(href).inserted { hrefs.append(href) }
+            rest = rest[end...]
+        }
+        return hrefs
+    }
+
     public var navigation: NavigationStructure {
         NavigationStructure(
             roots: sections.flatMap { section in

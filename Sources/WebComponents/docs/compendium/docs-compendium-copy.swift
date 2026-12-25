@@ -24,7 +24,6 @@ public extension DocsCompendium {
         public var asOf: String
         public var changedSince: String
         public var writtenBy: String
-        public var writtenWith: String
         public var writtenByModel: String
         public var writtenByModelReviewed: String
         public var latest: String
@@ -44,6 +43,19 @@ public extension DocsCompendium {
         public var entries: String
         public var entriesOf: String
         public var ai: String
+        /// "an AI model", where a sentence names no model.
+        public var aModel: String
+        /// The title of a card for a piece with more than one AI role.
+        public var aiAssisted: String
+        public var reviewedBy: String
+        public var notReviewed: String
+        /// The label on the question mark that opens the explanation.
+        public var howMade: String
+        public var made: String
+        public var madeSummary: String
+        /// `AIRole` raw values to a short label and a sentence (`{name}`,
+        /// `{model}`).
+        public var aiRoles: [String: (label: String, sentence: String)]
         /// The name on a post nobody signed.
         public var unsigned: String
         /// Between the last two names: "A and B".
@@ -72,7 +84,6 @@ public extension DocsCompendium {
             asOf: "as of {date}",
             changedSince: "{title} changed since.",
             writtenBy: "Written by {name}",
-            writtenWith: "Written by {name} with {model}",
             writtenByModel: "Written by {model}, not reviewed by a person",
             writtenByModelReviewed: "Written by {model}, reviewed by {name}",
             latest: "Latest",
@@ -92,6 +103,21 @@ public extension DocsCompendium {
             entries: "{n} entries",
             entriesOf: "{n} of {total} entries",
             ai: "AI",
+            aModel: "an AI model",
+            aiAssisted: "Made with AI help",
+            reviewedBy: "Reviewed by {name}.",
+            notReviewed: "Not reviewed by a person.",
+            howMade: "How this was made",
+            made: "How this was made",
+            madeSummary: "Who wrote it, and what an AI model did in it.",
+            aiRoles: [
+                "wording": ("Written out with AI", "The ideas and the framework are {name}'s own; {model} wrote them out as text."),
+                "editing": ("Edited with AI", "{name} wrote this; {model} edited the text."),
+                "sources": ("Sources with AI help", "{name} wrote this; {model} helped find and cite the sources."),
+                "summary": ("AI summary", "This summarises someone else's work; {model} wrote the summary."),
+                "authorship": ("Written by AI", "{model} wrote this, the reasoning as well as the words."),
+                "translation": ("Translated with AI", "{model} translated this."),
+            ],
             unsigned: "The editors",
             and: "and",
             changes: ["published": "published", "revised": "revised", "updated": "updated", "corrected": "corrected", "expanded": "expanded", "commentary": "commentary"]
@@ -118,7 +144,6 @@ public extension DocsCompendium {
             asOf: "stand van {date}",
             changedSince: "{title} is sindsdien veranderd.",
             writtenBy: "Geschreven door {name}",
-            writtenWith: "Geschreven door {name} met {model}",
             writtenByModel: "Geschreven door {model}, niet door een mens nagekeken",
             writtenByModelReviewed: "Geschreven door {model}, nagekeken door {name}",
             latest: "Nieuw",
@@ -138,6 +163,21 @@ public extension DocsCompendium {
             entries: "{n} wijzigingen",
             entriesOf: "{n} van {total} wijzigingen",
             ai: "AI",
+            aModel: "een AI-model",
+            aiAssisted: "Met hulp van AI gemaakt",
+            reviewedBy: "Nagekeken door {name}.",
+            notReviewed: "Niet door een mens nagekeken.",
+            howMade: "Hoe dit is gemaakt",
+            made: "Totstandkoming",
+            madeSummary: "Wie het schreef, en wat een AI-model erin heeft gedaan.",
+            aiRoles: [
+                "wording": ("Uitgeschreven met AI", "De ideeën en het kader zijn van {name} zelf; {model} heeft ze uitgeschreven tot tekst."),
+                "editing": ("Geredigeerd met AI", "{name} schreef dit; {model} heeft de tekst geredigeerd."),
+                "sources": ("Bronnen met hulp van AI", "{name} schreef dit; {model} hielp bij het zoeken en aanhalen van bronnen."),
+                "summary": ("AI-samenvatting", "Dit vat het werk van een ander samen; {model} schreef de samenvatting."),
+                "authorship": ("Geschreven door AI", "{model} schreef dit, de redenering én de woorden."),
+                "translation": ("Vertaald met AI", "{model} heeft dit vertaald."),
+            ],
             unsigned: "De redactie",
             and: "en",
             changes: ["published": "gepubliceerd", "revised": "herzien", "updated": "bijgewerkt", "corrected": "gecorrigeerd", "expanded": "aangevuld", "commentary": "commentaar"]

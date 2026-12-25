@@ -20,6 +20,7 @@ public extension DocsCompendium {
                 day,
                 revision.kind,
                 revision.text,
+                comment: revision.why,
                 by: revision.by.map { authors[$0] ?? $0 },
                 release: revision.version.map { Release($0, href: revision.releaseHref) }
             )

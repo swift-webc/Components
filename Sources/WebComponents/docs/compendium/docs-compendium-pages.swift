@@ -99,6 +99,16 @@ public extension DocsCompendium {
         let id = record.id
 
         var items: [DocsItem] = []
+        if let provenance = record.provenance {
+            items.append(
+                DocsItem(
+                    id: "made",
+                    title: copy.made,
+                    summary: copy.madeSummary,
+                    body: { [Self.made(provenance, copy)] }
+                )
+            )
+        }
         if !outgoing.isEmpty || !incoming.isEmpty {
             items.append(
                 DocsItem(
@@ -156,6 +166,35 @@ public extension DocsCompendium {
         )
     }
 
+    /// Who made it on one line; what a model did sits behind a question
+    /// mark that opens in place (no script).
+    static func made(
+        _ provenance: Provenance,
+        _ copy: Copy = .english
+    ) -> any HTMLNode {
+        HTML.div(["class": "wc-docs-made"]) {
+            HTML.span(["class": "wc-docs-made__who"]) { HTML.text(provenance.label(copy)) }
+            if let explanation = provenance.explanation(copy) {
+                HTML.el(.details, ["class": "wc-docs-made__how"]) {
+                    HTML.el(.summary, ["aria-label": copy.howMade, "title": copy.howMade]) { HTML.text("?") }
+                    HTML.p { HTML.text(explanation) }
+                }
+            }
+        }
+    }
+
+    /// The card for the top of a page a model had a hand in: its title is
+    /// what the model did, its message the explanation. Nil when no model
+    /// was involved.
+    static func notice(
+        _ provenance: Provenance,
+        _ copy: Copy = .english,
+        includeStyles: Bool = false
+    ) -> DocsAIContentNotice? {
+        guard !provenance.roles.isEmpty, let explanation = provenance.explanation(copy) else { return nil }
+        return DocsAIContentNotice(title: provenance.title(copy), message: explanation, includeStyles: includeStyles)
+    }
+
     internal static func related(
         _ label: String,
         _ record: Record,
@@ -182,6 +221,7 @@ public extension DocsCompendium {
         let copy = presentation.copy
         let day = article.day
         let pins = article.pins
+        let provenance = article.provenance
         return DocsSection.structural(
             id: "about-this-article",
             items: [
@@ -191,6 +231,7 @@ public extension DocsCompendium {
                     summary: copy.filled(copy.aboutArticleSummary, ["by": article.provenance.label(copy), "date": day.label(copy)]),
                     body: {
                         [
+                            Self.made(provenance, copy),
                             HTML.ul(["class": "wc-docs-meta"]) {
                                 for pin in pins {
                                     if let record = compendium.record(pin.record) {

@@ -68,16 +68,22 @@ public struct DocsReleaseNotesPage: ReusableComponent, Sendable {
         public let affects: [Site.Revision.Target]
         /// Who made it (the site's author ids).
         public let by: [String]
+        /// Why it changed, in its author's words (what prompted it): under
+        /// the change here and in the page's history, and the words of its
+        /// post in a feed.
+        public let why: String?
 
         public init(
             mutation: MutationType,
             text: String,
             annotation: ChangeAnnotation? = nil,
             affects: [Site.Revision.Target] = [],
-            by: [String] = []
+            by: [String] = [],
+            why: String? = nil
         ) {
             self.affects = affects
             self.by = by
+            self.why = why
             self.mutation = mutation
             self.text = text
             self.label = {
@@ -94,10 +100,12 @@ public struct DocsReleaseNotesPage: ReusableComponent, Sendable {
             label: @escaping @Sendable () -> HTMLFragment,
             annotation: ChangeAnnotation? = nil,
             affects: [Site.Revision.Target] = [],
-            by: [String] = []
+            by: [String] = [],
+            why: String? = nil
         ) {
             self.affects = affects
             self.by = by
+            self.why = why
             self.mutation = mutation
             self.text = text
             self.label = label
@@ -528,6 +536,10 @@ public struct DocsReleaseNotesPage: ReusableComponent, Sendable {
                 // }
                 HTML.span(["class": "\(Self.block)__change-text"]) {
                     change.label()
+                }
+
+                if let why = change.why {
+                    HTML.p(["class": "\(Self.block)__change-why"]) { HTML.text(why) }
                 }
 
                 if let annotation = change.annotation {
@@ -1034,6 +1046,15 @@ public struct DocsReleaseNotesPage: ReusableComponent, Sendable {
                     CSS.decl("margin", "6px 0 0"),
                     CSS.decl("color", "var(--wc-docs-release-muted)"),
                     CSS.decl("font-size", ".85rem")
+                ),
+
+                CSS.rule(
+                    ".\(block)__change-why",
+                    CSS.decl("margin", "6px 0 0"),
+                    CSS.decl("padding-left", "12px"),
+                    CSS.decl("border-left", "2px solid var(--wc-docs-release-border)"),
+                    CSS.decl("color", "var(--wc-docs-release-muted)"),
+                    CSS.decl("font-size", ".92rem")
                 ),
 
                 CSS.rule(

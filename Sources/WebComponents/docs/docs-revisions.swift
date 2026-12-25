@@ -20,6 +20,8 @@ public struct DocsRevision: Sendable {
     public let topics: [String]
     /// Author ids (the site's registry).
     public let by: [String]
+    /// Why it changed, in its author's words.
+    public let why: String?
 
     public init(
         date: PartialDate,
@@ -30,8 +32,10 @@ public struct DocsRevision: Sendable {
         kind: Site.Revision.Kind,
         text: String,
         topics: [String] = [],
-        by: [String] = []
+        by: [String] = [],
+        why: String? = nil
     ) {
+        self.why = why
         self.date = date
         self.dateValue = dateValue
         self.dateLabel = dateLabel
@@ -64,7 +68,8 @@ public struct DocsRevision: Sendable {
                 kind: change.kind,
                 text: change.revision.text,
                 topics: change.topics(on: page),
-                by: change.revision.by
+                by: change.revision.by,
+                why: change.revision.why
             )
         }
     }
@@ -88,6 +93,7 @@ public extension Site.Revisions {
                             change.affects,
                             change.mutation == .added ? .expanded : .revised,
                             change.text,
+                            why: change.why,
                             notice: .public,
                             by: change.by
                         )
@@ -168,6 +174,9 @@ public struct DocsRevisionList: Sendable {
                         HTML.div(["class": "\(b)__what"]) {
                             HTML.span(["class": "\(b)__kind \(b)__kind--\(revision.kind.rawValue)"]) { HTML.text(words.kinds[revision.kind] ?? revision.kind.rawValue) }
                             HTML.p(["class": "\(b)__text"]) { HTML.text(revision.text) }
+                            if let why = revision.why {
+                                HTML.p(["class": "\(b)__why"]) { HTML.text(why) }
+                            }
                             if !revision.topics.isEmpty {
                                 HTML.p(["class": "\(b)__topics"]) {
                                     HTML.span { HTML.text(words.topics + ": ") }
@@ -205,6 +214,7 @@ public struct DocsRevisionList: Sendable {
                 themedRule("\(b)__what", "display: grid; gap: 4px; min-width: 0"),
                 themedRule("\(b)__kind", "color: \(soft); font-size: var(--wc-label-size, .72rem); font-weight: var(--wc-label-weight, 650); letter-spacing: var(--wc-label-tracking, .08em); text-transform: var(--wc-label-case, uppercase)"),
                 themedRule("\(b)__text", "margin: 0; font-size: .95rem; line-height: 1.55"),
+                themedRule("\(b)__why", "margin: 0; padding-left: 12px; border-left: 2px solid \(line); color: \(soft); font-size: .92rem; line-height: 1.55"),
                 themedRule("\(b)__topics", "margin: 0; color: \(soft); font-size: .88rem"),
                 themedRule("\(b)__topics a", "color: \(link)"),
             ],
