@@ -52,7 +52,7 @@
       "location" : "https://github.com/swift-webc/Constructors.git",
       "state" : {
         "branch" : "master",
-        "revision" : "fd3590a1ce7deb8981e1ed4ff77747a81e78d066"
+        "revision" : "5b4e8655d850672369df7db639c7b92dd74a90fc"
       }
     },
     {
@@ -349,7 +349,7 @@
       "location" : "https://github.com/swift-webc/StructuredData.git",
       "state" : {
         "branch" : "master",
-        "revision" : "5141218f00b29ea402d9a7ebaf00c9f25343ee53"
+        "revision" : "d3b0ed5182b37ca5ff0ec33ead859ab416a0d109"
       }
     },
     {

@@ -85,6 +85,27 @@ public struct FeedPost: Sendable, Hashable {
         }
     }
 
+    /// A film the site serves itself: a plain player that loads nothing until
+    /// it is played. One on a platform is a `Card` with `playable`.
+    public struct Video: Sendable, Hashable {
+        public let src: String
+        /// Shown before it plays, and its size.
+        public let poster: Image
+
+        public init(
+            src: String,
+            poster: Image
+        ) {
+            self.src = src
+            self.poster = poster
+        }
+    }
+
+    public enum Media: Sendable, Hashable {
+        case image(Image)
+        case video(Video)
+    }
+
     /// What the post is about: a page, an article, a post elsewhere.
     public struct Card: Sendable, Hashable {
         public let title: String
@@ -94,6 +115,9 @@ public struct FeedPost: Sendable, Hashable {
         public let href: String?
         public let external: Bool
         public let image: Image?
+        /// It leads to something to watch: a play mark on the image, or before
+        /// the title without one.
+        public let playable: Bool
 
         public init(
             _ title: String,
@@ -101,7 +125,8 @@ public struct FeedPost: Sendable, Hashable {
             detail: String? = nil,
             href: String? = nil,
             external: Bool = false,
-            image: Image? = nil
+            image: Image? = nil,
+            playable: Bool = false
         ) {
             self.title = title
             self.tag = tag
@@ -109,6 +134,7 @@ public struct FeedPost: Sendable, Hashable {
             self.href = href
             self.external = external
             self.image = image
+            self.playable = playable
         }
     }
 
@@ -124,7 +150,8 @@ public struct FeedPost: Sendable, Hashable {
     public let datetime: String
     public let tags: [Tag]
     public let words: String?
-    public let image: Image?
+    /// Its own photos and films; two or more sit side by side.
+    public let media: [Media]
     public let cards: [Card]
     /// Further places to read or watch it.
     public let links: [Link]
@@ -139,7 +166,7 @@ public struct FeedPost: Sendable, Hashable {
         datetime: String,
         tags: [Tag] = [],
         words: String? = nil,
-        image: Image? = nil,
+        media: [Media] = [],
         cards: [Card] = [],
         links: [Link] = [],
         facets: [String: [String]] = [:]
@@ -151,7 +178,7 @@ public struct FeedPost: Sendable, Hashable {
         self.datetime = datetime
         self.tags = tags
         self.words = words
-        self.image = image
+        self.media = media
         self.cards = cards
         self.links = links
         self.facets = facets

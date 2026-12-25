@@ -280,7 +280,7 @@ enum ThemedPartsFlowSuite:
             let feed = PostFeed(
                 [
                     .init(id: "powned", by: [.init("Site", mark: "ST")], date: "20 oktober 2025", datetime: "2025-10-20", words: "Samen gemaakt.", cards: [.init("PowNed", tag: .init("In de media"), href: "https://x", external: true)], links: [.init("Video", href: "https://y")], facets: ["soort": ["press"]]),
-                    .init(by: [.init("Ada Lovelace"), .init("Bo")], date: "1 mei 2025", datetime: "2025-05-01", words: "Hoi", facets: ["soort": ["bericht"]]),
+                    .init(by: [.init("Ada Lovelace"), .init("Bo")], date: "1 mei 2025", datetime: "2025-05-01", words: "Hoi", media: [.image(.init(src: "/a.webp", alt: "Hond")), .video(.init(src: "/b.mp4", poster: .init(src: "/b.webp", alt: "Training", width: 9, height: 16)))], cards: [.init("Film", href: "https://z", external: true, image: .init(src: "/z.webp", alt: ""), playable: true)], facets: ["soort": ["bericht"]]),
                 ],
                 facets: [.init("soort", label: "Soort", options: [.init("press", "In de media"), .init("bericht", "Bericht")])],
                 copy: .init(count: "{n} berichten", countOf: "{n} van {total} berichten", and: "en"),
@@ -294,6 +294,9 @@ enum ThemedPartsFlowSuite:
             try Expect.true(feedHTML.contains("data-facet=\"soort\" data-value=\"press\"") && feedHTML.contains("2 berichten"), "feed.filters")
             try Expect.true(feedHTML.contains("Ada Lovelace en Bo") && feedHTML.contains(">AL<") && feedHTML.contains(">ST<"), "feed.authors")
             try Expect.true(feedHTML.contains("noopener") && !feedHTML.contains("<iframe") && !feedHTML.contains("type=\"search\""), "feed.external-links-and-no-search")
+            try Expect.true(feedHTML.contains("href=\"#powned\""), "feed.permalink")
+            try Expect.true(feedHTML.contains("wc-feed__media--set") && feedHTML.contains("poster=\"/b.webp\"") && feedHTML.contains("preload=\"none\""), "feed.media")
+            try Expect.equal(feedHTML.components(separatedBy: "wc-feed__play").count - 1, 1, "feed.playable-card")
 
             let product = RecommendedProduct(
                 id: "lijn",

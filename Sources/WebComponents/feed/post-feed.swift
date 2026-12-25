@@ -225,7 +225,14 @@ public struct PostFeed: SelectableComponent, ThemedComponent, Sendable {
                     if let action = post.action {
                         HTML.span(["class": e("action")]) { HTML.text(action) }
                     }
-                    HTML.el(.time, ["class": e("date"), "datetime": post.datetime]) { HTML.text(post.date) }
+                    HTML.el(.time, ["class": e("date"), "datetime": post.datetime]) {
+                        if let id = post.id {
+                            // the post's own address, to share it
+                            HTML.a("#" + id, ["class": e("permalink")]) { HTML.text(post.date) }
+                        } else {
+                            HTML.text(post.date)
+                        }
+                    }
                     for tag in post.tags {
                         self.tag(tag)
                     }
@@ -233,8 +240,12 @@ public struct PostFeed: SelectableComponent, ThemedComponent, Sendable {
                 if let words = post.words, !words.isEmpty {
                     HTML.p(["class": e("words")]) { HTML.text(words) }
                 }
-                if let image = post.image {
-                    self.image(image, "image")
+                if !post.media.isEmpty {
+                    HTML.div(["class": post.media.count > 1 ? "\(e("media")) \(e("media"))--set" : e("media")]) {
+                        for media in post.media {
+                            self.media(media)
+                        }
+                    }
                 }
                 for card in post.cards {
                     self.card(card)
@@ -261,14 +272,19 @@ public struct PostFeed: SelectableComponent, ThemedComponent, Sendable {
         let e = Self.element
         let heading: HTMLTag = level == 2 ? .h2 : level == 3 ? .h3 : level == 4 ? .h4 : .strong
         var content: HTMLFragment = []
+        let mark = HTML.span(["class": e("play"), "aria-hidden": "true"]) { HTML.text("▶") }
         if let image = card.image {
-            content.append(self.image(image, "card-image"))
+            content.append(HTML.span(["class": e("card-media")]) {
+                self.image(image, "card-image")
+                if card.playable { mark }
+            })
         }
         if let tag = card.tag {
             // inside the card's own link: a label, whatever its href
             content.append(self.tag(.init(tag.label, tone: tag.tone)))
         }
         content.append(HTML.el(heading, ["class": e("title")]) {
+            if card.playable, card.image == nil { mark }
             HTML.text(card.title)
             if card.external, card.href != nil { Self.arrow }
         })
@@ -300,6 +316,21 @@ public struct PostFeed: SelectableComponent, ThemedComponent, Sendable {
             attributes.merge(["width": "\(width)", "height": "\(height)"])
         }
         return HTML.el(.img, attributes)
+    }
+
+    private func media(
+        _ media: FeedPost.Media
+    ) -> any HTMLNode {
+        switch media {
+        case .image(let image):
+            return self.image(image, "image")
+        case .video(let video):
+            var attributes: HTMLAttribute = ["class": Self.element("image"), "src": video.src, "poster": video.poster.src, "preload": "none", "aria-label": video.poster.alt]
+            if let width = video.poster.width, let height = video.poster.height {
+                attributes.merge(["width": "\(width)", "height": "\(height)"])
+            }
+            return HTML.el(.video, HTML.attrs(attributes, .bool("controls", true), .bool("playsinline", true))) {}
+        }
     }
 
     private static func target(
@@ -337,7 +368,14 @@ public struct PostFeed: SelectableComponent, ThemedComponent, Sendable {
                 themedRule(e("date"), "font-variant-numeric: tabular-nums"),
                 themedRule(e("date") + "::before", "content: \"· \""),
                 themedRule(e("words"), "margin: 6px 0 0; max-width: \(token(.measure)); color: \(token(.ink)); font-size: 1rem; line-height: 1.5"),
-                themedRule(e("image"), "display: block; max-width: 100%; height: auto; margin-top: 10px; border-radius: \(token(.radius))"),
+                themedRule(e("permalink"), "color: inherit; text-decoration: none"),
+                themedRule(e("permalink") + ":hover", "text-decoration: underline; text-underline-offset: .18em"),
+                themedRule(e("media"), "display: grid; gap: 6px; max-width: \(token(.measure)); margin-top: 10px"),
+                themedRule(e("media--set"), "grid-template-columns: repeat(2, minmax(0, 1fr))"),
+                themedRule(e("image"), "display: block; width: auto; max-width: 100%; height: auto; max-height: 34rem; border-radius: \(token(.radius))"),
+                themedRule(e("media--set") + " ." + element("image"), "width: 100%; height: 100%; aspect-ratio: 1; object-fit: cover"),
+                // three or five: the first across the row
+                themedRule(e("media--set") + " ." + element("image") + ":first-child:nth-last-child(odd)", "grid-column: 1 / -1; aspect-ratio: 16 / 9"),
 
                 themedRule(e("tag"), "display: inline-block; padding: 1px 8px; border: \(edge); border-radius: \(pill); color: \(token(.muted)); font-size: .72rem; font-weight: 600; letter-spacing: .04em; line-height: 1.5; text-decoration: none; text-transform: uppercase; white-space: nowrap"),
                 themedRule(e("tag--accent"), "border-color: color-mix(in oklab, \(token(.accent)) 50%, transparent); color: \(token(.accent))"),
@@ -346,7 +384,10 @@ public struct PostFeed: SelectableComponent, ThemedComponent, Sendable {
                 themedRule(e("card"), "display: grid; justify-items: start; gap: 5px; max-width: \(token(.measure)); box-sizing: border-box; margin-top: 10px; padding: 12px 14px; border: \(edge); border-radius: \(token(.radius)); background: \(token(.ground)); color: \(token(.ink)); text-decoration: none"),
                 themedRule("." + block + " a." + element("card") + ":hover", "border-color: \(token(.accent))"),
                 themedRule("." + block + " a:focus-visible", focus),
-                themedRule(e("card-image"), "display: block; width: 100%; height: auto; margin-bottom: 5px; border-radius: \(token(.radius))"),
+                themedRule(e("card-media"), "display: block; position: relative; width: 100%; margin-bottom: 5px"),
+                themedRule(e("card-image"), "display: block; width: 100%; height: auto; border-radius: \(token(.radius))"),
+                themedRule(e("play"), "display: inline-grid; place-items: center; width: 1.5rem; height: 1.5rem; margin-right: 8px; border-radius: 50%; background: \(token(.accent)); color: \(token(.ground)); font-size: .6rem; line-height: 1; vertical-align: .1em"),
+                themedRule(e("card-media") + " ." + element("play"), "position: absolute; top: 50%; left: 50%; width: 3.5rem; height: 3.5rem; margin: 0; font-size: 1.2rem; transform: translate(-50%, -50%)"),
                 themedRule(e("title"), "margin: 0; max-width: none; color: \(token(.ink)); font-family: inherit; font-size: 1rem; font-style: normal; font-weight: 600; letter-spacing: normal; line-height: 1.35"),
                 themedRule(e("detail"), "color: \(token(.muted)); font-size: .9rem; line-height: 1.45"),
                 themedRule(e("links"), "display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 10px 0 0; padding: 0; list-style: none"),
