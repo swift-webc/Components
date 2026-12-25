@@ -385,7 +385,7 @@ public struct PostFeed: SelectableComponent, ThemedComponent, Sendable {
                 themedRule("." + block + " a." + element("card") + ":hover", "border-color: \(token(.accent))"),
                 themedRule("." + block + " a:focus-visible", focus),
                 themedRule(e("card-media"), "display: block; position: relative; width: 100%; margin-bottom: 5px"),
-                themedRule(e("card-image"), "display: block; width: 100%; height: auto; border-radius: \(token(.radius))"),
+                themedRule(e("card-image"), "display: block; width: 100%; height: auto; max-height: 26rem; object-fit: cover; border-radius: \(token(.radius))"),
                 themedRule(e("play"), "display: inline-grid; place-items: center; width: 1.5rem; height: 1.5rem; margin-right: 8px; border-radius: 50%; background: \(token(.accent)); color: \(token(.ground)); font-size: .6rem; line-height: 1; vertical-align: .1em"),
                 themedRule(e("card-media") + " ." + element("play"), "position: absolute; top: 50%; left: 50%; width: 3.5rem; height: 3.5rem; margin: 0; font-size: 1.2rem; transform: translate(-50%, -50%)"),
                 themedRule(e("title"), "margin: 0; max-width: none; color: \(token(.ink)); font-family: inherit; font-size: 1rem; font-style: normal; font-weight: 600; letter-spacing: normal; line-height: 1.35"),
