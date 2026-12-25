@@ -4,29 +4,6 @@ import HTML
 import Primitives
 import Version
 
-/// What a release-note change touched: a page, one topic on it, or the
-/// site as a whole. Typed by the declaration, so a renamed page can't leave
-/// a dangling reference.
-public enum DocsChangeTarget: Sendable, Hashable {
-    case page(Site.Page)
-    /// One topic of a chapter: its item id (`restrictie`).
-    case topic(Site.Page, String)
-    /// The site as a whole (header, search, navigation): on no page.
-    case site
-
-    public var page: Site.Page? {
-        switch self {
-        case .page(let page), .topic(let page, _): return page
-        case .site: return nil
-        }
-    }
-
-    public var topic: String? {
-        if case .topic(_, let id) = self { return id }
-        return nil
-    }
-}
-
 /// One entry in a page's history, derived from the release notes (or, on
 /// pages without releases, written by hand): when, which release, what
 /// kind of change, what it says, the topics it touched and who made it.
@@ -37,7 +14,7 @@ public struct DocsRevision: Sendable {
     /// `v0.1.10`, and where the release is described.
     public let version: String?
     public let releaseHref: String?
-    public let kind: DocsArticleHistoryKind
+    public let kind: Site.Revision.Kind
     public let text: String
     /// The topics it touched on this page (item ids).
     public let topics: [String]
@@ -50,7 +27,7 @@ public struct DocsRevision: Sendable {
         dateLabel: String,
         version: String? = nil,
         releaseHref: String? = nil,
-        kind: DocsArticleHistoryKind,
+        kind: Site.Revision.Kind,
         text: String,
         topics: [String] = [],
         by: [String] = []
@@ -75,36 +52,49 @@ public struct DocsRevision: Sendable {
         in entries: [DocsReleaseNotesPage.Entry],
         releaseNotesHref: String
     ) -> [DocsRevision] {
-        let oldestFirst = entries.sorted { $0.release < $1.release }
-        var published = false
-        var revisions: [DocsRevision] = []
-
-        for entry in oldestFirst {
-            for change in entry.changes {
-                let mine = change.affects.filter { $0.page == page }
-                guard !mine.isEmpty else { continue }
-                let kind: DocsArticleHistoryKind
-                switch change.mutation {
-                case .added:
-                    kind = published ? .expanded : .published
-                    published = true
-                case .changed, .removed:
-                    kind = .revised
-                }
-                revisions.append(DocsRevision(
-                    date: entry.date,
-                    dateValue: entry.dateValue,
-                    dateLabel: entry.dateLabel,
-                    version: entry.versionLabel,
-                    releaseHref: releaseNotesHref + "#" + entry.anchor,
-                    kind: kind,
-                    text: change.text,
-                    topics: mine.compactMap(\.topic),
-                    by: change.by
-                ))
-            }
+        let releases = Dictionary(entries.map { ($0.anchor, $0) }, uniquingKeysWith: { first, _ in first })
+        return Site.Revisions(entries).notices(of: page).reversed().compactMap { change in
+            guard let entry = change.release.flatMap({ releases[$0] }) else { return nil }
+            return DocsRevision(
+                date: entry.date,
+                dateValue: entry.dateValue,
+                dateLabel: entry.dateLabel,
+                version: entry.versionLabel,
+                releaseHref: releaseNotesHref + "#" + entry.anchor,
+                kind: change.kind,
+                text: change.revision.text,
+                topics: change.topics(on: page),
+                by: change.revision.by
+            )
         }
-        return revisions.reversed()
+    }
+}
+
+public extension Site.Revisions {
+    /// Release notes as the site's revisions: every note is a public notice,
+    /// live since its release. An addition expands a page (the first one is
+    /// its publication), a change or removal revises it.
+    init(
+        _ notes: [DocsReleaseNotesPage.Entry]
+    ) {
+        self.init(
+            releases: notes.sorted { $0.release < $1.release }.map { entry in
+                Release(
+                    entry.anchor,
+                    title: entry.title,
+                    published: try? Site.Profile.Day(entry.dateValue),
+                    entry.changes.map { change in
+                        Site.Revision(
+                            change.affects,
+                            change.mutation == .added ? .expanded : .revised,
+                            change.text,
+                            notice: .public,
+                            by: change.by
+                        )
+                    }
+                )
+            }
+        )
     }
 }
 
@@ -116,12 +106,12 @@ public struct DocsRevisionList: Sendable {
 
     public struct Words: Sendable {
         public var title: String
-        public var kinds: [DocsArticleHistoryKind: String]
+        public var kinds: [Site.Revision.Kind: String]
         public var topics: String
 
         public init(
             title: String,
-            kinds: [DocsArticleHistoryKind: String],
+            kinds: [Site.Revision.Kind: String],
             topics: String
         ) {
             self.title = title

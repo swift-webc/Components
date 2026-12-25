@@ -137,7 +137,7 @@ public extension DocsCompendium {
     /// the author adds a `comment`, which then leads, with `text` under it.
     struct Revision: Sendable {
         public let day: Day
-        public let kind: DocsArticleHistoryKind
+        public let kind: Site.Revision.Kind
         /// What changed, as the record's history lists it.
         public let text: String
         /// The author's own words on it, for the feed.
@@ -148,7 +148,7 @@ public extension DocsCompendium {
 
         public init(
             _ day: Day,
-            _ kind: DocsArticleHistoryKind,
+            _ kind: Site.Revision.Kind,
             _ text: String,
             comment: String? = nil,
             by: [String] = [],
@@ -381,7 +381,7 @@ public extension DocsCompendium {
     /// notice.
     struct FeedEntry: Sendable {
         public let day: Day
-        public let change: DocsArticleHistoryKind
+        public let change: Site.Revision.Kind
         /// The facet: a record or notice kind's id, or `article`.
         public let kind: String
         /// Nil for an article: the copy names it.

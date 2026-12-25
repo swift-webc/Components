@@ -1,3 +1,4 @@
+import Constructors
 import Primitives
 
 public struct DocsArticleMeta: Sendable, Hashable {
@@ -52,22 +53,13 @@ public struct DocsArticleSubject: Sendable, Hashable {
     }
 }
 
-public enum DocsArticleHistoryKind: String, Sendable, Hashable, CaseIterable {
-    case published
-    case revised
-    case updated
-    case corrected
-    case expanded
-    case commentary
-}
-
 public struct DocsArticleHistoryEvent: Sendable, Hashable {
-    public let kind: DocsArticleHistoryKind
+    public let kind: Site.Revision.Kind
     public let date: PartialDate
     public let note: String?
 
     public init(
-        _ kind: DocsArticleHistoryKind,
+        _ kind: Site.Revision.Kind,
         date: PartialDate,
         note: String? = nil
     ) {

@@ -1,6 +1,9 @@
 import DSL
 import SiteMacros
 import TestFlows
+import Version
+import WebComponents
+import Primitives
 
 enum FixtureSites {}
 
@@ -49,6 +52,41 @@ enum SiteMacroFlowSuite: TestFlowRegistry {
     static let title = "Site macros"
 
     static let flows: [TestFlow] = [
+        TestFlow(
+            "docs-revisions",
+            title: "a page's history from the release notes: newest first, its first addition is its publication",
+            tags: ["site", "docs"]
+        ) {
+            typealias Shop = FixtureSites.shop
+            func note(_ patch: Int, _ day: Int, _ changes: [DocsReleaseNotesPage.Change]) throws -> DocsReleaseNotesPage.Entry {
+                try .init(
+                    version: .init(major: 0, minor: 1, patch: patch),
+                    date: try PartialDate(year: 2026, month: 5, day: day),
+                    title: "Release \(patch)",
+                    summary: "",
+                    changes: changes
+                )
+            }
+            let notes = [
+                try note(2, 9, [
+                    .init(mutation: .changed, text: "C", affects: [.topic(Shop.contact, "hours"), .page(Shop.home)], by: ["anna"]),
+                    .init(mutation: .added, text: "D", affects: [.page(Shop.contact)]),
+                    .init(mutation: .changed, text: "E", affects: [.site]),
+                ]),
+                try note(1, 2, [
+                    .init(mutation: .added, text: "A", affects: [.page(Shop.contact)]),
+                    .init(mutation: .removed, text: "B", affects: [.page(Shop.contact)]),
+                ]),
+            ]
+            let history = DocsRevision.history(of: Shop.contact, in: notes, releaseNotesHref: "/notes/")
+            try Expect.equal(history.map(\.text), ["D", "C", "B", "A"], "docs-revisions.order")
+            try Expect.equal(history.map(\.kind.rawValue), ["expanded", "revised", "revised", "published"], "docs-revisions.kinds")
+            try Expect.equal(history[1].topics, ["hours"], "docs-revisions.topics")
+            try Expect.equal(history[1].by, ["anna"], "docs-revisions.by")
+            try Expect.equal(history.map(\.dateValue), ["2026-05-09", "2026-05-09", "2026-05-02", "2026-05-02"], "docs-revisions.dates")
+            try Expect.true(history[0].releaseHref?.hasPrefix("/notes/#release-") == true, "docs-revisions.release")
+            return []
+        },
         TestFlow(
             "site-macros",
             title: "@Site derives routes from member names and nesting",

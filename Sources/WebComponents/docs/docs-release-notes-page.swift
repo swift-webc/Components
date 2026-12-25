@@ -65,7 +65,7 @@ public struct DocsReleaseNotesPage: ReusableComponent, Sendable {
         public let annotation: ChangeAnnotation?
         /// The pages and topics it touched (`DocsRevision.history` reads
         /// them for each page's Revisies).
-        public let affects: [DocsChangeTarget]
+        public let affects: [Site.Revision.Target]
         /// Who made it (the site's author ids).
         public let by: [String]
 
@@ -73,7 +73,7 @@ public struct DocsReleaseNotesPage: ReusableComponent, Sendable {
             mutation: MutationType,
             text: String,
             annotation: ChangeAnnotation? = nil,
-            affects: [DocsChangeTarget] = [],
+            affects: [Site.Revision.Target] = [],
             by: [String] = []
         ) {
             self.affects = affects
@@ -93,7 +93,7 @@ public struct DocsReleaseNotesPage: ReusableComponent, Sendable {
             text: String,
             label: @escaping @Sendable () -> HTMLFragment,
             annotation: ChangeAnnotation? = nil,
-            affects: [DocsChangeTarget] = [],
+            affects: [Site.Revision.Target] = [],
             by: [String] = []
         ) {
             self.affects = affects

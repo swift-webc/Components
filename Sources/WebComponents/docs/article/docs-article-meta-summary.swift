@@ -214,7 +214,7 @@ public struct DocsArticleMetaLabels: Sendable, Hashable {
     }
 
     public func historyLabel(
-        _ kind: DocsArticleHistoryKind
+        _ kind: Site.Revision.Kind
     ) -> String {
         switch kind {
         case .published:

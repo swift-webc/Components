@@ -48,7 +48,7 @@ public extension DocsCompendium {
         public var unsigned: String
         /// Between the last two names: "A and B".
         public var and: String
-        /// `DocsArticleHistoryKind` raw values to words.
+        /// `Site.Revision.Kind` raw values to words.
         public var changes: [String: String]
 
         public static let english = Copy(
