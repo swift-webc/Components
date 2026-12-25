@@ -149,6 +149,9 @@ public struct DocsHome: ReusableComponent {
     public let continueReading: Continue?
     public let rows: [Row]
     public let updated: Updated?
+    /// A site's own block between the rows and the "updated" line (how
+    /// its pages relate, say).
+    public let more: HTMLFragment
 
     public init(
         eyebrow: String? = nil,
@@ -159,8 +162,10 @@ public struct DocsHome: ReusableComponent {
         featured: Featured?,
         continueReading: Continue? = nil,
         rows: [Row],
-        updated: Updated? = nil
+        updated: Updated? = nil,
+        more: HTMLFragment = []
     ) {
+        self.more = more
         self.eyebrow = eyebrow
         self.title = title
         self.lead = lead
@@ -246,6 +251,9 @@ public struct DocsHome: ReusableComponent {
                             }
                         }
                     }
+                }
+                if !more.isEmpty {
+                    HTML.div(["class": "\(b)__extra"]) { self.more }
                 }
                 if let updated {
                     HTML.p(["class": "\(b)__updated"]) {

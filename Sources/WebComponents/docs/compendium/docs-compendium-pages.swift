@@ -20,12 +20,18 @@ public extension DocsCompendium {
         /// Whose name a post carries when its revision names nobody; nil
         /// uses the copy's (`The editors`).
         public var author: String?
+        /// Leave out what has nothing to say (a record no article pins):
+        /// for a site whose chapters only sometimes have something
+        /// derived to show.
+        public var quiet: Bool
 
         public init(
             copy: Copy = .english,
             latestHref: String? = nil,
-            author: String? = nil
+            author: String? = nil,
+            quiet: Bool = false
         ) {
+            self.quiet = quiet
             self.copy = copy
             self.latestHref = latestHref
             self.author = author
@@ -133,6 +139,7 @@ public extension DocsCompendium {
                 )
             )
         }
+        if !pinning.isEmpty || !presentation.quiet {
         items.append(
             DocsItem(
                 id: "articles-on-this",
@@ -158,6 +165,7 @@ public extension DocsCompendium {
                 }
             )
         )
+        }
         return DocsSection(
             id: "about-this-record",
             title: copy.aboutRecord,
@@ -330,6 +338,18 @@ public extension DocsCompendium {
             ],
             copy: .init(count: copy.entries, countOf: copy.entriesOf, search: copy.searchFeed, and: copy.and)
         )
+    }
+
+    /// Every record that has a relation, drawn with its relations: for a
+    /// home that shows how its pages hang together. Nil when nothing
+    /// relates.
+    func relationsFigure(
+        _ presentation: Presentation = .init()
+    ) -> (any HTMLNode)? {
+        let related = records.filter { record in
+            !record.relations.isEmpty || records.contains { other in other.relations.contains { $0.target == record.id } }
+        }
+        return DocsCompendium(records: related).graph.flatMap { GraphFigure.figure($0, kinds: kinds, label: presentation.copy.howRecordsRelate) }
     }
 
     /// For a home: the newest entries and the way to all of them, then
