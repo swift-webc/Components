@@ -26,6 +26,11 @@ public extension DocsSite {
             rules: [
                 themedRule(":root", "--hm-docs-header-height: 72px; --wc-docs-header-height: 72px; --wc-docs-brand-badge-bg: color-mix(in oklab, \(ink) 9%, transparent); --wc-docs-brand-glyph-color: \(ink)"),
 
+                // room for the scrollbar on every page: a short page without one
+                // would otherwise sit a few pixels to the side of a long one,
+                // and the centred bar would jump between them
+                themedRule("html", "scrollbar-gutter: stable"),
+
                 // the bar: a glass card on the page
                 themedRule("#global-header\(header)", "position: sticky; top: 0; z-index: 1000; height: var(--hm-docs-header-height); box-sizing: border-box; padding: 10px var(--wc-layout-gutter) 0; background: transparent; border: 0; pointer-events: none"),
                 themedRule("\(header)__inner", "position: relative; display: flex; align-items: center; gap: 14px; max-width: var(--wc-layout-width); height: 52px; margin: 0 auto; padding: 0 10px 0 10px; box-sizing: border-box; border-radius: var(--wc-radius-l); background: color-mix(in oklab, \(card) calc(var(--wc-glass-opacity) * 100%), transparent); -webkit-backdrop-filter: blur(var(--wc-glass-blur)); backdrop-filter: blur(var(--wc-glass-blur)); box-shadow: var(--wc-shadow-low); pointer-events: auto"),
