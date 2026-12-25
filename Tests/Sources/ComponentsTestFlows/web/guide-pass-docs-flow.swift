@@ -244,7 +244,8 @@ enum GuidePassDocsFlowSuite: TestFlowRegistry {
             try Expect.true(!nav.scripts.isEmpty, "projects.placement-script")
 
             let css = compact(DocsCategoryNav.stylesheet().render())
-            try Expect.true(css.contains("var(--text-color)70%"), "category-nav.description-contrast")
+            // the theme's text role first, the docs' own variable behind it: still 70%
+            try Expect.true(css.contains("var(--wc-color-text,var(--text-color))70%"), "category-nav.description-contrast")
 
             return []
         },
