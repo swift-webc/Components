@@ -4,16 +4,9 @@ import JS
 import TestFlows
 import WebComponents
 
-enum PortableDocumentFormatComponentFlowSuite:
-    TestFlowRegistry
-{
-    static let title =
-        "Portable document format component flows"
-
-    static let flows:
-        [TestFlow] =
-    [
-        TestFlow(
+enum PortableDocumentFormatComponentFlowSuite {
+    static let suite = TestSuite("portable-document-format-component", title: "Portable document format component flows", tests: [
+        Test(
             "portable-document-format.semantic-component",
             title:
                 "Portable PDF export owns identified CSS and runtime JS dependencies",
@@ -303,7 +296,7 @@ enum PortableDocumentFormatComponentFlowSuite:
                 )
             }
         }
-    ]
+    ])
 
     private static func firstFixture()
         -> PortableDocumentFormatExport

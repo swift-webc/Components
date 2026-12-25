@@ -394,7 +394,7 @@
       "location" : "https://github.com/swift-tooling/TestFlows.git",
       "state" : {
         "branch" : "master",
-        "revision" : "7e6d08393f00016318032ed8cd713fc04ca4fb25"
+        "revision" : "94a2f8292c82f883764b896bbb0667ac6b8091df"
       }
     },
     {
@@ -403,7 +403,7 @@
       "location" : "https://github.com/swift-tooling/Testing.git",
       "state" : {
         "branch" : "master",
-        "revision" : "90e55bb1c86e782e33601d51771f271194e959d6"
+        "revision" : "b5ac60feecb7d1d19210f69393915fa58202a809"
       }
     },
     {

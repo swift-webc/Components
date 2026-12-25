@@ -5,9 +5,7 @@ import TestFlows
 import WebComponents
 
 /// Records, articles, pins, relations and the feed (`DocsCompendium`).
-enum DocsCompendiumFlowSuite: TestFlowRegistry {
-    static let title = "Docs compendium"
-
+enum DocsCompendiumFlowSuite {
     typealias Compendium = DocsCompendium
 
     static func page(
@@ -70,8 +68,8 @@ enum DocsCompendiumFlowSuite: TestFlowRegistry {
         category.sections.flatMap(\.items).map { $0.body().snippet() + " " + $0.summary }.joined(separator: "\n")
     }
 
-    static let flows: [TestFlow] = [
-        TestFlow(
+    static let suite = TestSuite("docs-compendium", title: "Docs compendium", tests: [
+        Test(
             "docs-compendium.derived",
             title: "relations read from both sides, articles are found from the records they pin, the feed is one entry per revision and article, newest first",
             tags: ["docs", "compendium"]
@@ -113,7 +111,7 @@ enum DocsCompendiumFlowSuite: TestFlowRegistry {
             )
             return [.field("feed", "\(feed.count)")]
         },
-        TestFlow(
+        Test(
             "docs-compendium.pages",
             title: "a record's chapter draws and lists its relations and gives the articles on it one line; an article's chapter says what it pins and what changed since; the feed page carries every entry and facet",
             tags: ["docs", "compendium"]
@@ -175,5 +173,5 @@ enum DocsCompendiumFlowSuite: TestFlowRegistry {
             try Expect.equal(home.components(separatedBy: "class=\"wc-docs-graph__edge").count - 1, 2, "pages.home-edges")
             return []
         },
-    ]
+    ])
 }

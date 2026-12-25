@@ -8,14 +8,9 @@ import TestFlows
 
 /// The themed parts: each reads only its own tokens and the theme's, has
 /// no literal colour, and takes a tone from the container around it.
-enum ThemedPartsFlowSuite:
-    TestFlowRegistry
-{
-    static let title =
-        "Themed parts flows"
-
-    static let flows: [TestFlow] = [
-        TestFlow(
+enum ThemedPartsFlowSuite {
+    static let suite = TestSuite("themed-parts", title: "Themed parts flows", tests: [
+        Test(
             "themed-parts",
             title: "Label, button, segmented switch, card and band read their own tokens, defaulting to the theme",
             tags: ["theme", "tokens", "tones"]
@@ -110,7 +105,7 @@ enum ThemedPartsFlowSuite:
             try Expect.false(ThemeAppearance.selectable(key: "k", initial: .light).stylesheet(.standard).render(options: .init()).contains("prefers-color-scheme"), "appearance.light-until-chosen")
             return []
         },
-        TestFlow(
+        Test(
             "card-navigation",
             title: "CardNavigation draws a site's tree: bar, panel, menu, wayfinding and footer, theme tokens only",
             tags: ["navigation", "theme"]
@@ -185,7 +180,7 @@ enum ThemedPartsFlowSuite:
             try Expect.true(long.fitted(onChild, layout: .init()).breakpoints.wide <= 1320, "fit.stops-at-the-full-width")
             return []
         },
-        TestFlow(
+        Test(
             "content-parts",
             title: "Rail, chips, review card and summary, region map, place list and area check render what their scripts expect",
             tags: ["theme", "reviews", "regions"]
@@ -338,5 +333,5 @@ enum ThemedPartsFlowSuite:
             try Expect.true(html(ContentsRail(entries: [], below: ".bar").node()).contains("data-below=\".bar\"") && !contents.contains("data-below"), "contents.below")
             return []
         },
-    ]
+    ])
 }

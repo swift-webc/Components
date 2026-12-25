@@ -3,10 +3,10 @@ import Foundation
 import TestFlows
 import WebComponents
 
-enum WebComponentsFlowSuite: TestFlowRegistry {
-    static let title = "WebComponents flows"
+enum WebComponentsFlowSuite {
+    static var suite: TestSuite { TestSuite("web-components", title: "WebComponents flows", tests: flows) }
 
-    static let flows: [TestFlow] =
+    static let flows: [Test] =
         WebComponentsPDFImageFlowSuite.flows
         + PortableDocumentFormatComponentFlowSuite.flows
         + EditorialComponentCompositionFlowSuite.flows
@@ -27,11 +27,9 @@ enum WebComponentsFlowSuite: TestFlowRegistry {
         + ThemedPartsFlowSuite.flows
 }
 
-enum WebComponentsPDFImageFlowSuite: TestFlowRegistry {
-    static let title = "WebComponents PDF image flows"
-
-    static let flows: [TestFlow] = [
-        TestFlow(
+enum WebComponentsPDFImageFlowSuite {
+    static let suite = TestSuite("web-components-pdf-image", title: "WebComponents PDF image flows", tests: [
+        Test(
             "fixture-mark-rgb8",
             title: "A PNG mark converts to PDF RGB8",
             tags: [
@@ -62,7 +60,7 @@ enum WebComponentsPDFImageFlowSuite: TestFlowRegistry {
             )
 
             guard let image else {
-                throw TestFlowAssertionFailure(
+                throw TestAssertionFailure(
                     label: "rgb8",
                     message: "conversion returned nil",
                     diagnostics: [
@@ -129,7 +127,7 @@ enum WebComponentsPDFImageFlowSuite: TestFlowRegistry {
                 )
             ]
         }
-    ]
+    ])
 }
 
 private enum RGB8AssetSnapshot {

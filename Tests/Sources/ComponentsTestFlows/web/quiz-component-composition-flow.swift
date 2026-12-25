@@ -3,14 +3,9 @@ import CSS
 import TestFlows
 import WebComponents
 
-enum QuizComponentCompositionFlowSuite:
-    TestFlowRegistry
-{
-    static let title =
-        "Quiz semantic component flows"
-
-    static let flows: [TestFlow] = [
-        TestFlow(
+enum QuizComponentCompositionFlowSuite {
+    static let suite = TestSuite("quiz-component-composition", title: "Quiz semantic component flows", tests: [
+        Test(
             "quiz.semantic-component-cluster",
             title:
                 "Quiz list composes card content and resolves repeated CSS identity",
@@ -280,7 +275,7 @@ enum QuizComponentCompositionFlowSuite:
                 )
             }
         }
-    ]
+    ])
 
     private static func fixtures()
         -> [QuizItem]

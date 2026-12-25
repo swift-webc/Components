@@ -2,11 +2,9 @@ import Primitives
 import TestFlows
 import WebComponents
 
-enum SiteBackendFlowSuite: TestFlowRegistry {
-    static let title = "Site backend"
-
-    static let flows: [TestFlow] = [
-        TestFlow(
+enum SiteBackendFlowSuite {
+    static let suite = TestSuite("site-backend", title: "Site backend", tests: [
+        Test(
             "site-backend-config",
             title: "SiteBackend bakes its configuration into one runtime script and lists its capabilities",
             tags: [
@@ -46,7 +44,7 @@ enum SiteBackendFlowSuite: TestFlowRegistry {
 
             return []
         },
-        TestFlow(
+        Test(
             "site-backend-form-flow",
             title: "FormFlow names its backend and carries the waiting copy",
             tags: [
@@ -84,5 +82,5 @@ enum SiteBackendFlowSuite: TestFlowRegistry {
 
             return []
         },
-    ]
+    ])
 }

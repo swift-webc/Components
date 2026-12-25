@@ -3,11 +3,9 @@ import Primitives
 import TestFlows
 import WebComponents
 
-enum FormFlowFlowSuite: TestFlowRegistry {
-    static let title = "Link flow"
-
-    static let flows: [TestFlow] = [
-        TestFlow(
+enum FormFlowFlowSuite {
+    static let suite = TestSuite("form-flow", title: "Link flow", tests: [
+        Test(
             "form-flow-markup",
             title: "FormFlow renders its configuration and the bindings its runtime reads",
             tags: [
@@ -85,7 +83,7 @@ enum FormFlowFlowSuite: TestFlowRegistry {
                 .field("html", "\(html.count) bytes"),
             ]
         },
-        TestFlow(
+        Test(
             "autocomplete-list-and-field",
             title: "Autocomplete registers its list, marks its field and styles the listbox",
             tags: [
@@ -132,7 +130,7 @@ enum FormFlowFlowSuite: TestFlowRegistry {
                 .field("list", "\(source.count) bytes"),
             ]
         },
-        TestFlow(
+        Test(
             "form-fields-markup",
             title: "FormFields renders inputs, choices, revealed groups and the gate",
             tags: [
@@ -165,7 +163,7 @@ enum FormFlowFlowSuite: TestFlowRegistry {
 
             return []
         },
-        TestFlow(
+        Test(
             "availability-calendar-markup",
             title: "AvailabilityCalendar renders as a gating FormFlow component with its configuration",
             tags: [
@@ -197,7 +195,7 @@ enum FormFlowFlowSuite: TestFlowRegistry {
 
             return []
         },
-        TestFlow(
+        Test(
             "help-prompt-markup",
             title: "HelpPrompt renders a sticky help line with its link",
             tags: [
@@ -215,5 +213,5 @@ enum FormFlowFlowSuite: TestFlowRegistry {
 
             return []
         },
-    ]
+    ])
 }

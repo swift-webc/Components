@@ -6,9 +6,7 @@ import TestFlows
 import WebComponents
 
 /// The web platform guidance pass: semantics the components render.
-enum PlatformGuidanceFlowSuite: TestFlowRegistry {
-    static let title = "Platform guidance"
-
+enum PlatformGuidanceFlowSuite {
     static let site: DocsSite = {
         let overview = DocsCategory(
             id: "overview",
@@ -35,8 +33,8 @@ enum PlatformGuidanceFlowSuite: TestFlowRegistry {
         )
     }()
 
-    static let flows: [TestFlow] = [
-        TestFlow(
+    static let suite = TestSuite("platform-guidance", title: "Platform guidance", tests: [
+        Test(
             "form-flow-validation-markup",
             title: "FormFlow is one form with a submit button its runtime validates",
             tags: [
@@ -90,7 +88,7 @@ enum PlatformGuidanceFlowSuite: TestFlowRegistry {
 
             return []
         },
-        TestFlow(
+        Test(
             "navigation-menu-aria",
             title: "The nested menu names and points its submenu toggles and marks the current page",
             tags: [
@@ -122,7 +120,7 @@ enum PlatformGuidanceFlowSuite: TestFlowRegistry {
 
             return []
         },
-        TestFlow(
+        Test(
             "notifier-toggle-name",
             title: "The notifier's history toggle is named with its count",
             tags: [
@@ -139,7 +137,7 @@ enum PlatformGuidanceFlowSuite: TestFlowRegistry {
 
             return []
         },
-        TestFlow(
+        Test(
             "notifier-overlays",
             title: "Toasts sit in one named manual popover; the history is a native modal dialog",
             tags: [
@@ -166,7 +164,7 @@ enum PlatformGuidanceFlowSuite: TestFlowRegistry {
             try Expect.true(!css.contains("outline: none") && !css.contains("outline:none"), "notifier.no-outline-none")
 
             guard case .inline(let source, _) = SiteNotifier.script(model: notifier.model) else {
-                throw TestFlowAssertionFailure(label: "notifier.script-inline", message: "expected an inline script")
+                throw TestAssertionFailure(label: "notifier.script-inline", message: "expected an inline script")
             }
             let script = source.render()
             try Expect.true(script.contains("showModal()"), "notifier.show-modal")
@@ -176,7 +174,7 @@ enum PlatformGuidanceFlowSuite: TestFlowRegistry {
 
             return []
         },
-        TestFlow(
+        Test(
             "form-flow-guide-pass",
             title: "FormFlow states, FormFields autocomplete and the calendar's names",
             tags: [
@@ -258,7 +256,7 @@ enum PlatformGuidanceFlowSuite: TestFlowRegistry {
 
             return []
         },
-        TestFlow(
+        Test(
             "docs-platform-semantics",
             title: "The docs app follows the OS theme early and uses search, dialog and caption",
             tags: [
@@ -310,7 +308,7 @@ enum PlatformGuidanceFlowSuite: TestFlowRegistry {
 
             return []
         },
-        TestFlow(
+        Test(
             "docs-preview-index",
             title: "The docs index lists projects and categories as absolute links without script",
             tags: [
@@ -346,5 +344,5 @@ enum PlatformGuidanceFlowSuite: TestFlowRegistry {
 
             return []
         },
-    ]
+    ])
 }

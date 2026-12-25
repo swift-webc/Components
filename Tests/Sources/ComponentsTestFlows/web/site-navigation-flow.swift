@@ -31,9 +31,7 @@ private enum FixtureNavigated: Site.Declaring {
     }
 }
 
-enum SiteNavigationFlowSuite: TestFlowRegistry {
-    static let title = "Site navigation"
-
+enum SiteNavigationFlowSuite {
     static let rendering = StandardNavigation()
 
     static func context(
@@ -42,8 +40,8 @@ enum SiteNavigationFlowSuite: TestFlowRegistry {
         FixtureNavigated.navigationTree(in: .public).context(for: page)
     }
 
-    static let flows: [TestFlow] = [
-        TestFlow(
+    static let suite = TestSuite("site-navigation", title: "Site navigation", tests: [
+        Test(
             "standard-navigation-bar",
             title: "The bar shows placed items; the panel has every item, the current one marked and its branch open",
             tags: ["navigation", "a11y"]
@@ -63,7 +61,7 @@ enum SiteNavigationFlowSuite: TestFlowRegistry {
             try Expect.true(dots.contains("href=\"/werkgebied/\""), "bar.dots-panel-links")
             return []
         },
-        TestFlow(
+        Test(
             "standard-navigation-wayfinding",
             title: "Breadcrumbs from two levels deep; the section row on the page that has children",
             tags: ["navigation", "a11y"]
@@ -84,7 +82,7 @@ enum SiteNavigationFlowSuite: TestFlowRegistry {
             try Expect.true(!child.contains("site-section-nav"), "section.not-on-child")
             return []
         },
-        TestFlow(
+        Test(
             "standard-navigation-menu",
             title: "The menu is a popover with a named close button, the footer at its end, and its own script",
             tags: ["navigation", "a11y", "overlays"]
@@ -103,7 +101,7 @@ enum SiteNavigationFlowSuite: TestFlowRegistry {
             try Expect.equal(rendering.scripts.count, 1, "menu.script")
             return []
         },
-        TestFlow(
+        Test(
             "menu-toggle-icon",
             title: "The menu icon's three lines morph into an ✕ when its button is expanded; the docs button uses it",
             tags: ["motion", "navigation"]
@@ -118,7 +116,7 @@ enum SiteNavigationFlowSuite: TestFlowRegistry {
             try Expect.true(docs.contains(".wc-docs-mobile-menu-button__line:nth-child(3)") && docs.contains("rotate(-45deg)"), "icon.docs-uses-it")
             return []
         },
-        TestFlow(
+        Test(
             "build-inspector",
             title: "The inspector panel: this page, the site tree with hidden pages, findings of both builds; no script",
             tags: ["inspection", "a11y"]
@@ -148,5 +146,5 @@ enum SiteNavigationFlowSuite: TestFlowRegistry {
             try Expect.true(page.contains("noindex") && page.contains("Public build") && page.contains("wc-inspector__table"), "inspector.page")
             return []
         },
-    ]
+    ])
 }

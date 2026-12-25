@@ -1,16 +1,9 @@
 import TestFlows
 import WebComponents
 
-enum LegalDocumentFlowSuite:
-    TestFlowRegistry
-{
-    static let title =
-        "Legal document flows"
-
-    static let flows:
-        [TestFlow] =
-    [
-        TestFlow(
+enum LegalDocumentFlowSuite {
+    static let suite = TestSuite("legal-document", title: "Legal document flows", tests: [
+        Test(
             "legal-document-resolution",
             title:
                 "Legal document resolves numbering and revision metadata",
@@ -166,5 +159,5 @@ enum LegalDocumentFlowSuite:
                 ),
             ]
         }
-    ]
+    ])
 }

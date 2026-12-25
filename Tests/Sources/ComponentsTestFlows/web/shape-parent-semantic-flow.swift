@@ -4,14 +4,9 @@ import HTML
 import TestFlows
 import WebComponents
 
-enum ShapeParentSemanticFlowSuite:
-    TestFlowRegistry
-{
-    static let title =
-        "Shape parent semantic flows"
-
-    static let flows: [TestFlow] = [
-        TestFlow(
+enum ShapeParentSemanticFlowSuite {
+    static let suite = TestSuite("shape-parent-semantic", title: "Shape parent semantic flows", tests: [
+        Test(
             "shapes.semantic-flow-box-parents",
             title:
                 "Shape parents structurally compose FlowBox output and propagate child dependencies",
@@ -382,7 +377,7 @@ enum ShapeParentSemanticFlowSuite:
                 )
             }
         }
-    ]
+    ])
 
     private static func fixtureBox(
         _ label:

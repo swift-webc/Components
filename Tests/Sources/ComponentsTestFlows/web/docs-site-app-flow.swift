@@ -4,11 +4,9 @@ import HTML
 import TestFlows
 import WebComponents
 
-enum DocsSiteAppFlowSuite: TestFlowRegistry {
-    static let title = "Docs site app"
-
-    static let flows: [TestFlow] = [
-        TestFlow(
+enum DocsSiteAppFlowSuite {
+    static let suite = TestSuite("docs-site-app", title: "Docs site app", tests: [
+        Test(
             "docs-site-app",
             title: "DocsSite routes from its model; the app wraps hubs in one shell",
             tags: [
@@ -65,7 +63,7 @@ enum DocsSiteAppFlowSuite: TestFlowRegistry {
             let hub = DocsSite.App.Hub(title: "Docs", lead: "Everything")
 
             guard let route = site.route(href: "/tool/") else {
-                throw TestFlowAssertionFailure(label: "docs-site-app.project-route", message: "expected the project route")
+                throw TestAssertionFailure(label: "docs-site-app.project-route", message: "expected the project route")
             }
 
             let rendered = DocsSite.App(site: site, route: route, hub: hub, chrome: chrome)
@@ -81,5 +79,5 @@ enum DocsSiteAppFlowSuite: TestFlowRegistry {
                 .field("routes", "\(site.routes.count)"),
             ]
         },
-    ]
+    ])
 }

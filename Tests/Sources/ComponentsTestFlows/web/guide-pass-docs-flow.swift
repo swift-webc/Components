@@ -8,9 +8,7 @@ import WebComponents
 
 /// The web guide's second pass over the docs app, the navigation menu and
 /// the product catalog: names, overlays, search states and landmarks.
-enum GuidePassDocsFlowSuite: TestFlowRegistry {
-    static let title = "Guide pass: docs, navigation, catalog"
-
+enum GuidePassDocsFlowSuite {
     static let site: DocsSite = {
         let overview = DocsCategory(
             id: "overview",
@@ -54,8 +52,8 @@ enum GuidePassDocsFlowSuite: TestFlowRegistry {
         css.components(separatedBy: .whitespacesAndNewlines).joined()
     }
 
-    static let flows: [TestFlow] = [
-        TestFlow(
+    static let suite = TestSuite("guide-pass-docs", title: "Guide pass: docs, navigation, catalog", tests: [
+        Test(
             "docs-header-brand",
             title: "The brand link is named by its text and holds no version link",
             tags: [
@@ -84,7 +82,7 @@ enum GuidePassDocsFlowSuite: TestFlowRegistry {
                   let start = html.range(of: "<a", options: .backwards, range: html.startIndex..<marker.lowerBound),
                   let end = html.range(of: "</a>", range: marker.upperBound..<html.endIndex)
             else {
-                throw TestFlowAssertionFailure(label: "header.brand", message: "expected the brand link")
+                throw TestAssertionFailure(label: "header.brand", message: "expected the brand link")
             }
             let brand = String(html[start.lowerBound..<end.upperBound])
 
@@ -97,7 +95,7 @@ enum GuidePassDocsFlowSuite: TestFlowRegistry {
 
             return []
         },
-        TestFlow(
+        Test(
             "docs-theme-toggle",
             title: "The theme toggle keeps one name and reports dark mode with aria-pressed",
             tags: [
@@ -116,7 +114,7 @@ enum GuidePassDocsFlowSuite: TestFlowRegistry {
             try Expect.true(!words.contains("aria-label") && words.contains("Donkere modus"), "theme.words-visible-name")
 
             guard case .inline(let source, _)? = DocsThemeScript().nodes.scripts.first else {
-                throw TestFlowAssertionFailure(label: "theme.script-inline", message: "expected an inline script")
+                throw TestAssertionFailure(label: "theme.script-inline", message: "expected an inline script")
             }
             let script = source.render()
             try Expect.true(script.contains("aria-pressed"), "theme.script-pressed")
@@ -124,7 +122,7 @@ enum GuidePassDocsFlowSuite: TestFlowRegistry {
 
             return []
         },
-        TestFlow(
+        Test(
             "docs-search-and-landmarks",
             title: "Docs hubs have a skip link, main#content, a labelled search and a result status",
             tags: [
@@ -158,7 +156,7 @@ enum GuidePassDocsFlowSuite: TestFlowRegistry {
             guard let skip = body.range(of: "href=\"#content\""),
                   let header = body.range(of: "fx-header")
             else {
-                throw TestFlowAssertionFailure(label: "docs.skip-link", message: "expected a skip link and the header")
+                throw TestAssertionFailure(label: "docs.skip-link", message: "expected a skip link and the header")
             }
             try Expect.true(skip.lowerBound < header.lowerBound, "docs.skip-link-first")
             try Expect.true(body.contains("Naar de inhoud"), "docs.skip-link-copy")
@@ -184,7 +182,7 @@ enum GuidePassDocsFlowSuite: TestFlowRegistry {
 
             return []
         },
-        TestFlow(
+        Test(
             "docs-toc-drawer",
             title: "The article TOC is a labelled nav without headings; under 1200px a modal dialog",
             tags: [
@@ -222,7 +220,7 @@ enum GuidePassDocsFlowSuite: TestFlowRegistry {
 
             return []
         },
-        TestFlow(
+        Test(
             "docs-project-popover",
             title: "The projects dropdown is a popover its button opens",
             tags: [
@@ -249,7 +247,7 @@ enum GuidePassDocsFlowSuite: TestFlowRegistry {
 
             return []
         },
-        TestFlow(
+        Test(
             "navigation-more-panel-hidden",
             title: "The closed desktop panel leaves the tab order with a delayed visibility",
             tags: [
@@ -265,7 +263,7 @@ enum GuidePassDocsFlowSuite: TestFlowRegistry {
 
             return []
         },
-        TestFlow(
+        Test(
             "product-catalog-dialog",
             title: "The product dialog is named by its heading, locks scroll without overflow, keeps visible names",
             tags: [
@@ -301,7 +299,7 @@ enum GuidePassDocsFlowSuite: TestFlowRegistry {
             guard let summaryStart = html.range(of: "<summary"),
                   let summaryEnd = html.range(of: "</summary>", range: summaryStart.upperBound..<html.endIndex)
             else {
-                throw TestFlowAssertionFailure(label: "catalog.summary", message: "expected a collapsible category")
+                throw TestAssertionFailure(label: "catalog.summary", message: "expected a collapsible category")
             }
             let summary = String(html[summaryStart.lowerBound..<summaryEnd.upperBound])
             try Expect.true(!summary.contains("<h3") && !summary.contains("<p") && !summary.contains("<div"), "catalog.summary-phrasing")
@@ -319,5 +317,5 @@ enum GuidePassDocsFlowSuite: TestFlowRegistry {
 
             return []
         },
-    ]
+    ])
 }

@@ -4,14 +4,9 @@ import HTML
 import TestFlows
 import WebComponents
 
-enum EditorialComponentCompositionFlowSuite:
-    TestFlowRegistry
-{
-    static let title =
-        "Editorial component composition flows"
-
-    static let flows: [TestFlow] = [
-        TestFlow(
+enum EditorialComponentCompositionFlowSuite {
+    static let suite = TestSuite("editorial-component-composition", title: "Editorial component composition flows", tests: [
+        Test(
             "editorial.semantic-nested-component",
             title:
                 "Example code block composes editorial header content and dependencies semantically",
@@ -339,7 +334,7 @@ enum EditorialComponentCompositionFlowSuite:
                 )
             }
         }
-    ]
+    ])
 
     private static func headerFixture()
         -> EditorialSectionHeader

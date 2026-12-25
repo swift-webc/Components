@@ -5,11 +5,9 @@ import Foundation
 import TestFlows
 import WebComponents
 
-enum BuildInspectorFlowSuite: TestFlowRegistry {
-    static let title = "Build inspector"
-
-    static let flows: [TestFlow] = [
-        TestFlow(
+enum BuildInspectorFlowSuite {
+    static let suite = TestSuite("build-inspector", title: "Build inspector", tests: [
+        Test(
             "build-inspector-appearance",
             title: "The inspector's colours come from a theme, follow the system scheme by default, and hold no colours of their own",
             tags: ["inspector", "theme"]
@@ -39,5 +37,5 @@ enum BuildInspectorFlowSuite: TestFlowRegistry {
             try Expect.true(borrowed.contains("--wci-ink: light-dark(#1f2328, #e6edf3)"), "dark.borrowed")
             return []
         },
-    ]
+    ])
 }

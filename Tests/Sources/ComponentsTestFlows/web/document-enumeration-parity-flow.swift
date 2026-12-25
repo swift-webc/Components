@@ -7,11 +7,9 @@ import WebComponents
 
 /// The StructuredContent enumeration pass numbers citations and footnotes
 /// exactly as the HTML `CitationResolver` does (D9 parity).
-enum DocumentEnumerationParityFlowSuite: TestFlowRegistry {
-    static let title = "Document enumeration parity"
-
-    static let flows: [TestFlow] = [
-        TestFlow(
+enum DocumentEnumerationParityFlowSuite {
+    static let suite = TestSuite("document-enumeration-parity", title: "Document enumeration parity", tests: [
+        Test(
             "docs-provenance-card",
             title: "The AI notice renders typed provenance",
             tags: [
@@ -62,7 +60,7 @@ enum DocumentEnumerationParityFlowSuite: TestFlowRegistry {
 
             return []
         },
-        TestFlow(
+        Test(
             "document-enumeration-citation-resolver-parity",
             title: "Enumeration matches CitationResolver numbering",
             tags: [
@@ -138,7 +136,7 @@ enum DocumentEnumerationParityFlowSuite: TestFlowRegistry {
                   case .paragraph(let entry) = bibliography.first?.content,
                   case .link(.external(let url), _) = entry.first
             else {
-                throw TestFlowAssertionFailure(
+                throw TestAssertionFailure(
                     label: "parity.bibliography",
                     message: "expected an appended bibliography with linked entries"
                 )
@@ -161,5 +159,5 @@ enum DocumentEnumerationParityFlowSuite: TestFlowRegistry {
                 ),
             ]
         },
-    ]
+    ])
 }

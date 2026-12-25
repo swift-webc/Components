@@ -48,11 +48,9 @@ extension FixtureSites {
     }
 }
 
-enum SiteMacroFlowSuite: TestFlowRegistry {
-    static let title = "Site macros"
-
-    static let flows: [TestFlow] = [
-        TestFlow(
+enum SiteMacroFlowSuite {
+    static let suite = TestSuite("site-macro", title: "Site macros", tests: [
+        Test(
             "docs-revisions",
             title: "a page's history from the release notes: newest first, its first addition is its publication",
             tags: ["site", "docs"]
@@ -87,7 +85,7 @@ enum SiteMacroFlowSuite: TestFlowRegistry {
             try Expect.true(history[0].releaseHref?.hasPrefix("/notes/#release-") == true, "docs-revisions.release")
             return []
         },
-        TestFlow(
+        Test(
             "site-macros",
             title: "@Site derives routes from member names and nesting",
             tags: [
@@ -136,7 +134,7 @@ enum SiteMacroFlowSuite: TestFlowRegistry {
             guard case .paragraph(let inlines) = link,
                   case .link(.page(let key, _), _) = inlines[1]
             else {
-                throw TestFlowAssertionFailure(label: "site-macros.link", message: "expected a page link")
+                throw TestAssertionFailure(label: "site-macros.link", message: "expected a page link")
             }
             try Expect.equal(key.rawValue, "fixture.example/offer/consult", "site-macros.link-key")
 
@@ -144,5 +142,5 @@ enum SiteMacroFlowSuite: TestFlowRegistry {
                 .field("pages", "\(Shop.pages.count)"),
             ]
         },
-    ]
+    ])
 }

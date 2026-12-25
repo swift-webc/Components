@@ -3,14 +3,9 @@ import CSS
 import TestFlows
 import WebComponents
 
-enum ShapeFoundationSemanticFlowSuite:
-    TestFlowRegistry
-{
-    static let title =
-        "Shape foundation semantic flows"
-
-    static let flows: [TestFlow] = [
-        TestFlow(
+enum ShapeFoundationSemanticFlowSuite {
+    static let suite = TestSuite("shape-foundation-semantic", title: "Shape foundation semantic flows", tests: [
+        Test(
             "shapes.semantic-foundation",
             title:
                 "Foundation shape components own stable semantic CSS dependencies",
@@ -214,7 +209,7 @@ enum ShapeFoundationSemanticFlowSuite:
                 )
             }
         }
-    ]
+    ])
 
     private static func fixtureArrow()
         -> Arrow

@@ -4,13 +4,8 @@ import HTML
 import MarkupComponents
 import TestFlows
 
-enum MarkupComponentsFlowSuite:
-    TestFlowRegistry
-{
-    static let title =
-        "MarkupComponents flows"
-
-    static let flows: [TestFlow] = [
+enum MarkupComponentsFlowSuite {
+    static let suite = TestSuite("markup-components", title: "MarkupComponents flows", tests: [
         tableFlow,
         listFlow,
         structuredContentFlow,
@@ -20,9 +15,9 @@ enum MarkupComponentsFlowSuite:
         liftPartsFlow,
         liftLinksFlow,
         liftTreeProjectionFlow,
-    ]
+    ])
 
-    static let structuredContentFlow = TestFlow(
+    static let structuredContentFlow = Test(
         "markup.structured-content",
         title: "StructuredContent lowers to HTML nodes with resolved links",
         tags: ["markup", "structured-content"]
@@ -54,7 +49,7 @@ enum MarkupComponentsFlowSuite:
         return []
     }
 
-    static let tableFlow = TestFlow(
+    static let tableFlow = Test(
         "markup.table",
         title:
             "Generic table retains semantic HTML and identified CSS without browser behavior",
@@ -145,7 +140,7 @@ enum MarkupComponentsFlowSuite:
         }
     }
 
-    static let listFlow = TestFlow(
+    static let listFlow = Test(
         "markup.list",
         title: "Generic ordered and unordered semantic lists",
         tags: ["markup", "list", "html", "component", "regression"]

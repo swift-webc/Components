@@ -5,7 +5,7 @@ import MarkupComponents
 import TestFlows
 
 extension MarkupComponentsFlowSuite {
-    static let liftRoundTripFlow = TestFlow(
+    static let liftRoundTripFlow = Test(
         "markup.lift.round-trip",
         title: "StructuredContent lowered by StructuredContentHTML lifts back unchanged",
         tags: ["markup", "structured-content", "lift"]
@@ -56,7 +56,7 @@ extension MarkupComponentsFlowSuite {
         return []
     }
 
-    static let liftAuthoredHTMLFlow = TestFlow(
+    static let liftAuthoredHTMLFlow = Test(
         "markup.lift.authored-html",
         title: "HTML-DSL pages lift to content and Markdown; what can't be read is reported",
         tags: ["markup", "structured-content", "lift", "markdown"]
@@ -123,7 +123,7 @@ extension MarkupComponentsFlowSuite {
         return []
     }
 
-    static let liftPageFlow = TestFlow(
+    static let liftPageFlow = Test(
         "markup.lift.page",
         title: "A page lifts its <main> only; boxes stay separate words; hidden and supplementary content stays out",
         tags: ["markup", "structured-content", "lift", "markdown"]
@@ -198,7 +198,7 @@ extension MarkupComponentsFlowSuite {
         return []
     }
 
-    static let liftPartsFlow = TestFlow(
+    static let liftPartsFlow = Test(
         "markup.lift.parts",
         title: "Cards, label rows, tooltips, grouped definitions and raw inline HTML keep their parts apart and their links",
         tags: ["markup", "structured-content", "lift", "markdown"]
@@ -305,7 +305,7 @@ extension MarkupComponentsFlowSuite {
         return []
     }
 
-    static let liftLinksFlow = TestFlow(
+    static let liftLinksFlow = Test(
         "markup.lift.links",
         title: "Links to declared pages lift as page links; the writer spells them per output; unserved same-site URLs are reported",
         tags: ["markup", "structured-content", "lift", "markdown"]
@@ -367,7 +367,7 @@ extension MarkupComponentsFlowSuite {
         return []
     }
 
-    static let liftTreeProjectionFlow = TestFlow(
+    static let liftTreeProjectionFlow = Test(
         "markup.lift.site-projection",
         title: "A site build with the lifted projection: {page}.md from <main>, typed links, llms-full.txt",
         tags: ["markup", "structured-content", "lift", "markdown", "llms"]
