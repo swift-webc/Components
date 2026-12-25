@@ -1,7 +1,6 @@
 import Constructors
 import CSS
 import HTML
-import JS
 import Primitives
 
 /// A compendium as docs pages: a chapter per record and per article, with
@@ -224,63 +223,72 @@ public extension DocsCompendium {
 
     // MARK: - The feed
 
-    /// Two letters for a name's mark: "Ada Lovelace" is AL.
-    internal static func initials(
-        _ name: String
-    ) -> String {
-        let words = name.split(separator: " ").filter { $0.first?.isLetter ?? false }
-        let letters = words.count > 1 ? [words.first, words.last].compactMap { $0?.first } : Array(name.filter(\.isLetter).prefix(2))
-        return String(letters).uppercased()
-    }
-
-    /// A post: who, what they did and when; their words, or what changed;
-    /// the page as a card.
-    internal func entry(
+    /// The entry as a post: who, what they did and when; their words, or
+    /// what changed; the page as a card.
+    internal func post(
         _ entry: FeedEntry,
         _ presentation: Presentation
-    ) -> any HTMLNode {
+    ) -> FeedPost {
         let copy = presentation.copy
-        let names = entry.by.isEmpty ? [presentation.author ?? copy.unsigned] : entry.by
-        let name = names.count > 1 ? names.dropLast().joined(separator: ", ") + " \(copy.and) " + names[names.count - 1] : names[0]
         let words = entry.comment ?? entry.text
         // under a comment the card still says what changed; else what the page is
         let detail = entry.comment == nil ? entry.summary : (entry.text.isEmpty ? entry.summary : entry.text)
-        return HTML.li([
-            "class": "wc-docs-post",
-            "data-kind": entry.kind,
-            "data-subjects": entry.subjects.map(\.id.rawValue).joined(separator: " "),
-            "data-records": entry.records.joined(separator: " "),
-            "data-provenance": entry.provenance ?? "",
-        ]) {
-            HTML.span(["class": "wc-docs-post__mark", "aria-hidden": "true"]) { HTML.text(Self.initials(names[0])) }
-            HTML.div(["class": "wc-docs-post__main"]) {
-                HTML.p(["class": "wc-docs-post__head"]) {
-                    HTML.strong(["class": "wc-docs-post__name"]) { HTML.text(name) }
-                    HTML.span(["class": "wc-docs-post__change"]) { HTML.text(copy.changes[entry.change.rawValue] ?? entry.change.rawValue) }
-                    HTML.el(.time, ["class": "wc-docs-post__date", "datetime": entry.day.iso]) { HTML.text(entry.day.label(copy)) }
-                    if let release = entry.release {
-                        if let href = release.href {
-                            HTML.a(href, ["class": "wc-docs-tag wc-docs-post__release"]) { HTML.text(release.label) }
-                        } else {
-                            HTML.span(["class": "wc-docs-tag wc-docs-post__release"]) { HTML.text(release.label) }
-                        }
-                    }
-                    if entry.provenance == "agent" {
-                        HTML.span(["class": "wc-docs-tag wc-docs-tag--agent"]) { HTML.text(copy.ai) }
-                    }
-                }
-                if !words.isEmpty {
-                    HTML.p(["class": "wc-docs-post__words"]) { HTML.text(words) }
-                }
-                HTML.a(entry.href, ["class": "wc-docs-post__card"]) {
-                    HTML.span(["class": "wc-docs-tag wc-docs-tag--\(entry.kind)"]) { HTML.text(entry.recordKind?.label ?? copy.article) }
-                    HTML.strong(["class": "wc-docs-post__title"]) { HTML.text(entry.title) }
-                    if let detail, !detail.isEmpty, detail != words {
-                        HTML.span(["class": "wc-docs-post__detail"]) { HTML.text(detail) }
-                    }
-                }
-            }
+        var tags: [FeedPost.Tag] = []
+        if let release = entry.release {
+            tags.append(.init(release.label, href: release.href))
         }
+        if entry.provenance == "agent" {
+            tags.append(.init(copy.ai, tone: .warning))
+        }
+        return FeedPost(
+            by: (entry.by.isEmpty ? [presentation.author ?? copy.unsigned] : entry.by).map { .init($0) },
+            action: copy.changes[entry.change.rawValue] ?? entry.change.rawValue,
+            date: entry.day.label(copy),
+            datetime: entry.day.iso,
+            tags: tags,
+            words: words,
+            cards: [
+                .init(
+                    entry.title,
+                    tag: .init(entry.recordKind?.label ?? copy.article, tone: entry.kind == Self.articleKind ? .accent : .plain),
+                    detail: detail == words ? nil : detail,
+                    href: entry.href
+                ),
+            ],
+            facets: [
+                "kind": [entry.kind],
+                "subject": entry.subjects.map(\.id.rawValue),
+                "provenance": entry.provenance.map { [$0] } ?? [],
+                "record": entry.records,
+            ]
+        )
+    }
+
+    /// The feed as posts, with its facets: what kind of thing, which
+    /// subject, who wrote it; and, from a record's page (`?record=`), that
+    /// record alone.
+    func postFeed(
+        _ presentation: Presentation = .init()
+    ) -> PostFeed {
+        let copy = presentation.copy
+        let feed = feed
+        var kinds: [PostFeed.Facet.Option] = []
+        var subjects: [Subject] = []
+        for entry in feed {
+            if !kinds.contains(where: { $0.value == entry.kind }) { kinds.append(.init(entry.kind, entry.recordKind?.label ?? copy.article)) }
+            for subject in entry.subjects where !subjects.contains(subject) { subjects.append(subject) }
+        }
+        let written = feed.contains { $0.provenance != nil }
+        return PostFeed(
+            feed.map { post($0, presentation) },
+            facets: [
+                .init("kind", label: copy.kind, options: kinds),
+                .init("subject", label: copy.subject, options: subjects.map { .init($0.id.rawValue, $0.label) }),
+                .init("provenance", label: copy.written, options: written ? [.init("person", copy.byPerson), .init("assisted", copy.assisted), .init("agent", copy.byModel)] : []),
+                .init("record", label: copy.record, options: records.map { .init($0.id, $0.title) }, control: .address(clear: copy.showEverything)),
+            ],
+            copy: .init(count: copy.entries, countOf: copy.entriesOf, search: copy.searchFeed, and: copy.and)
+        )
     }
 
     /// For a home: the newest entries and the way to all of them, then
@@ -306,11 +314,7 @@ public extension DocsCompendium {
                     HTML.a(href) { HTML.text(copy.filled(copy.allEntries, ["n": "\(feed.count)"])) }
                 }
             },
-            HTML.ol(["class": "wc-docs-feed"]) {
-                for entry in feed.prefix(limit) {
-                    self.entry(entry, presentation)
-                }
-            },
+            postFeed(presentation).list(limit: limit),
         ] + (figure.map { figure in
             [
                 HTML.div(["class": "wc-docs-feed-head"]) {
@@ -322,72 +326,23 @@ public extension DocsCompendium {
         } ?? [])
     }
 
-    /// The whole feed with its facets: what kind of thing, which subject,
-    /// who wrote it; and, from a record's page (`?record=`), that record
-    /// alone. A `<main id="content">` for the docs app's shell.
+    /// The whole feed with its filters (`postFeed`). A `<main id="content">`
+    /// for the docs app's shell.
     func latestPage(
         title: String,
         lead: String,
         _ presentation: Presentation = .init()
     ) -> ReusableComponentNodes {
-        let copy = presentation.copy
-        let feed = feed
-        var kinds: [(String, String)] = []
-        var subjects: [Subject] = []
-        for entry in feed {
-            if !kinds.contains(where: { $0.0 == entry.kind }) { kinds.append((entry.kind, entry.recordKind?.label ?? copy.article)) }
-            for subject in entry.subjects where !subjects.contains(subject) { subjects.append(subject) }
-        }
-        let written = feed.contains { $0.provenance != nil }
-
-        func chips(
-            _ name: String,
-            facet: String,
-            _ values: [(String, String)]
-        ) -> any HTMLNode {
-            HTML.div(["class": "wc-docs-filters__row"]) {
-                HTML.span(["class": "wc-docs-filters__name"]) { HTML.text(name) }
-                for (value, label) in values {
-                    HTML.el(.button, ["type": "button", "class": "wc-docs-chip", "data-facet": facet, "data-value": value, "aria-pressed": "false"]) {
-                        HTML.text(label)
-                    }
-                }
-            }
-        }
-
-        return .body(
+        .body(
             [
                 HTML.main(["id": "content", "class": "wc-docs-latest"]) {
                     HTML.h1 { HTML.text(title) }
                     HTML.p(["class": "wc-docs-latest__lead"]) { HTML.text(lead) }
-                    HTML.div(["class": "wc-docs-filters", "data-feed-filters": "", "data-count": copy.entries, "data-count-of": copy.entriesOf]) {
-                        HTML.el(.input, ["type": "search", "class": "wc-docs-filters__search", "placeholder": copy.searchFeed, "aria-label": copy.searchFeed])
-                        chips(copy.kind, facet: "kind", kinds)
-                        if !subjects.isEmpty {
-                            chips(copy.subject, facet: "subject", subjects.map { ($0.id.rawValue, $0.label) })
-                        }
-                        if written {
-                            chips(copy.written, facet: "provenance", [("person", copy.byPerson), ("assisted", copy.assisted), ("agent", copy.byModel)])
-                        }
-                        HTML.div(HTML.attrs(["class": "wc-docs-filters__row", "data-record-filter": ""], .bool("hidden", true))) {
-                            HTML.span(["class": "wc-docs-filters__name"]) { HTML.text(copy.record) }
-                            HTML.span(["data-record-label": ""]) {}
-                            HTML.el(.button, ["type": "button", "class": "wc-docs-chip", "data-record-clear": ""]) { HTML.text(copy.showEverything) }
-                        }
-                        for record in records {
-                            HTML.span(HTML.attrs(["data-record-name": record.id, "data-label": record.title], .bool("hidden", true))) {}
-                        }
-                    }
-                    HTML.ol(["class": "wc-docs-feed", "data-feed": ""]) {
-                        for entry in feed {
-                            self.entry(entry, presentation)
-                        }
-                    }
-                    HTML.p(["class": "wc-docs-feed-count", "data-feed-count": ""]) { HTML.text(copy.filled(copy.entries, ["n": "\(feed.count)"])) }
+                    postFeed(presentation).node()
                 }
             ],
             stylesheets: [Self.stylesheet()],
-            scripts: [Self.feedScript]
+            scripts: [PostFeed.script]
         )
     }
 }

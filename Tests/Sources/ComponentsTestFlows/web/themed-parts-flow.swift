@@ -36,6 +36,7 @@ enum ThemedPartsFlowSuite:
                 (PlaceList.block, PlaceList.css().render(), PlaceList.Token.allCases.map(PlaceList.variable)),
                 (AreaCheck.block, AreaCheck.css().render(), AreaCheck.Token.allCases.map(AreaCheck.variable)),
                 (NewsCard.block, NewsCard.css().render(), NewsCard.Token.allCases.map(NewsCard.variable)),
+                (PostFeed.block, PostFeed.css().render(), PostFeed.Token.allCases.map(PostFeed.variable)),
                 (ContentsRail.block, ContentsRail.css().render(), ContentsRail.Token.allCases.map(ContentsRail.variable)),
                 (LegalDocument.block, LegalDocument.css().render(), LegalDocument.Token.allCases.map(LegalDocument.variable)),
                 (ProductCard.block, ProductCard.css().render(), ProductCard.Token.allCases.map(ProductCard.variable)),
@@ -275,6 +276,24 @@ enum ThemedPartsFlowSuite:
             try Expect.true(news.contains("class=\"wc-news wc-news--featured\"") && news.contains("id=\"powned\"") && news.contains("<h2"), "news.card")
             try Expect.equal(news.components(separatedBy: "wc-news__link--primary").count - 1, 1, "news.one-primary")
             try Expect.true(news.contains("noopener") && news.contains("data-filter-values=\"press\""), "news.external-and-filter")
+
+            let feed = PostFeed(
+                [
+                    .init(id: "powned", by: [.init("Site", mark: "ST")], date: "20 oktober 2025", datetime: "2025-10-20", words: "Samen gemaakt.", cards: [.init("PowNed", tag: .init("In de media"), href: "https://x", external: true)], links: [.init("Video", href: "https://y")], facets: ["soort": ["press"]]),
+                    .init(by: [.init("Ada Lovelace"), .init("Bo")], date: "1 mei 2025", datetime: "2025-05-01", words: "Hoi", facets: ["soort": ["bericht"]]),
+                ],
+                facets: [.init("soort", label: "Soort", options: [.init("press", "In de media"), .init("bericht", "Bericht")])],
+                copy: .init(count: "{n} berichten", countOf: "{n} van {total} berichten", and: "en"),
+                id: "news",
+                level: 2
+            )
+            let feedHTML = feed.node().map { html($0) }.joined()
+                .replacingOccurrences(of: ">\\s+", with: ">", options: .regularExpression)
+                .replacingOccurrences(of: "\\s+<", with: "<", options: .regularExpression)
+            try Expect.true(feedHTML.contains("id=\"powned\"") && feedHTML.contains("data-soort=\"press\"") && feedHTML.contains("<h2 class=\"wc-feed__title\""), "feed.post")
+            try Expect.true(feedHTML.contains("data-facet=\"soort\" data-value=\"press\"") && feedHTML.contains("2 berichten"), "feed.filters")
+            try Expect.true(feedHTML.contains("Ada Lovelace en Bo") && feedHTML.contains(">AL<") && feedHTML.contains(">ST<"), "feed.authors")
+            try Expect.true(feedHTML.contains("noopener") && !feedHTML.contains("<iframe") && !feedHTML.contains("type=\"search\""), "feed.external-links-and-no-search")
 
             let product = RecommendedProduct(
                 id: "lijn",

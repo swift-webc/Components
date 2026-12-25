@@ -153,22 +153,25 @@ enum DocsCompendiumFlowSuite: TestFlowRegistry {
                     .replacingOccurrences(of: "\\s+<", with: "<", options: .regularExpression)
             }
             let latest = compact(compendium.latestPage(title: "Latest", lead: "Everything").body.snippet())
-            try Expect.equal(latest.components(separatedBy: "class=\"wc-docs-post\"").count - 1, 5, "pages.latest-entries")
+            try Expect.equal(latest.components(separatedBy: "class=\"wc-feed__post\"").count - 1, 5, "pages.latest-entries")
             for facet in ["data-facet=\"kind\" data-value=\"system\"", "data-facet=\"kind\" data-value=\"article\"", "data-facet=\"subject\" data-value=\"craft\"", "data-facet=\"provenance\" data-value=\"agent\""] {
                 try Expect.true(latest.contains(facet), "pages.facet \(facet)")
             }
 
             // a post: the signer's mark and name, their comment over what changed; unsigned ones carry the site's author
-            try Expect.true(latest.contains("wc-docs-post__mark") && latest.contains(">AA<"), "pages.post-mark")
+            try Expect.true(latest.contains("wc-feed__mark") && latest.contains(">AA<"), "pages.post-mark")
             try Expect.true(latest.contains(">Ada Author<"), "pages.post-name")
-            try Expect.true(latest.contains("class=\"wc-docs-post__words\">The Method, as a record.<"), "pages.post-comment")
-            try Expect.true(latest.contains("class=\"wc-docs-post__detail\">First version.<"), "pages.post-what-changed")
+            try Expect.true(latest.contains("class=\"wc-feed__words\">The Method, as a record.<"), "pages.post-comment")
+            try Expect.true(latest.contains("class=\"wc-feed__detail\">First version.<"), "pages.post-what-changed")
             try Expect.true(latest.contains(">The editors<"), "pages.post-unsigned")
             let signed = compact(compendium.latestPage(title: "Latest", lead: "Everything", .init(author: "Site Owner")).body.snippet())
             try Expect.true(signed.contains(">Site Owner<") && !signed.contains(">The editors<"), "pages.post-default-author")
 
+            // from a record's page: that record alone
+            try Expect.true(latest.contains("data-facet-row=\"record\"") && latest.contains("data-facet-name=\"method\""), "pages.record-facet")
+
             let home = compendium.latestSection(presentation, limit: 2).snippet()
-            try Expect.equal(home.components(separatedBy: "class=\"wc-docs-post\"").count - 1, 2, "pages.home-limit")
+            try Expect.equal(home.components(separatedBy: "class=\"wc-feed__post\"").count - 1, 2, "pages.home-limit")
             try Expect.equal(home.components(separatedBy: "class=\"wc-docs-graph__edge").count - 1, 2, "pages.home-edges")
             return []
         },

@@ -1,5 +1,4 @@
 import CSS
-import JS
 
 public extension DocsCompendium {
     private static func rule(
@@ -16,15 +15,16 @@ public extension DocsCompendium {
         let muted = "var(--wc-color-text-muted)"
         let border = "var(--wc-color-border-subtle)"
         let accent = "var(--wc-docs-accent, var(--wc-color-link))"
+        let feed = PostFeed.css()
         return CSSStyleSheet(rules: [
-            Self.rule(".wc-docs-feed a, .wc-docs-latest a", [
+            Self.rule(".wc-docs-latest a", [
                 ("color", "var(--wc-color-link)"),
                 ("text-decoration-thickness", "1px"),
                 ("text-underline-offset", ".18em"),
                 ("text-decoration-color", "color-mix(in oklab, var(--wc-color-link) 45%, transparent)"),
             ]),
-            Self.rule(".wc-docs-feed a:visited, .wc-docs-latest a:visited", [("color", "var(--wc-color-link)")]),
-            Self.rule(".wc-docs-feed a:hover, .wc-docs-latest a:hover", [("text-decoration-color", "currentColor")]),
+            Self.rule(".wc-docs-latest :where(a:visited)", [("color", "var(--wc-color-link)")]),
+            Self.rule(".wc-docs-latest a:hover", [("text-decoration-color", "currentColor")]),
 
             // tags and claims
             Self.rule(".wc-docs-tag", [
@@ -87,155 +87,8 @@ public extension DocsCompendium {
             Self.rule(".wc-docs-latest__lead", [("margin", "0 0 22px"), ("color", muted)]),
             Self.rule(".wc-docs-feed-head", [("display", "flex"), ("align-items", "baseline"), ("justify-content", "space-between"), ("gap", "16px"), ("margin", "34px 0 4px")]),
             Self.rule(".wc-docs-feed-head h2", [("margin", "0"), ("font-size", "1.15rem")]),
-Self.rule(".wc-docs-feed", [("list-style", "none"), ("margin", "0"), ("padding", "0")]),
-            // a post: the author's mark, then who and when, their words, the page as a card
-            Self.rule(".wc-docs-post", [
-                ("display", "grid"),
-                ("grid-template-columns", "2.5rem minmax(0, 1fr)"),
-                ("gap", "0 14px"),
-                ("padding", "18px 0"),
-                ("border-bottom", "1px solid \(border)"),
-            ]),
-            Self.rule(".wc-docs-post[hidden]", [("display", "none")]),
-            Self.rule(".wc-docs-post__mark", [
-                ("display", "grid"),
-                ("place-items", "center"),
-                ("width", "2.5rem"),
-                ("height", "2.5rem"),
-                ("border-radius", "50%"),
-                ("background", "color-mix(in oklab, \(accent) 18%, var(--wc-color-surface))"),
-                ("color", "var(--wc-color-text)"),
-                ("font-size", ".8rem"),
-                ("font-weight", "650"),
-                ("letter-spacing", ".02em"),
-            ]),
-            Self.rule(".wc-docs-post__main", [("min-width", "0")]),
-            Self.rule(".wc-docs-post__head", [
-                ("display", "flex"),
-                ("flex-wrap", "wrap"),
-                ("align-items", "baseline"),
-                ("gap", "2px 8px"),
-                ("margin", "0"),
-                ("font-size", ".9rem"),
-                ("line-height", "1.4"),
-                ("color", muted),
-            ]),
-            Self.rule(".wc-docs-post__name", [("color", "var(--wc-color-text)"), ("font-weight", "650")]),
-            Self.rule(".wc-docs-post__date::before", [("content", "\"· \"")]),
-            Self.rule(".wc-docs-post__date", [("font-variant-numeric", "tabular-nums")]),
-            Self.rule(".wc-docs-feed a.wc-docs-post__release, .wc-docs-latest a.wc-docs-post__release", [("color", muted), ("text-decoration", "none")]),
-            Self.rule(".wc-docs-post__words", [("margin", "6px 0 0"), ("font-size", "1rem"), ("line-height", "1.5"), ("color", "var(--wc-color-text)"), ("max-width", "68ch")]),
-            Self.rule(".wc-docs-feed a.wc-docs-post__card, .wc-docs-latest a.wc-docs-post__card", [
-                ("display", "grid"),
-                ("justify-items", "start"),
-                ("gap", "5px"),
-                ("margin-top", "10px"),
-                ("padding", "12px 14px"),
-                ("border", "1px solid \(border)"),
-                ("border-radius", "var(--wc-radius-m, 10px)"),
-                ("background", "var(--wc-color-surface)"),
-                ("color", "var(--wc-color-text)"),
-                ("text-decoration", "none"),
-                ("max-width", "68ch"),
-            ]),
-            Self.rule(".wc-docs-feed a.wc-docs-post__card:hover, .wc-docs-latest a.wc-docs-post__card:hover", [("border-color", accent)]),
-            Self.rule(".wc-docs-post__title", [("font-weight", "600"), ("line-height", "1.35")]),
-            Self.rule(".wc-docs-post__detail", [("font-size", ".9rem"), ("line-height", "1.45"), ("color", muted)]),
-            Self.rule(".wc-docs-filters", [("display", "grid"), ("gap", "10px"), ("margin", "0 0 10px")]),
-            Self.rule(".wc-docs-filters__search", [
-                ("width", "100%"),
-                ("box-sizing", "border-box"),
-                ("padding", "10px 14px"),
-                ("border", "1px solid \(border)"),
-                ("border-radius", "var(--wc-radius-m, 10px)"),
-                ("background", "var(--wc-color-surface)"),
-                ("color", "var(--wc-color-text)"),
-                ("font", "inherit"),
-            ]),
-            Self.rule(".wc-docs-filters__row", [("display", "flex"), ("flex-wrap", "wrap"), ("align-items", "center"), ("gap", "6px")]),
-            Self.rule(".wc-docs-filters__name", [("min-width", "4.6rem"), ("font-size", ".78rem"), ("letter-spacing", ".06em"), ("text-transform", "uppercase"), ("color", muted)]),
-            Self.rule(".wc-docs-chip", [
-                ("padding", "3px 11px"),
-                ("border", "1px solid \(border)"),
-                ("border-radius", "var(--wc-radius-pill, 999px)"),
-                ("background", "transparent"),
-                ("color", "var(--wc-color-text)"),
-                ("font", "inherit"),
-                ("font-size", ".86rem"),
-                ("cursor", "pointer"),
-            ]),
-            Self.rule(".wc-docs-chip[aria-pressed=\"true\"]", [("border-color", "\(accent)"), ("color", "\(accent)")]),
-            Self.rule(".wc-docs-feed-count", [("margin", "10px 0 0"), ("font-size", ".86rem"), ("color", muted)]),
-        ], media: [
-            CSS.media("(max-width: 640px)", [
-                Self.rule(".wc-docs-post", [("grid-template-columns", "2rem minmax(0, 1fr)"), ("gap", "0 10px")]),
-                Self.rule(".wc-docs-post__mark", [("width", "2rem"), ("height", "2rem"), ("font-size", ".7rem")]),
-            ]),
-        ])
-    }
-
-    /// The feed's filters: text, one value per facet, and the address
-    /// (`?record=`, `?subject=`, `?kind=`, `?provenance=`), so a record
-    /// can link to the articles on it.
-    static var feedScript: JSScript {
-        JSSource(#"""
-(() => {
-"use strict";
-const root = document.querySelector("[data-feed-filters]");
-if (!root) return;
-const entries = [...document.querySelectorAll("[data-feed] > li")];
-const search = root.querySelector("input");
-const count = document.querySelector("[data-feed-count]");
-const state = { kind: "", subject: "", provenance: "", record: "" };
-const query = new URLSearchParams(location.search);
-for (const key of Object.keys(state)) state[key] = query.get(key) || "";
-
-function apply() {
-  const words = search.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  let shown = 0;
-  for (const entry of entries) {
-    const data = entry.dataset;
-    const ok = (!state.kind || data.kind === state.kind)
-      && (!state.provenance || data.provenance === state.provenance)
-      && (!state.subject || data.subjects.split(" ").includes(state.subject))
-      && (!state.record || data.records.split(" ").includes(state.record))
-      && words.every(word => entry.textContent.toLowerCase().includes(word));
-    entry.hidden = !ok;
-    if (ok) shown += 1;
-  }
-  for (const chip of root.querySelectorAll("[data-facet]")) {
-    chip.setAttribute("aria-pressed", String(state[chip.dataset.facet] === chip.dataset.value));
-  }
-  const record = root.querySelector("[data-record-filter]");
-  if (record) {
-    record.hidden = !state.record;
-    if (state.record) {
-      const named = document.querySelector(`[data-record-name="${CSS.escape(state.record)}"]`);
-      record.querySelector("[data-record-label]").textContent = named ? named.dataset.label : state.record;
-    }
-  }
-  if (count) count.textContent = (shown === entries.length ? root.dataset.count : root.dataset.countOf).replace("{n}", shown).replace("{total}", entries.length);
-  const next = new URLSearchParams();
-  for (const [key, value] of Object.entries(state)) if (value) next.set(key, value);
-  history.replaceState(null, "", next.size ? `?${next}` : location.pathname);
-}
-
-root.addEventListener("click", event => {
-  const chip = event.target.closest("[data-facet]");
-  if (chip) {
-    const facet = chip.dataset.facet;
-    state[facet] = state[facet] === chip.dataset.value ? "" : chip.dataset.value;
-    apply();
-    return;
-  }
-  if (event.target.closest("[data-record-clear]")) {
-    state.record = "";
-    apply();
-  }
-});
-search.addEventListener("input", apply);
-apply();
-})();
-"""#).as_inline_script()
+            // the posts and their filters are PostFeed's, in this accent
+            Self.rule(".wc-feed, .wc-feed__filters", [("--wc-feed-accent", accent)]),
+        ] + feed.rules, media: feed.media)
     }
 }
