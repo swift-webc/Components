@@ -173,8 +173,11 @@ enum SiteSyntax {
         var file: String?
         var kind: String?
         var terms: String?
+        var published: String?
+        var modified: String?
 
-        /// `, audience: …, listing: …, file: …, kind: …, terms: …` for
+        /// `, audience: …, listing: …, file: …, kind: …, terms: …,
+        /// published: …, modified: …` for
         /// what is given.
         var extraArguments: String {
             (audience.map { ", audience: \($0)" } ?? "")
@@ -182,6 +185,8 @@ enum SiteSyntax {
                 + (file.map { ", file: \($0)" } ?? "")
                 + (kind.map { ", kind: \($0)" } ?? "")
                 + (terms.map { ", terms: \($0)" } ?? "")
+                + (published.map { ", published: \($0)" } ?? "")
+                + (modified.map { ", modified: \($0)" } ?? "")
         }
     }
 
@@ -265,6 +270,10 @@ enum SiteSyntax {
                     marker.kind = argument.expression.trimmedDescription
                 case "terms":
                     marker.terms = argument.expression.trimmedDescription
+                case "published":
+                    marker.published = argument.expression.trimmedDescription
+                case "modified":
+                    marker.modified = argument.expression.trimmedDescription
                 default:
                     break
                 }

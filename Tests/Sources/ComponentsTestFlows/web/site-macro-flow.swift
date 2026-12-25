@@ -31,7 +31,7 @@ extension FixtureSites {
             }
         }
 
-        @Page(title: "Contact")
+        @Page(title: "Contact", published: "2026-05-01", modified: "2026-06-02")
         static var contact: Site.Page
 
         @Page(title: "Specimen", audience: .internal)
@@ -81,6 +81,8 @@ enum SiteMacroFlowSuite: TestFlowRegistry {
             try Expect.equal(Shop.prices.href, "/prices.html", "site-macros.file")
             try Expect.equal(Shop.prices.identifier.rawValue, "prices", "site-macros.file-identifier")
             try Expect.equal(Shop.contact.audience, .everyone, "site-macros.audience-default")
+            try Expect.equal(Shop.contact.dates, .init(published: "2026-05-01", modified: "2026-06-02"), "site-macros.dates")
+            try Expect.equal(Shop.prices.dates.last, nil, "site-macros.dates-default")
             try Expect.equal(Shop.receipt.listing, .unlisted, "site-macros.listing")
             try Expect.equal(Shop.receipt.href, "/receipt.html", "site-macros.listing-with-file")
             try Expect.equal(Shop.contact.listing, .listed, "site-macros.listing-default")

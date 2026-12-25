@@ -39,7 +39,9 @@ public macro Index(
     audience: Audience = .everyone,
     listing: Site.Listing = .listed,
     kind: Site.Page.Kind? = nil,
-    terms: [String] = []
+    terms: [String] = [],
+    published: Site.Profile.Day? = nil,
+    modified: Site.Profile.Day? = nil
 ) = #externalMacro(
     module: "SiteMacrosPlugin",
     type: "PageMacro"
@@ -52,6 +54,8 @@ public macro Index(
 /// test);
 /// `file` makes it a file page (`file: .text(.html)`: `/contact.html`, the
 /// URL form existing sites keep) instead of a directory page (`/contact/`).
+/// `published` and `modified` (`"2026-12-25"`) are when the content came and
+/// last really changed: the sitemap's `lastmod`. Unknown ones stay out.
 @attached(accessor)
 public macro Page(
     _ segment: String? = nil,
@@ -61,7 +65,9 @@ public macro Page(
     listing: Site.Listing = .listed,
     file: AnyFileType? = nil,
     kind: Site.Page.Kind? = nil,
-    terms: [String] = []
+    terms: [String] = [],
+    published: Site.Profile.Day? = nil,
+    modified: Site.Profile.Day? = nil
 ) = #externalMacro(
     module: "SiteMacrosPlugin",
     type: "PageMacro"
@@ -77,7 +83,9 @@ public macro Section(
     audience: Audience = .everyone,
     listing: Site.Listing = .listed,
     kind: Site.Page.Kind? = nil,
-    terms: [String] = []
+    terms: [String] = [],
+    published: Site.Profile.Day? = nil,
+    modified: Site.Profile.Day? = nil
 ) = #externalMacro(
     module: "SiteMacrosPlugin",
     type: "SectionMacro"
