@@ -18,13 +18,18 @@ public extension DocsCompendium {
     struct Presentation: Sendable {
         public var copy: Copy
         public var latestHref: String?
+        /// Whose name a post carries when its revision names nobody; nil
+        /// uses the copy's (`The editors`).
+        public var author: String?
 
         public init(
             copy: Copy = .english,
-            latestHref: String? = nil
+            latestHref: String? = nil,
+            author: String? = nil
         ) {
             self.copy = copy
             self.latestHref = latestHref
+            self.author = author
         }
     }
 
@@ -219,28 +224,61 @@ public extension DocsCompendium {
 
     // MARK: - The feed
 
+    /// Two letters for a name's mark: "Ada Lovelace" is AL.
+    internal static func initials(
+        _ name: String
+    ) -> String {
+        let words = name.split(separator: " ").filter { $0.first?.isLetter ?? false }
+        let letters = words.count > 1 ? [words.first, words.last].compactMap { $0?.first } : Array(name.filter(\.isLetter).prefix(2))
+        return String(letters).uppercased()
+    }
+
+    /// A post: who, what they did and when; their words, or what changed;
+    /// the page as a card.
     internal func entry(
         _ entry: FeedEntry,
-        _ copy: Copy
+        _ presentation: Presentation
     ) -> any HTMLNode {
-        HTML.li([
-            "class": "wc-docs-feed__entry",
+        let copy = presentation.copy
+        let names = entry.by.isEmpty ? [presentation.author ?? copy.unsigned] : entry.by
+        let name = names.count > 1 ? names.dropLast().joined(separator: ", ") + " \(copy.and) " + names[names.count - 1] : names[0]
+        let words = entry.comment ?? entry.text
+        // under a comment the card still says what changed; else what the page is
+        let detail = entry.comment == nil ? entry.summary : (entry.text.isEmpty ? entry.summary : entry.text)
+        return HTML.li([
+            "class": "wc-docs-post",
             "data-kind": entry.kind,
             "data-subjects": entry.subjects.map(\.id.rawValue).joined(separator: " "),
             "data-records": entry.records.joined(separator: " "),
             "data-provenance": entry.provenance ?? "",
         ]) {
-            HTML.el(.time, ["class": "wc-docs-feed__date", "datetime": entry.day.iso]) { HTML.text(entry.day.label(copy)) }
-            HTML.div(["class": "wc-docs-feed__line"]) {
-                HTML.span(["class": "wc-docs-tag wc-docs-tag--\(entry.kind)"]) { HTML.text(entry.recordKind?.label ?? copy.article) }
-                HTML.a(entry.href, ["class": "wc-docs-feed__title"]) { HTML.text(entry.title) }
-                HTML.span(["class": "wc-docs-feed__change"]) { HTML.text(copy.changes[entry.change.rawValue] ?? entry.change.rawValue) }
-                if entry.provenance == "agent" {
-                    HTML.span(["class": "wc-docs-tag wc-docs-tag--agent"]) { HTML.text(copy.ai) }
+            HTML.span(["class": "wc-docs-post__mark", "aria-hidden": "true"]) { HTML.text(Self.initials(names[0])) }
+            HTML.div(["class": "wc-docs-post__main"]) {
+                HTML.p(["class": "wc-docs-post__head"]) {
+                    HTML.strong(["class": "wc-docs-post__name"]) { HTML.text(name) }
+                    HTML.span(["class": "wc-docs-post__change"]) { HTML.text(copy.changes[entry.change.rawValue] ?? entry.change.rawValue) }
+                    HTML.el(.time, ["class": "wc-docs-post__date", "datetime": entry.day.iso]) { HTML.text(entry.day.label(copy)) }
+                    if let release = entry.release {
+                        if let href = release.href {
+                            HTML.a(href, ["class": "wc-docs-tag wc-docs-post__release"]) { HTML.text(release.label) }
+                        } else {
+                            HTML.span(["class": "wc-docs-tag wc-docs-post__release"]) { HTML.text(release.label) }
+                        }
+                    }
+                    if entry.provenance == "agent" {
+                        HTML.span(["class": "wc-docs-tag wc-docs-tag--agent"]) { HTML.text(copy.ai) }
+                    }
                 }
-            }
-            if !entry.text.isEmpty {
-                HTML.p(["class": "wc-docs-feed__text"]) { HTML.text(entry.text) }
+                if !words.isEmpty {
+                    HTML.p(["class": "wc-docs-post__words"]) { HTML.text(words) }
+                }
+                HTML.a(entry.href, ["class": "wc-docs-post__card"]) {
+                    HTML.span(["class": "wc-docs-tag wc-docs-tag--\(entry.kind)"]) { HTML.text(entry.recordKind?.label ?? copy.article) }
+                    HTML.strong(["class": "wc-docs-post__title"]) { HTML.text(entry.title) }
+                    if let detail, !detail.isEmpty, detail != words {
+                        HTML.span(["class": "wc-docs-post__detail"]) { HTML.text(detail) }
+                    }
+                }
             }
         }
     }
@@ -270,7 +308,7 @@ public extension DocsCompendium {
             },
             HTML.ol(["class": "wc-docs-feed"]) {
                 for entry in feed.prefix(limit) {
-                    self.entry(entry, copy)
+                    self.entry(entry, presentation)
                 }
             },
         ] + (figure.map { figure in
@@ -290,8 +328,9 @@ public extension DocsCompendium {
     func latestPage(
         title: String,
         lead: String,
-        copy: Copy = .english
+        _ presentation: Presentation = .init()
     ) -> ReusableComponentNodes {
+        let copy = presentation.copy
         let feed = feed
         var kinds: [(String, String)] = []
         var subjects: [Subject] = []
@@ -341,7 +380,7 @@ public extension DocsCompendium {
                     }
                     HTML.ol(["class": "wc-docs-feed", "data-feed": ""]) {
                         for entry in feed {
-                            self.entry(entry, copy)
+                            self.entry(entry, presentation)
                         }
                     }
                     HTML.p(["class": "wc-docs-feed-count", "data-feed-count": ""]) { HTML.text(copy.filled(copy.entries, ["n": "\(feed.count)"])) }

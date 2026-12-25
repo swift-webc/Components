@@ -44,6 +44,10 @@ public extension DocsCompendium {
         public var entries: String
         public var entriesOf: String
         public var ai: String
+        /// The name on a post nobody signed.
+        public var unsigned: String
+        /// Between the last two names: "A and B".
+        public var and: String
         /// `DocsArticleHistoryKind` raw values to words.
         public var changes: [String: String]
 
@@ -88,6 +92,8 @@ public extension DocsCompendium {
             entries: "{n} entries",
             entriesOf: "{n} of {total} entries",
             ai: "AI",
+            unsigned: "The editors",
+            and: "and",
             changes: ["published": "published", "revised": "revised", "updated": "updated", "corrected": "corrected", "expanded": "expanded", "commentary": "commentary"]
         )
 
@@ -132,6 +138,8 @@ public extension DocsCompendium {
             entries: "{n} wijzigingen",
             entriesOf: "{n} van {total} wijzigingen",
             ai: "AI",
+            unsigned: "De redactie",
+            and: "en",
             changes: ["published": "gepubliceerd", "revised": "herzien", "updated": "bijgewerkt", "corrected": "gecorrigeerd", "expanded": "aangevuld", "commentary": "commentaar"]
         )
 

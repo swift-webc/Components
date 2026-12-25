@@ -28,7 +28,7 @@ enum DocsCompendiumFlowSuite: TestFlowRegistry {
         page: page(["systems", "method"], "The Method", "A method"),
         subjects: [craft],
         revisions: [
-            .init(first, .published, "First version.", post: "The Method, as a record."),
+            .init(first, .published, "First version.", comment: "The Method, as a record.", by: ["Ada Author"]),
             .init(second, .revised, "The second chapter rewritten."),
         ],
         relations: [.init(.createdBy, "author"), .init(.teaches, "technique")],
@@ -87,7 +87,8 @@ enum DocsCompendiumFlowSuite: TestFlowRegistry {
             try Expect.equal(feed.first?.href, "/systems/method/", "feed.newest")
             try Expect.equal(feed.map(\.day), feed.map(\.day).sorted(by: >), "feed.order")
             try Expect.equal(feed.first { $0.kind == Compendium.articleKind }?.records ?? [], ["method", "technique"], "feed.article-records")
-            try Expect.equal(feed.last { $0.href == "/systems/method/" }?.text, "The Method, as a record.", "feed.post")
+            try Expect.equal(feed.last { $0.href == "/systems/method/" }?.comment, "The Method, as a record.", "feed.comment")
+            try Expect.equal(feed.last { $0.href == "/systems/method/" }?.by ?? [], ["Ada Author"], "feed.by")
 
             let unsound = Compendium(
                 records: [
@@ -144,14 +145,30 @@ enum DocsCompendiumFlowSuite: TestFlowRegistry {
             let dutch = text(compendium.chapter(reading, .init(copy: .dutch)))
             try Expect.true(dutch.contains("stand van 5 jan 2026"), "pages.dutch")
 
-            let latest = compendium.latestPage(title: "Latest", lead: "Everything").body.snippet()
-            try Expect.equal(latest.components(separatedBy: "class=\"wc-docs-feed__entry\"").count - 1, 5, "pages.latest-entries")
+            // the markup without the printer's line breaks between tags and text
+            func compact(
+                _ html: String
+            ) -> String {
+                html.replacingOccurrences(of: ">\\s+", with: ">", options: .regularExpression)
+                    .replacingOccurrences(of: "\\s+<", with: "<", options: .regularExpression)
+            }
+            let latest = compact(compendium.latestPage(title: "Latest", lead: "Everything").body.snippet())
+            try Expect.equal(latest.components(separatedBy: "class=\"wc-docs-post\"").count - 1, 5, "pages.latest-entries")
             for facet in ["data-facet=\"kind\" data-value=\"system\"", "data-facet=\"kind\" data-value=\"article\"", "data-facet=\"subject\" data-value=\"craft\"", "data-facet=\"provenance\" data-value=\"agent\""] {
                 try Expect.true(latest.contains(facet), "pages.facet \(facet)")
             }
 
+            // a post: the signer's mark and name, their comment over what changed; unsigned ones carry the site's author
+            try Expect.true(latest.contains("wc-docs-post__mark") && latest.contains(">AA<"), "pages.post-mark")
+            try Expect.true(latest.contains(">Ada Author<"), "pages.post-name")
+            try Expect.true(latest.contains("class=\"wc-docs-post__words\">The Method, as a record.<"), "pages.post-comment")
+            try Expect.true(latest.contains("class=\"wc-docs-post__detail\">First version.<"), "pages.post-what-changed")
+            try Expect.true(latest.contains(">The editors<"), "pages.post-unsigned")
+            let signed = compact(compendium.latestPage(title: "Latest", lead: "Everything", .init(author: "Site Owner")).body.snippet())
+            try Expect.true(signed.contains(">Site Owner<") && !signed.contains(">The editors<"), "pages.post-default-author")
+
             let home = compendium.latestSection(presentation, limit: 2).snippet()
-            try Expect.equal(home.components(separatedBy: "class=\"wc-docs-feed__entry\"").count - 1, 2, "pages.home-limit")
+            try Expect.equal(home.components(separatedBy: "class=\"wc-docs-post\"").count - 1, 2, "pages.home-limit")
             try Expect.equal(home.components(separatedBy: "class=\"wc-docs-graph__edge").count - 1, 2, "pages.home-edges")
             return []
         },

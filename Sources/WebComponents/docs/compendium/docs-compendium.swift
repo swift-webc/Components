@@ -20,13 +20,18 @@ import Primitives
 public struct DocsCompendium: Sendable {
     public let records: [Record]
     public let articles: [Article]
+    /// Things that happened to the site as a whole (a release, an
+    /// announcement): in the feed, on no record.
+    public let notices: [Notice]
 
     public init(
         records: [Record],
-        articles: [Article] = []
+        articles: [Article] = [],
+        notices: [Notice] = []
     ) {
         self.records = records
         self.articles = articles
+        self.notices = notices
     }
 }
 
@@ -45,6 +50,15 @@ public extension DocsCompendium {
             self.year = year
             self.month = month
             self.day = day
+        }
+
+        /// From `2026-01-24`; nil for anything else.
+        public init?(
+            iso: String
+        ) {
+            let parts = iso.split(separator: "-").compactMap { Int($0) }
+            guard parts.count == 3, (1...12).contains(parts[1]), (1...31).contains(parts[2]) else { return nil }
+            self.init(parts[0], parts[1], parts[2])
         }
 
         /// `2026-01-24`.
@@ -95,29 +109,90 @@ public extension DocsCompendium {
         public static let decision = RecordKind("decision", "Decision")
         public static let policy = RecordKind("policy", "Policy")
         public static let register = RecordKind("register", "Register")
+        public static let chapter = RecordKind("chapter", "Chapter")
+        public static let tool = RecordKind("tool", "Tool")
+        public static let release = RecordKind("release", "Release")
     }
 
     /// A subject a record or an article is about: a facet of the feed.
     typealias Subject = DocsArticleSubject
 
-    /// One change to a record. `post` is the line for the feed when the
-    /// revision's own text is too dry for it.
+    /// The release a change shipped in: its label (`v0.1.10`) and where
+    /// it is described.
+    struct Release: Sendable, Hashable {
+        public let label: String
+        public let href: String?
+
+        public init(
+            _ label: String,
+            href: String? = nil
+        ) {
+            self.label = label
+            self.href = href
+        }
+    }
+
+    /// One change to a record: when, what kind, what changed, and who made
+    /// it. In the feed it is a post: `text` is what the post says unless
+    /// the author adds a `comment`, which then leads, with `text` under it.
     struct Revision: Sendable {
         public let day: Day
         public let kind: DocsArticleHistoryKind
+        /// What changed, as the record's history lists it.
         public let text: String
-        public let post: String?
+        /// The author's own words on it, for the feed.
+        public let comment: String?
+        /// Who made it, by name.
+        public let by: [String]
+        public let release: Release?
 
         public init(
             _ day: Day,
             _ kind: DocsArticleHistoryKind,
             _ text: String,
-            post: String? = nil
+            comment: String? = nil,
+            by: [String] = [],
+            release: Release? = nil
         ) {
             self.day = day
             self.kind = kind
             self.text = text
-            self.post = post
+            self.comment = comment
+            self.by = by
+            self.release = release
+        }
+    }
+
+    /// A post about the site itself: a release, an announcement.
+    struct Notice: Sendable {
+        public let day: Day
+        /// Its tag in the feed and its facet (`RecordKind("release", "Release")`).
+        public let kind: RecordKind
+        public let title: String
+        public let href: String
+        public let text: String
+        public let comment: String?
+        public let by: [String]
+        public let release: Release?
+
+        public init(
+            day: Day,
+            kind: RecordKind,
+            title: String,
+            href: String,
+            text: String,
+            comment: String? = nil,
+            by: [String] = [],
+            release: Release? = nil
+        ) {
+            self.day = day
+            self.kind = kind
+            self.title = title
+            self.href = href
+            self.text = text
+            self.comment = comment
+            self.by = by
+            self.release = release
         }
     }
 
@@ -226,6 +301,14 @@ public extension DocsCompendium {
             }
         }
 
+        /// Whose name a post carries: the person, or the model.
+        public var author: String {
+            switch self {
+            case .person(let name), .assisted(let name, _): name
+            case .agent(let model, _): model
+            }
+        }
+
         public func label(
             _ copy: Copy = .english
         ) -> String {
@@ -268,8 +351,9 @@ public extension DocsCompendium {
         public let provenance: Provenance
         public let subjects: [Subject]
         public let pins: [Pin]
-        /// The line for the feed; the page's summary when nil.
-        public let post: String?
+        /// The author's own words on it, for the feed; the page's summary
+        /// when nil.
+        public let comment: String?
         public let sections: [DocsSection]
 
         public init(
@@ -279,7 +363,7 @@ public extension DocsCompendium {
             provenance: Provenance,
             subjects: [Subject] = [],
             pins: [Pin],
-            post: String? = nil,
+            comment: String? = nil,
             sections: [DocsSection]
         ) {
             self.id = id
@@ -288,22 +372,30 @@ public extension DocsCompendium {
             self.provenance = provenance
             self.subjects = subjects
             self.pins = pins
-            self.post = post
+            self.comment = comment
             self.sections = sections
         }
     }
 
-    /// One line of the feed: derived from a revision or an article.
+    /// One post of the feed: derived from a revision, an article or a
+    /// notice.
     struct FeedEntry: Sendable {
         public let day: Day
         public let change: DocsArticleHistoryKind
-        /// The facet: a record kind's id, or `article`.
+        /// The facet: a record or notice kind's id, or `article`.
         public let kind: String
         /// Nil for an article: the copy names it.
         public let recordKind: RecordKind?
         public let title: String
         public let href: String
+        /// What changed; the post's words when there is no comment.
         public let text: String
+        /// The author's own words; nil shows `text`.
+        public let comment: String?
+        /// The target page's summary, for its card.
+        public let summary: String?
+        public let by: [String]
+        public let release: Release?
         public let subjects: [Subject]
         /// The records it concerns: the record itself, or an article's pins.
         public let records: [String]
@@ -381,13 +473,37 @@ public extension DocsCompendium {
                         recordKind: record.kind,
                         title: record.title,
                         href: record.page.href,
-                        text: revision.post ?? revision.text,
+                        text: revision.text,
+                        comment: revision.comment,
+                        summary: record.page.summary,
+                        by: revision.by,
+                        release: revision.release,
                         subjects: record.subjects,
                         records: [record.id],
                         provenance: nil
                     )
                 )
             }
+        }
+        for notice in notices {
+            entries.append(
+                FeedEntry(
+                    day: notice.day,
+                    change: .published,
+                    kind: notice.kind.id,
+                    recordKind: notice.kind,
+                    title: notice.title,
+                    href: notice.href,
+                    text: notice.text,
+                    comment: notice.comment,
+                    summary: nil,
+                    by: notice.by,
+                    release: notice.release,
+                    subjects: [],
+                    records: [],
+                    provenance: nil
+                )
+            )
         }
         for article in articles {
             entries.append(
@@ -398,14 +514,18 @@ public extension DocsCompendium {
                     recordKind: nil,
                     title: article.page.title,
                     href: article.page.href,
-                    text: article.post ?? article.page.summary ?? "",
+                    text: article.page.summary ?? "",
+                    comment: article.comment,
+                    summary: article.comment == nil ? nil : article.page.summary,
+                    by: [article.provenance.author],
+                    release: nil,
                     subjects: article.subjects,
                     records: article.pins.map(\.record),
                     provenance: article.provenance.id
                 )
             )
         }
-        // newest first; within a day, articles above the records they read
+        // newest first; within a day, later declarations above earlier ones
         return entries.enumerated().sorted { lhs, rhs in
             lhs.element.day != rhs.element.day ? lhs.element.day > rhs.element.day : lhs.offset > rhs.offset
         }.map(\.element)
@@ -424,9 +544,6 @@ public extension DocsCompendium {
             }
             if record.revisions.map(\.day) != record.revisions.map(\.day).sorted() {
                 problems.append("\(record.id): revisions not oldest first")
-            }
-            if record.revisions.first.map({ $0.kind != .published }) ?? false {
-                problems.append("\(record.id): first revision is not its publication")
             }
             for relation in record.relations where self.record(relation.target) == nil {
                 problems.append("\(record.id): relation to unknown record \(relation.target)")
