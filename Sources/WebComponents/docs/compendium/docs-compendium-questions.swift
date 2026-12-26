@@ -441,11 +441,15 @@ public extension DocsCompendium {
                 problems.append("\(question.id): split, but no question came out of it")
             }
         }
-        // a line of inquiry never leads back to where it started
+        // a line of inquiry never leads back to where it started (a note
+        // may hang on the question it gave rise to as well: that is not
+        // the question coming out of itself)
         func parents(
             _ question: Question
         ) -> [String] {
-            question.from.flatMap { origin in self.question(origin) != nil ? [origin] : (note(origin)?.questions ?? []) }
+            question.from.flatMap { origin in
+                self.question(origin) != nil ? [origin] : (note(origin)?.questions.filter { $0 != question.id } ?? [])
+            }
         }
         for question in questions {
             var reached: Set<String> = []
@@ -588,6 +592,7 @@ public extension DocsCompendium {
         let by = question.by
         let from = question.from
         let about = question.about
+        let id = question.id
         return DocsSection.structural(
             id: "about-this-question",
             items: [
@@ -603,7 +608,7 @@ public extension DocsCompendium {
                                     if let parent = compendium.question(origin) {
                                         Self.linked(words.cameFrom, parent.title, parent.page.href, tag: words.states[parent.state.rawValue])
                                     } else if let note = compendium.note(origin) {
-                                        for parent in note.questions.compactMap({ compendium.question($0) }) {
+                                        for parent in note.questions.filter({ $0 != id }).compactMap({ compendium.question($0) }) {
                                             Self.linked("\(words.cameFrom) \(words.viaNote)", parent.title, "\(parent.page.href)#\(note.id)", note: "\(note.provenance.author), \(note.day.label(copy))")
                                         }
                                     }
