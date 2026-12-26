@@ -122,7 +122,8 @@ enum DocsCompendiumFlowSuite {
             try Expect.true(record.contains("Created by"), "pages.relation")
             try Expect.true(record.contains("href=\"/people/author/\""), "pages.relation-link")
             try Expect.true(record.contains("class=\"wc-docs-graph__svg\""), "pages.graph")
-            try Expect.equal(record.components(separatedBy: "class=\"wc-docs-graph__node").count - 1, 3, "pages.graph-nodes")
+            // the record, its two relations, and the article that pins it
+            try Expect.equal(record.components(separatedBy: "class=\"wc-docs-graph__node").count - 1, 4, "pages.graph-nodes")
             try Expect.true(record.contains("wc-docs-graph__node--current"), "pages.graph-current")
             try Expect.true(record.contains("href=\"/articles/reading/\""), "pages.backlink")
             try Expect.true(record.contains("href=\"/latest/?record=method\""), "pages.backlink-feed")
@@ -193,7 +194,8 @@ enum DocsCompendiumFlowSuite {
 
             let home = compendium.latestSection(presentation, limit: 2).snippet()
             try Expect.equal(home.components(separatedBy: "class=\"wc-feed__post\"").count - 1, 2, "pages.home-limit")
-            try Expect.equal(home.components(separatedBy: "class=\"wc-docs-graph__edge").count - 1, 2, "pages.home-edges")
+            // two relations and the article's two pins
+            try Expect.equal(home.components(separatedBy: "class=\"wc-docs-graph__edge").count - 1, 4, "pages.home-edges")
             return []
         },
     ])
