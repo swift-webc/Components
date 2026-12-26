@@ -23,15 +23,23 @@ public struct DocsCompendium: Sendable {
     /// Things that happened to the site as a whole (a release, an
     /// announcement): in the feed, on no record.
     public let notices: [Notice]
+    /// What we do not know yet, each a page that grows by notes.
+    public let questions: [Question]
+    /// Dated, signed additions to questions.
+    public let notes: [Note]
 
     public init(
         records: [Record],
         articles: [Article] = [],
-        notices: [Notice] = []
+        notices: [Notice] = [],
+        questions: [Question] = [],
+        notes: [Note] = []
     ) {
         self.records = records
         self.articles = articles
         self.notices = notices
+        self.questions = questions
+        self.notes = notes
     }
 }
 
@@ -454,6 +462,9 @@ public extension DocsCompendium {
         public let provenance: Provenance
         public let subjects: [Subject]
         public let pins: [Pin]
+        /// The questions it answers, by id: each must have an assessed
+        /// note to rest on.
+        public let answers: [String]
         /// The author's own words on it, for the feed; the page's summary
         /// when nil.
         public let comment: String?
@@ -466,9 +477,11 @@ public extension DocsCompendium {
             provenance: Provenance,
             subjects: [Subject] = [],
             pins: [Pin],
+            answers: [String] = [],
             comment: String? = nil,
             sections: [DocsSection]
         ) {
+            self.answers = answers
             self.id = id
             self.page = page
             self.day = day
@@ -504,6 +517,8 @@ public extension DocsCompendium {
         public let records: [String]
         /// The `Provenance.id` of the article, or of the record changed.
         public let provenance: String?
+        /// A note nobody has assessed yet.
+        public var draft: Bool = false
     }
 }
 
@@ -628,6 +643,7 @@ public extension DocsCompendium {
                 )
             )
         }
+        entries += questionEntries
         // newest first; within a day, later declarations above earlier ones
         return entries.enumerated().sorted { lhs, rhs in
             lhs.element.day != rhs.element.day ? lhs.element.day > rhs.element.day : lhs.offset > rhs.offset
@@ -638,7 +654,7 @@ public extension DocsCompendium {
     var diagnostics: [String] {
         var problems: [String] = []
         var seen: Set<String> = []
-        for id in records.map(\.id) + articles.map(\.id) where !seen.insert(id).inserted {
+        for id in records.map(\.id) + articles.map(\.id) + questions.map(\.id) where !seen.insert(id).inserted {
             problems.append("duplicate id \(id)")
         }
         for record in records {
@@ -669,7 +685,7 @@ public extension DocsCompendium {
                 }
             }
         }
-        return problems
+        return problems + questionDiagnostics
     }
 }
 

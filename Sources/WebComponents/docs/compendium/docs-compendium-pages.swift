@@ -145,7 +145,7 @@ public extension DocsCompendium {
                     body: {
                         [
                             compendium.neighbourhood(of: record).flatMap {
-                                GraphFigure.figure($0, kinds: compendium.kinds, focus: id, label: copy.filled(copy.neighbourhood, ["title": record.title]))
+                                GraphFigure.figure($0, kinds: compendium.kinds, focus: id, label: copy.filled(copy.neighbourhood, ["title": record.title]), copy: copy)
                             } ?? HTML.blank(),
                             HTML.ul(["class": "wc-docs-meta"]) {
                                 for (relation, other) in outgoing {
@@ -186,6 +186,9 @@ public extension DocsCompendium {
                 }
             )
         )
+        }
+        if let asked = questionsItem(about: record, copy) {
+            items.append(asked)
         }
         return DocsSection(
             id: "about-this-record",
@@ -310,9 +313,17 @@ public extension DocsCompendium {
         if entry.provenance == "agent" {
             tags.append(.init(copy.ai, tone: .warning))
         }
+        if entry.draft {
+            tags.append(.init(copy.questions.notAssessed, tone: .warning))
+        }
+        let action: String = switch entry.kind {
+        case Self.questionKind: copy.questions.asked
+        case Self.noteKind: copy.questions.noted
+        default: copy.changes[entry.change.rawValue] ?? entry.change.rawValue
+        }
         return FeedPost(
             by: (entry.by.isEmpty ? [presentation.author ?? copy.unsigned] : entry.by).map { .init($0) },
-            action: copy.changes[entry.change.rawValue] ?? entry.change.rawValue,
+            action: action,
             date: entry.day.label(copy),
             datetime: entry.day.iso,
             tags: tags,
@@ -320,7 +331,7 @@ public extension DocsCompendium {
             cards: [
                 .init(
                     entry.title,
-                    tag: .init(entry.recordKind?.label ?? copy.article, tone: entry.kind == Self.articleKind ? .accent : .plain),
+                    tag: .init(Self.label(of: entry, copy), tone: entry.recordKind == nil ? .accent : .plain),
                     detail: detail == words ? nil : detail,
                     href: entry.href
                 ),
@@ -334,6 +345,18 @@ public extension DocsCompendium {
         )
     }
 
+    /// What kind of thing a post is about, in words.
+    internal static func label(
+        of entry: FeedEntry,
+        _ copy: Copy
+    ) -> String {
+        switch entry.kind {
+        case questionKind: copy.questions.question
+        case noteKind: copy.questions.note
+        default: entry.recordKind?.label ?? copy.article
+        }
+    }
+
     /// The feed as posts, with its facets: what kind of thing, which
     /// subject, who wrote it; and, from a record's page (`?record=`), that
     /// record alone.
@@ -345,7 +368,7 @@ public extension DocsCompendium {
         var kinds: [PostFeed.Facet.Option] = []
         var subjects: [Subject] = []
         for entry in feed {
-            if !kinds.contains(where: { $0.value == entry.kind }) { kinds.append(.init(entry.kind, entry.recordKind?.label ?? copy.article)) }
+            if !kinds.contains(where: { $0.value == entry.kind }) { kinds.append(.init(entry.kind, Self.label(of: entry, copy))) }
             for subject in entry.subjects where !subjects.contains(subject) { subjects.append(subject) }
         }
         let written = feed.contains { $0.provenance != nil }
@@ -367,10 +390,7 @@ public extension DocsCompendium {
     func relationsFigure(
         _ presentation: Presentation = .init()
     ) -> (any HTMLNode)? {
-        let related = records.filter { record in
-            !record.relations.isEmpty || records.contains { other in other.relations.contains { $0.target == record.id } }
-        }
-        return DocsCompendium(records: related).graph.flatMap { GraphFigure.figure($0, kinds: kinds, label: presentation.copy.howRecordsRelate) }
+        connected.flatMap { GraphFigure.figure($0, kinds: kinds, label: presentation.copy.howRecordsRelate, copy: presentation.copy) }
     }
 
     /// For a home: the newest entries and the way to all of them, then
@@ -383,11 +403,8 @@ public extension DocsCompendium {
     ) -> HTMLFragment {
         let copy = presentation.copy
         let feed = feed
-        let related = records.filter { record in
-            !record.relations.isEmpty || records.contains { other in other.relations.contains { $0.target == record.id } }
-        }
         let figure = graph
-            ? DocsCompendium(records: related).graph.flatMap { GraphFigure.figure($0, kinds: kinds, label: copy.howRecordsRelate) }
+            ? connected.flatMap { GraphFigure.figure($0, kinds: kinds, label: copy.howRecordsRelate, copy: copy) }
             : nil
         return [
             HTML.div(["class": "wc-docs-feed-head"]) {

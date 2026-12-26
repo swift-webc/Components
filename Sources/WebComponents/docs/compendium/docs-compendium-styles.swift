@@ -76,6 +76,8 @@ public extension DocsCompendium {
             // a record's or an article's meta
             Self.rule("ul.wc-docs-meta li", [("margin", "8px 0"), ("padding-left", "0")]),
             Self.rule(".wc-docs-meta__label", [("color", muted)]),
+            Self.rule(".wc-docs-tag--draft", [("border-style", "dashed")]),
+            Self.rule(".wc-docs-tag--question-open", [("border-color", "var(--wc-docs-accent, currentColor)"), ("color", "var(--wc-docs-accent, inherit)")]),
             Self.rule(".wc-docs-note", [("font-size", ".93rem"), ("color", muted)]),
             Self.rule(".wc-docs-stale", [
                 ("margin", "14px 0"),

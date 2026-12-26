@@ -3,45 +3,172 @@ import HTML
 import Primitives
 
 public extension DocsCompendium {
-    /// Records as nodes, their declared relations as edges (Primitives'
-    /// `Graph`: ordered, directed, parallel edges allowed).
-    typealias RecordGraph = Graph<String, Record, String, Relation>
+    /// What the graph holds: a record, an article or a question. Notes
+    /// are not nodes; they live on their questions.
+    enum Node: Sendable {
+        case record(Record)
+        case article(Article)
+        case question(Question)
 
-    /// Every record and relation. Nil only when the declarations are
-    /// unsound (`diagnostics` says how).
-    var graph: RecordGraph? {
-        graph(of: records)
+        public var id: String {
+            switch self {
+            case .record(let record): record.id
+            case .article(let article): article.id
+            case .question(let question): question.id
+            }
+        }
+
+        public var title: String {
+            switch self {
+            case .record(let record): record.title
+            case .article(let article): article.page.title
+            case .question(let question): question.title
+            }
+        }
+
+        public var href: String {
+            switch self {
+            case .record(let record): record.page.href
+            case .article(let article): article.page.href
+            case .question(let question): question.page.href
+            }
+        }
+
+        /// The column it is drawn in: a record's kind, or one column for
+        /// articles and one for questions.
+        public func lane(
+            _ copy: Copy = .english
+        ) -> RecordKind {
+            switch self {
+            case .record(let record): record.kind
+            case .article: RecordKind(DocsCompendium.articleKind, copy.article)
+            case .question: RecordKind(DocsCompendium.questionKind, copy.questions.question)
+            }
+        }
     }
 
-    /// A record with the records one relation away, either way, and the
-    /// relations among them.
+    /// How two nodes tie: a declared relation between records, or one of
+    /// the ties articles and questions have by what they are.
+    enum Link: Sendable {
+        case relation(Relation)
+        /// Article to a record it was written against.
+        case pins
+        /// Article to a question it answers.
+        case answers
+        /// Question to a record it is about.
+        case concerns
+        /// Question to the question it came out of (`note`: out of a
+        /// note on it).
+        case from(note: Bool)
+
+        public func label(
+            _ copy: Copy = .english
+        ) -> String {
+            switch self {
+            case .relation(let relation): relation.kind.label.lowercased()
+            case .pins: copy.questions.linkPins
+            case .answers: copy.questions.linkAnswers
+            case .concerns: copy.questions.linkConcerns
+            case .from(let note): note ? copy.questions.linkFromNote : copy.questions.linkFrom
+            }
+        }
+    }
+
+    /// Records, articles and questions as nodes, their ties as edges
+    /// (Primitives' `Graph`: ordered, directed, parallel edges allowed).
+    typealias KnowledgeGraph = Graph<String, Node, String, Link>
+
+    /// Everything and every tie. Nil only when the declarations are
+    /// unsound (`diagnostics` says how).
+    var graph: KnowledgeGraph? {
+        graph(of: nil)
+    }
+
+    /// Only what is tied to something: for a picture of how the pages
+    /// hang together.
+    var connected: KnowledgeGraph? {
+        var ids: Set<String> = []
+        for edge in edges(among: nil) {
+            ids.insert(edge.source)
+            ids.insert(edge.destination)
+        }
+        return graph(of: ids)
+    }
+
+    /// A node with the nodes one tie away, either way, and the ties among
+    /// them.
+    func neighbourhood(
+        of id: String
+    ) -> KnowledgeGraph? {
+        var ids: Set<String> = [id]
+        for edge in edges(among: nil) where edge.source == id || edge.destination == id {
+            ids.insert(edge.source)
+            ids.insert(edge.destination)
+        }
+        return graph(of: ids)
+    }
+
     func neighbourhood(
         of record: Record
-    ) -> RecordGraph? {
-        var ids: Set<String> = [record.id]
-        ids.formUnion(record.relations.map(\.target))
-        ids.formUnion(records.filter { other in other.relations.contains { $0.target == record.id } }.map(\.id))
-        return graph(of: records.filter { ids.contains($0.id) })
+    ) -> KnowledgeGraph? {
+        neighbourhood(of: record.id)
+    }
+
+    private var nodes: [Node] {
+        records.map(Node.record) + articles.map(Node.article) + questions.map(Node.question)
+    }
+
+    /// Every tie whose two ends exist (and are in `ids`, when given).
+    private func edges(
+        among ids: Set<String>?
+    ) -> [KnowledgeGraph.Edge] {
+        let known = Set(nodes.map(\.id))
+        var edges: [KnowledgeGraph.Edge] = []
+        func add(
+            _ id: String,
+            _ source: String,
+            _ destination: String,
+            _ link: Link
+        ) {
+            guard known.contains(source), known.contains(destination), source != destination else { return }
+            if let ids, !(ids.contains(source) && ids.contains(destination)) { return }
+            edges.append(.init(id: id, source: source, destination: destination, value: link))
+        }
+        for record in records {
+            for (index, relation) in record.relations.enumerated() {
+                add("\(record.id)#\(index)", record.id, relation.target, .relation(relation))
+            }
+        }
+        for article in articles {
+            for (index, pin) in article.pins.enumerated() {
+                add("\(article.id)>pin\(index)", article.id, pin.record, .pins)
+            }
+            for (index, question) in article.answers.enumerated() {
+                add("\(article.id)>answer\(index)", article.id, question, .answers)
+            }
+        }
+        for question in questions {
+            for (index, record) in question.about.enumerated() {
+                add("\(question.id)>about\(index)", question.id, record, .concerns)
+            }
+            for (index, origin) in question.from.enumerated() {
+                if known.contains(origin) {
+                    add("\(question.id)>from\(index)", question.id, origin, .from(note: false))
+                } else if let note = note(origin) {
+                    for (other, parent) in note.questions.enumerated() {
+                        add("\(question.id)>from\(index).\(other)", question.id, parent, .from(note: true))
+                    }
+                }
+            }
+        }
+        return edges
     }
 
     private func graph(
-        of chosen: [Record]
-    ) -> RecordGraph? {
-        let ids = Set(chosen.map(\.id))
-        var edges: [RecordGraph.Edge] = []
-        for record in chosen {
-            for (index, relation) in record.relations.enumerated() where ids.contains(relation.target) {
-                edges.append(
-                    .init(
-                        id: "\(record.id)#\(index)",
-                        source: record.id,
-                        destination: relation.target,
-                        value: relation
-                    )
-                )
-            }
-        }
-        return try? RecordGraph(nodes: chosen.map { .init(id: $0.id, value: $0) }, edges: edges)
+        of ids: Set<String>?
+    ) -> KnowledgeGraph? {
+        let chosen = nodes.filter { ids?.contains($0.id) ?? true }
+        return try? KnowledgeGraph(nodes: chosen.map { .init(id: $0.id, value: $0) }, edges: edges(among: ids))
     }
 }
 
@@ -80,26 +207,27 @@ public extension DocsCompendium {
         }
 
         /// `kinds` orders the columns, left to right (kinds not named follow
-        /// in order of appearance); `focus` is the record the page is about:
-        /// drawn filled, not linked.
+        /// in order of appearance, articles and questions among them);
+        /// `focus` is what the page is about: drawn filled, not linked.
         static func figure(
-            _ graph: DocsCompendium.RecordGraph,
+            _ graph: DocsCompendium.KnowledgeGraph,
             kinds order: [DocsCompendium.RecordKind] = [],
             focus: String? = nil,
-            label: String
+            label: String,
+            copy: DocsCompendium.Copy = .english
         ) -> (any HTMLNode)? {
             typealias Diagram = GraphDiagram<String, String>
             guard graph.nodes.count > 1, !graph.edges.isEmpty else { return nil }
 
             // a lane per kind that is present, a row per record in it
-            var kinds = order.filter { kind in graph.nodes.contains { $0.value.kind == kind } }
-            for node in graph.nodes where !kinds.contains(node.value.kind) {
-                kinds.append(node.value.kind)
+            var kinds = order.filter { kind in graph.nodes.contains { $0.value.lane(copy) == kind } }
+            for node in graph.nodes where !kinds.contains(node.value.lane(copy)) {
+                kinds.append(node.value.lane(copy))
             }
             var positions: [String: Diagram.Point] = [:]
             var heights: [Int: Int] = [:]
             for node in graph.nodes {
-                let lane = kinds.firstIndex(of: node.value.kind) ?? 0
+                let lane = kinds.firstIndex(of: node.value.lane(copy)) ?? 0
                 positions[node.id] = .init(row: heights[lane, default: 0], lane: lane)
                 heights[lane, default: 0] += 1
             }
@@ -130,7 +258,7 @@ public extension DocsCompendium {
             // edges under the nodes
             for edge in diagram.edges {
                 guard let from = diagram.position(of: edge.source), let to = diagram.position(of: edge.destination),
-                      let relation = graph.edges.first(where: { $0.id == edge.id })?.value,
+                      let link = graph.edges.first(where: { $0.id == edge.id })?.value,
                       let source = graph.nodes.first(where: { $0.id == edge.source })?.value,
                       let target = graph.nodes.first(where: { $0.id == edge.destination })?.value
                 else { continue }
@@ -150,19 +278,19 @@ public extension DocsCompendium {
                     path = "M\(number(x1)) \(number(a.y + nodeHeight / 2)) C\(number(middle)) \(number(a.y + nodeHeight / 2)) \(number(middle)) \(number(b.y + nodeHeight / 2)) \(number(x2)) \(number(b.y + nodeHeight / 2))"
                 }
                 let touches = focus == nil || edge.source == focus || edge.destination == focus
-                svg += "<path class=\"wc-docs-graph__edge\(touches ? "" : " wc-docs-graph__edge--far")\" d=\"\(path)\" marker-end=\"url(#wc-docs-graph-arrow)\"><title>\(escaped("\(source.title): \(relation.kind.label.lowercased()) \(target.title)"))</title></path>"
+                svg += "<path class=\"wc-docs-graph__edge\(touches ? "" : " wc-docs-graph__edge--far")\" d=\"\(path)\" marker-end=\"url(#wc-docs-graph-arrow)\"><title>\(escaped("\(source.title): \(link.label(copy)) \(target.title)"))</title></path>"
             }
 
             for node in diagram.nodes {
-                guard let record = graph.nodes.first(where: { $0.id == node.id })?.value else { continue }
+                guard let value = graph.nodes.first(where: { $0.id == node.id })?.value else { continue }
                 let at = origin(node.position)
-                let current = record.id == focus
+                let current = value.id == focus
                 let box = "<rect class=\"wc-docs-graph__box\" x=\"\(number(at.x))\" y=\"\(number(at.y))\" width=\"\(number(nodeWidth))\" height=\"\(number(nodeHeight))\" rx=\"9\"/>"
-                    + "<text class=\"wc-docs-graph__label\" x=\"\(number(at.x + 12))\" y=\"\(number(at.y + nodeHeight / 2 + 5))\">\(escaped(short(record.title)))</text>"
-                    + "<title>\(escaped(record.title))</title>"
+                    + "<text class=\"wc-docs-graph__label\" x=\"\(number(at.x + 12))\" y=\"\(number(at.y + nodeHeight / 2 + 5))\">\(escaped(short(value.title)))</text>"
+                    + "<title>\(escaped(value.title))</title>"
                 svg += current
                     ? "<g class=\"wc-docs-graph__node wc-docs-graph__node--current\">\(box)</g>"
-                    : "<a class=\"wc-docs-graph__node\" href=\"\(escaped(record.page.href))\">\(box)</a>"
+                    : "<a class=\"wc-docs-graph__node\" href=\"\(escaped(value.href))\">\(box)</a>"
             }
             svg += "</svg>"
 
