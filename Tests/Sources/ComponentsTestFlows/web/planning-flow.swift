@@ -68,6 +68,11 @@ enum PlanningFlowSuite {
             }
             try Expect.true(css.contains(":root .wc-tracker"), "planning.specific")
         },
+        Test("planning-resets", title: "a reset keeps its selector whole and weighs less than a part's own rule") {
+            let css = Planning.stylesheet().render()
+            try Expect.true(css.contains(":root :where(.wc-tracker, .wc-diff, .wc-ux-flow, .wc-page-tree, .wc-scenario) :is(ul, ol)"), "planning.reset-selector")
+            try Expect.false(css.contains(", :root ul"), "planning.reset-not-split")
+        },
         Test("planning-script", title: "the page's log names the service, the script is the same everywhere") {
             let log = [Tracker.log(.init(path: "/_items", nameKey: "example.who"))].snippet()
             try Expect.true(log.contains("data-tracker-log=\"/_items\"") && log.contains("data-tracker-name-key=\"example.who\""), "planning.service")
