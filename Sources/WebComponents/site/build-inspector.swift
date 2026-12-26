@@ -22,6 +22,30 @@ public extension Site.Inspection {
     static var standard: Self {
         themed()
     }
+
+    /// The standard look, with the states a site's pages can be opened in.
+    static func standard(
+        presets: @escaping @Sendable (Site.Page) -> [Preset]
+    ) -> Self {
+        themed(presets: presets)
+    }
+
+    /// A state to open a page in: what a visitor chose earlier, carried in
+    /// the link (`?probleem=…`). The panel lists them under "States", with
+    /// a button that clears the tab's saved state.
+    struct Preset: Sendable {
+        public let label: String
+        /// Appended to the page's address: `?probleem=uitvallen_lijn`.
+        public let query: String
+
+        public init(
+            _ label: String,
+            query: String
+        ) {
+            self.label = label
+            self.query = query
+        }
+    }
 }
 
 enum BuildInspector {
@@ -137,7 +161,8 @@ enum BuildInspector {
 
     static func panel(
         _ report: Report,
-        current page: Site.Page
+        current page: Site.Page,
+        presets: [Site.Inspection.Preset] = []
     ) -> any HTMLNode {
         let blocking = (report.publicFindings ?? report.findings).filter { $0.severity == .error }.count
 
@@ -155,6 +180,8 @@ enum BuildInspector {
                 if blocking > 0 {
                     HTML.span(["class": "wc-inspector__launcher-count"]) { HTML.text(String(blocking)) }
                 }
+                // script errors on this page, counted while it runs (`runtime`)
+                HTML.span(HTML.attrs(["class": "wc-inspector__launcher-count wc-inspector__launcher-count--runtime", "data-inspector-errors": "", "title": "Script errors on this page"], .bool("hidden", true))) {}
             }
             HTML.div(["id": panelID, "class": "wc-inspector__panel", "popover": "auto", "aria-label": "Build inspector"]) {
                 head(report, closable: true)
@@ -169,6 +196,10 @@ enum BuildInspector {
                     HTML.details(["class": "wc-inspector__section", "open": ""]) {
                         HTML.summary { HTML.text("This page") }
                         thisPage(report, page.href)
+                    }
+                    runtimeSections
+                    if !presets.isEmpty {
+                        states(presets, href: page.href)
                     }
                     HTML.details(["class": "wc-inspector__section"]) {
                         HTML.summary { HTML.text("Checks (\(rules(report).count))") }
@@ -383,6 +414,50 @@ enum BuildInspector {
     }
 
     // MARK: - This page
+
+    /// What happened while the page ran: script errors, and the analytics
+    /// events it sent. Filled in by the inspector's script from what
+    /// `runtime` collected since the page loaded.
+    static var runtimeSections: [any HTMLNode] {
+        [
+            HTML.details(["class": "wc-inspector__section"]) {
+                HTML.el(.summary, ["data-inspector-errors-title": ""]) { HTML.text("Runtime") }
+                HTML.ul(["class": "wc-inspector__findings", "role": "list", "data-inspector-errors-list": ""]) {
+                    HTML.li(["class": "wc-inspector__muted"]) { HTML.text("Collected while the page runs.") }
+                }
+            },
+            HTML.details(["class": "wc-inspector__section"]) {
+                HTML.el(.summary, ["data-inspector-events-title": ""]) { HTML.text("Events") }
+                HTML.ul(["class": "wc-inspector__findings", "role": "list", "data-inspector-events-list": ""]) {
+                    HTML.li(["class": "wc-inspector__muted"]) { HTML.text("The analytics events, as they fire.") }
+                }
+            },
+        ]
+    }
+
+    /// The page in the states its site gave, and a way back to none.
+    static func states(
+        _ presets: [Site.Inspection.Preset],
+        href: String
+    ) -> any HTMLNode {
+        HTML.details(["class": "wc-inspector__section"]) {
+            HTML.summary { HTML.text("States (\(presets.count))") }
+            HTML.p(["class": "wc-inspector__muted"]) { HTML.text("This page as a visitor sees it after choosing: the state goes in the link and stays for the tab.") }
+            HTML.ul(["class": "wc-inspector__states", "role": "list"]) {
+                for preset in presets {
+                    HTML.li {
+                        HTML.a(href + preset.query) { HTML.text(preset.label) }
+                    }
+                }
+            }
+            HTML.div(["class": "wc-inspector__row-actions"]) {
+                HTML.button(["type": "button", "class": "wc-inspector__action", "data-inspector-clear-state": ""]) {
+                    icon(.close)
+                    HTML.span { HTML.text("Clear the saved state") }
+                }
+            }
+        }
+    }
 
     static func thisPage(
         _ report: Report,

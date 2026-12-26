@@ -6,20 +6,24 @@ public extension Site.Inspection {
     /// The inspector in `tokens`' colours and `scheme`: a site hands it its
     /// theme (`language.tokens()`). `.system` follows the reader's system,
     /// whatever scheme the site's own pages use.
+    /// `presets`: per page, the states to open it in (the site's; see
+    /// `Preset`).
     static func themed(
         _ tokens: Theme.Tokens = .standard,
-        scheme: ThemeToggle.Mode = .system
+        scheme: ThemeToggle.Mode = .system,
+        presets: @escaping @Sendable (Site.Page) -> [Preset] = { _ in [] }
     ) -> Self {
         let appearance = BuildInspector.Appearance(tokens: tokens, scheme: scheme)
         return .init(
             panel: { report, page in
-                [BuildInspector.panel(report, current: page)]
+                [BuildInspector.panel(report, current: page, presets: presets(page))]
             },
             page: { report in
                 BuildInspector.page(report)
             },
             stylesheet: BuildInspector.stylesheet(appearance),
-            script: BuildInspector.script
+            script: BuildInspector.script,
+            earlyScript: BuildInspector.runtime
         )
     }
 }

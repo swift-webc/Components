@@ -91,6 +91,17 @@ extension BuildInspector {
                     CSS.decl("background", "var(--wci-failed)"),
                     CSS.decl("text-align", "center")
                 ),
+                // script errors: the warning colour, beside the blocking count
+                CSS.rule(".wc-inspector__launcher-count--runtime", CSS.decl("background", "var(--wci-warning)")),
+                CSS.rule(".wc-inspector__launcher-count[hidden]", CSS.decl("display", "none")),
+                CSS.rule(
+                    ".wc-inspector__states",
+                    CSS.decl("display", "grid"),
+                    CSS.decl("gap", "4px"),
+                    CSS.decl("margin", "6px 0"),
+                    CSS.decl("padding", "0"),
+                    CSS.decl("list-style", "none")
+                ),
 
                 // the panel
                 CSS.rule(
@@ -605,6 +616,109 @@ extension BuildInspector {
                 }, 1600);
             });
         });
+
+        // what `runtime` collected: script errors and analytics events
+        function esc(text) {
+            return String(text).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; });
+        }
+        function clock(at) {
+            return new Date(at).toTimeString().slice(0, 8);
+        }
+        function renderRuntime() {
+            var log = window.__wcInspector;
+            if (!log) return;
+            var count = document.querySelector("[data-inspector-errors]");
+            if (count) { count.hidden = !log.errors.length; count.textContent = String(log.errors.length); }
+            var errorsTitle = document.querySelector("[data-inspector-errors-title]");
+            if (errorsTitle) errorsTitle.textContent = "Runtime (" + (log.errors.length ? log.errors.length + " error" + (log.errors.length === 1 ? "" : "s") : "no errors") + ")";
+            var eventsTitle = document.querySelector("[data-inspector-events-title]");
+            if (eventsTitle) eventsTitle.textContent = "Events (" + log.events.length + ")";
+            var errors = document.querySelector("[data-inspector-errors-list]");
+            if (errors) errors.innerHTML = log.errors.length
+                ? log.errors.map(function (e) {
+                    return '<li class="wc-inspector__finding wc-inspector__finding--error"><code>' + esc(e.kind) + '</code><span>' + esc(e.message) + '</span>'
+                        + (e.source ? '<span class="wc-inspector__muted">' + esc(e.source) + '</span>' : '') + '</li>';
+                }).join("")
+                : '<li class="wc-inspector__muted">No script errors since this page loaded.</li>';
+            var events = document.querySelector("[data-inspector-events-list]");
+            if (events) events.innerHTML = log.events.length
+                ? log.events.slice().reverse().map(function (e) {
+                    return '<li class="wc-inspector__finding wc-inspector__finding--notice"><code>' + esc(e.name) + '</code><span>' + esc(JSON.stringify(e.data)) + '</span>'
+                        + '<span class="wc-inspector__muted">' + clock(e.at) + '</span></li>';
+                }).join("")
+                : '<li class="wc-inspector__muted">No events yet: click through the page.</li>';
+        }
+        if (window.__wcInspector) {
+            window.__wcInspector.onchange = renderRuntime;
+            renderRuntime();
+        }
+
+        // the states: back to none (the saved state is the tab's)
+        document.addEventListener("click", function (event) {
+            var button = event.target instanceof Element ? event.target.closest("[data-inspector-clear-state]") : null;
+            if (!button) return;
+            try { sessionStorage.clear(); } catch (error) {}
+            location.href = location.pathname;
+        });
+    }());
+    """
+
+    /// Inline in the head of every inspected page, before its own scripts:
+    /// collects script errors (thrown, rejected, `console.error`, a script
+    /// or stylesheet that failed to load) and the analytics events
+    /// (`window.analytics.track`, wrapped when the analytics script sets
+    /// it) in `window.__wcInspector`, which the panel shows. Test builds
+    /// only: nothing of it is in a public build (`build.leak`).
+    static let runtime = """
+    (function () {
+        "use strict";
+        if (window.__wcInspector) return;
+        var log = window.__wcInspector = { errors: [], events: [], onchange: null };
+        function changed() { if (log.onchange) { try { log.onchange(); } catch (error) {} } }
+        function note(kind, message, source) {
+            log.errors.push({ kind: kind, message: String(message == null ? "" : message).slice(0, 500), source: source || "", at: Date.now() });
+            changed();
+        }
+        window.addEventListener("error", function (event) {
+            var target = event.target;
+            if (target && target !== window && (target.src || target.href)) { note("load", "Failed to load " + (target.src || target.href)); return; }
+            note("error", event.message, (event.filename || "") + (event.lineno ? ":" + event.lineno + ":" + event.colno : ""));
+        }, true);
+        window.addEventListener("unhandledrejection", function (event) {
+            var reason = event.reason;
+            note("rejection", reason && reason.message ? reason.message : reason);
+        });
+        var original = console.error;
+        console.error = function () {
+            try {
+                note("console", Array.prototype.map.call(arguments, function (part) {
+                    if (part && part.message) return part.message;
+                    if (typeof part === "string") return part;
+                    try { return JSON.stringify(part); } catch (error) { return String(part); }
+                }).join(" "));
+            } catch (error) {}
+            return original.apply(console, arguments);
+        };
+        function wrap(api) {
+            if (!api || api.__wcWatched || typeof api.track !== "function") return api;
+            var track = api.track;
+            api.track = function (name, data) {
+                log.events.push({ name: name, data: data || {}, at: Date.now() });
+                changed();
+                return track.apply(this, arguments);
+            };
+            api.__wcWatched = true;
+            return api;
+        }
+        var current = window.analytics;
+        try {
+            Object.defineProperty(window, "analytics", {
+                configurable: true,
+                get: function () { return current; },
+                set: function (value) { current = wrap(value); }
+            });
+        } catch (error) {}
+        wrap(current);
     }());
     """
 }
