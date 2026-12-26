@@ -4,10 +4,11 @@ import JS
 
 /// The parts a plan, a bug list or a spec is written with: `IssueList` and
 /// `MatterList` (both on `Tracker`), the differences (`WordingDiff`,
-/// `ValueDiff`, `OrderDiff`), `UXFlowFigure` and `PageTreeComparison`. They
-/// draw on the theme's `--wc-` roles alone, in a docs chapter or on a page
+/// `ValueDiff`, `OrderDiff`, `PatchDiff`), `UXFlowFigure`,
+/// `ScenarioFigure` and `PageTreeComparison`. They draw on the theme's `--wc-` roles alone, in a docs chapter or on a page
 /// of their own. A page that uses them adds `Planning.stylesheet()` once,
-/// and `Tracker.script(_:)` when it has a list.
+/// `Tracker.script(_:)` when it has a list, and `ScenarioFigure.script()`
+/// when it has scenarios.
 public enum Planning {
     public static func stylesheet() -> CSSStyleSheet {
         CSSStyleSheet(
@@ -16,11 +17,13 @@ public enum Planning {
                 + MatterList.rules
                 + PlanDiff.rules
                 + UXFlowFigure.rules
-                + PageTreeComparison.rules,
+                + PageTreeComparison.rules
+                + PatchDiff.rules
+                + ScenarioFigure.rules,
             media: [
                 CSS.media(
                     "(max-width: 640px)",
-                    IssueList.media + MatterList.media + PlanDiff.media
+                    IssueList.media + MatterList.media + PlanDiff.media + ScenarioFigure.media
                 ),
             ]
         )
@@ -73,7 +76,7 @@ enum PlanningStyle {
     /// What a chapter body gives plain elements, undone inside the parts;
     /// first in the sheet, so each part's own rules win.
     static var resets: [CSSRule] {
-        let parts = ":is(.wc-tracker, .wc-diff, .wc-ux-flow, .wc-page-tree)"
+        let parts = ":is(.wc-tracker, .wc-diff, .wc-ux-flow, .wc-page-tree, .wc-scenario)"
         return [
             rule("\(parts) :where(p, ul, ol)", "max-width: none; font-size: inherit; line-height: inherit"),
             rule("\(parts) :where(ul, ol)", "margin: 0; padding: 0"),

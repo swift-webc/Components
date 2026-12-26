@@ -81,6 +81,25 @@ enum PlanningFlowSuite {
             try Expect.equal(tree.counts[.added, default: 0], 1, "planning.added")
             try Expect.equal(tree.counts[.removed, default: 0], 1, "planning.removed")
         },
+        Test("planning-scenarios", title: "a scenario figure draws its parts once, writes every scenario out, and says which ids it does not know") {
+            var canvas = ScenarioFigure.Canvas(width: 400, height: 200, label: "Two parts")
+            canvas.part("a", "Browser", ["visitor"], x: 10, y: 10, width: 100)
+            canvas.part("b", "Server <1>", x: 200, y: 10, width: 100)
+            canvas.connection("ab", "M110 40 H200")
+            let figure = ScenarioFigure(id: "two", canvas: canvas, scenarios: [
+                .init(id: "hit", label: "Hit", active: ["a", "ab"], steps: ["Asks."], facts: [("Cost", "None")]),
+                .init(id: "off", label: "Off", active: ["a"], down: ["b", "gone"], steps: ["Fails."]),
+            ])
+            let html = [figure.node].snippet()
+            try Expect.true(html.contains("data-parts=\"a:active ab:active\"") && html.contains("b:down"), "scenarios.parts")
+            try Expect.true(html.contains("Asks.") && html.contains("Fails."), "scenarios.written-out")
+            try Expect.true(html.contains("Server &lt;1&gt;"), "scenarios.escaped")
+            try Expect.equal(figure.unknownParts, ["gone"], "scenarios.unknown")
+        },
+        Test("planning-patch", title: "a patch marks added and removed lines and escapes them") {
+            let html = [PatchDiff(file: "a.swift", lines: " let a = 1\n-<b>\n+<i>").node].snippet()
+            try Expect.true(html.contains("wc-patch__line--del") && html.contains("wc-patch__line--add") && html.contains("&lt;i&gt;"), "patch.lines")
+        },
         Test("docs-record-stage", title: "a record with a stage says where it stands above its chapter; one without says nothing") {
             let page = Site.Page(host: "example.org", path: ["plan"], title: "Plan")
             func record(_ stage: DocsCompendium.Stage?) -> DocsCompendium.Record {
