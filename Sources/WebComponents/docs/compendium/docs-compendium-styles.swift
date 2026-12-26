@@ -89,7 +89,8 @@ public extension DocsCompendium {
             ]),
 
             // the record graph
-            Self.rule(".wc-docs-graph", [("margin", "14px 0 18px"), ("overflow-x", "auto"), ("max-width", "none")]),
+            // scrolls inside itself: its drawing never widens the page (containment keeps its width out of a grid or flex parent's sizing)
+            Self.rule(".wc-docs-graph", [("margin", "14px 0 18px"), ("overflow-x", "auto"), ("max-width", "100%"), ("min-width", "0"), ("contain", "inline-size")]),
             Self.rule(".wc-docs-graph__svg", [("display", "block"), ("max-width", "none"), ("font-family", "var(--wc-font-body, inherit)")]),
             Self.rule(".wc-docs-graph__box", [("fill", "var(--wc-color-surface)"), ("stroke", "\(border)"), ("stroke-width", "1")]),
             Self.rule(".wc-docs-graph__label", [("fill", "var(--wc-color-text)"), ("font-size", "13px")]),
