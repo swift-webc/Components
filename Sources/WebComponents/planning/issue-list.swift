@@ -336,7 +336,8 @@ public struct IssueList: Sendable {
       // agents did since the page was written. Without the service (a
       // static build) nothing shows and the page stays as written.
       const lists = [...document.querySelectorAll(".wc-tracker[data-kind]")];
-      const service = __SERVICE__;
+      const log = document.querySelector("[data-tracker-log]");
+      const service = log ? log.getAttribute("data-tracker-log") : "";
       if (!lists.length || !service || !window.fetch) return;
       const page = location.pathname;
       const labels = { seen: "Fixed, seen working", broken: "Still broken", decided: "Decided", reopened: "Reopened", reported: "Reported", noted: "Note" };
@@ -352,11 +353,12 @@ public struct IssueList: Sendable {
         return el;
       };
       const day = (iso) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+      const nameKey = log ? log.getAttribute("data-tracker-name-key") : "";
       const who = () => {
-        let name = localStorage.getItem(__NAME_KEY__) || "";
+        let name = localStorage.getItem(nameKey) || "";
         if (!name) {
           name = (prompt("Your name, for the history on this page") || "").trim();
-          if (name) localStorage.setItem(__NAME_KEY__, name);
+          if (name) localStorage.setItem(nameKey, name);
         }
         return name;
       };
@@ -473,7 +475,6 @@ public struct IssueList: Sendable {
           }
         }
         // every event in the page's own log too (`Tracker.log`), newest first
-        const log = document.querySelector("[data-tracker-log]");
         if (log) {
           const ol = log.querySelector("ol");
           ol.replaceChildren();

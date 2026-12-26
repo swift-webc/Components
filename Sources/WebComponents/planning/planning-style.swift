@@ -7,7 +7,7 @@ import JS
 /// `ValueDiff`, `OrderDiff`, `PatchDiff`), `UXFlowFigure`,
 /// `ScenarioFigure` and `PageTreeComparison`. They draw on the theme's `--wc-` roles alone, in a docs chapter or on a page
 /// of their own. A page that uses them adds `Planning.stylesheet()` once,
-/// `Tracker.script(_:)` when it has a list, and `ScenarioFigure.script()`
+/// `Tracker.script()` when it has a list, and `ScenarioFigure.script()`
 /// when it has scenarios.
 public enum Planning {
     public static func stylesheet() -> CSSStyleSheet {

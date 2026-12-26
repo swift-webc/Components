@@ -6,7 +6,7 @@ import JS
 /// a header with an icon, the count and a toolbar, then one row per
 /// item, each a `<details>` that opens into its body. The rows carry
 /// what the toolbar sorts and filters on as data attributes; the
-/// script (`Tracker.script(_:)`) is the same for both.
+/// script (`Tracker.script()`) is the same for both.
 public enum Tracker {
     struct Row {
         let id: String
@@ -128,33 +128,27 @@ public enum Tracker {
     }
 
     /// Where the page collects its lists' events, newest first; hidden
-    /// until there is one.
-    public static var log: any HTMLNode {
-        HTML.div(HTML.attrs(["class": "wc-tracker-log", "data-tracker-log": ""], .bool("hidden", true))) {
+    /// until there is one. It also names the service: a page with a log
+    /// keeps its lists' state there, a page without one only sorts,
+    /// filters and folds. (In the markup, not in the script, so a site can
+    /// serve one script for every page.)
+    public static func log(
+        _ service: Service
+    ) -> any HTMLNode {
+        HTML.div(HTML.attrs(
+            [
+                "class": "wc-tracker-log",
+                "data-tracker-log": service.path,
+                "data-tracker-name-key": service.nameKey,
+            ],
+            .bool("hidden", true)
+        )) {
             HTML.el(.ol) {}
         }
     }
 
-    /// The lists' behaviour, once per page.
-    public static func script(
-        _ service: Service? = nil
-    ) -> JSScript {
-        JSSource(
-            IssueList.script
-                .replacingOccurrences(of: "__SERVICE__", with: literal(service?.path ?? ""))
-                .replacingOccurrences(of: "__NAME_KEY__", with: literal(service?.nameKey ?? ""))
-        )
-        .as_inline_script()
-    }
-
-    /// A JavaScript string literal, safe inside `<script>`.
-    static func literal(
-        _ text: String
-    ) -> String {
-        let escaped = text
-            .replacingOccurrences(of: "\\", with: "\\\\")
-            .replacingOccurrences(of: "\"", with: "\\\"")
-            .replacingOccurrences(of: "<", with: "\\u003c")
-        return "\"\(escaped)\""
+    /// The lists' behaviour, once per page; the same for every page.
+    public static func script() -> JSScript {
+        JSSource(IssueList.script).as_inline_script()
     }
 }

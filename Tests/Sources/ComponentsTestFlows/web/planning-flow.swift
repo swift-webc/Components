@@ -68,12 +68,12 @@ enum PlanningFlowSuite {
             }
             try Expect.true(css.contains(":root .wc-tracker"), "planning.specific")
         },
-        Test("planning-script", title: "the script carries its service, escaped; without one it asks nobody") {
-            let with = source(Tracker.script(.init(path: "/_items", nameKey: "who</script>")))
-            try Expect.true(with.contains("const service = \"/_items\";"), "planning.service")
-            try Expect.false(with.contains("</script>"), "planning.closed")
-            try Expect.false(with.contains("__SERVICE__") || with.contains("__NAME_KEY__"), "planning.filled")
-            try Expect.true(source(Tracker.script()).contains("const service = \"\";"), "planning.no-service")
+        Test("planning-script", title: "the page's log names the service, the script is the same everywhere") {
+            let log = [Tracker.log(.init(path: "/_items", nameKey: "example.who"))].snippet()
+            try Expect.true(log.contains("data-tracker-log=\"/_items\"") && log.contains("data-tracker-name-key=\"example.who\""), "planning.service")
+            try Expect.true(log.contains("hidden"), "planning.log-hidden")
+            let script = source(Tracker.script())
+            try Expect.false(script.contains("</script>") || script.contains("__SERVICE__") || script.contains("__NAME_KEY__"), "planning.script-complete")
         },
         Test("planning-page-tree", title: "a plan against the live tree counts what it adds and removes") {
             let page = Site.Page(host: "example.org", path: ["a"], title: "A")
