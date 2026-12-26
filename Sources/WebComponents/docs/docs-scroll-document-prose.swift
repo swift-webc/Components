@@ -68,6 +68,22 @@ extension DocsScrollDocument {
                 ("font-weight", "600"),
                 ("color", muted),
             ]),
+            rule("\(body) .wc-docs-table__caption", [
+                ("caption-side", "bottom"), ("padding-top", "10px"), ("text-align", "left"), ("font-size", ".9em"), ("color", muted),
+            ]),
+
+            rule("\(body) .wc-docs-callout", [
+                ("max-width", "72ch"), ("margin", "18px 0"), ("padding", "14px 18px"),
+                ("border-left", "3px solid \(accent)"),
+                ("background", "color-mix(in oklab, \(accent) 8%, transparent)"),
+            ]),
+            rule("\(body) .wc-docs-callout p", [("margin", "0")]),
+            rule("\(body) .wc-docs-callout .wc-docs-callout__label", [("margin", "0 0 4px"), ("font-size", ".8rem"), ("font-weight", "650"), ("color", muted)]),
+
+            rule("\(body) .wc-docs-figure", [("margin", "20px 0")]),
+            rule("\(body) .wc-docs-figure__view", [("overflow-x", "auto")]),
+            rule("\(body) .wc-docs-figure__view svg", [("display", "block"), ("max-width", "100%"), ("min-width", "620px"), ("height", "auto")]),
+            rule("\(body) .wc-docs-figure figcaption", [("max-width", "72ch"), ("margin-top", "8px"), ("font-size", ".9rem"), ("line-height", "1.5"), ("color", muted)]),
         ]
     }
 }

@@ -228,6 +228,24 @@ public extension DocsCompendium {
         public static let supersedes = RelationKind("supersedes", "Supersedes", inverse: "Superseded by")
     }
 
+    /// Where a record stands, for its reader: whether there is something
+    /// to decide, and whether it still holds.
+    enum Stage: String, CaseIterable, Sendable {
+        /// Written, not ready to decide on.
+        case draft
+        /// Ready: waiting for whoever decides.
+        case proposed
+        case decided
+        /// Replaced by a later page.
+        case superseded
+        /// Kept for the record, no longer used.
+        case archived
+        /// To read; nothing to decide.
+        case reference
+        /// Kept up as things happen (a bug list, open questions).
+        case living
+    }
+
     struct Relation: Sendable {
         public let kind: RelationKind
         /// The other record's id.
@@ -259,6 +277,10 @@ public extension DocsCompendium {
         public let relations: [Relation]
         /// Who made it and what a model did in it; nil says nothing.
         public let provenance: Provenance?
+        /// Where it stands; nil says nothing.
+        public let stage: Stage?
+        /// Who decides it, by name.
+        public let decides: [String]
         public let sections: [DocsSection]
 
         public init(
@@ -266,6 +288,8 @@ public extension DocsCompendium {
             kind: RecordKind,
             page: Site.Page,
             subtitle: String? = nil,
+            stage: Stage? = nil,
+            decides: [String] = [],
             subjects: [Subject] = [],
             revisions: [Revision],
             relations: [Relation] = [],
@@ -273,6 +297,8 @@ public extension DocsCompendium {
             sections: [DocsSection]
         ) {
             self.provenance = provenance
+            self.stage = stage
+            self.decides = decides
             self.id = id
             self.kind = kind
             self.page = page

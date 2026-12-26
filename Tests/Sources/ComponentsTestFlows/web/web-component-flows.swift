@@ -4,27 +4,27 @@ import TestFlows
 import WebComponents
 
 enum WebComponentsFlowSuite {
-    static var suite: TestSuite { TestSuite("web-components", title: "WebComponents flows", tests: flows) }
-
-    static let flows: [Test] =
-        WebComponentsPDFImageFlowSuite.flows
-        + PortableDocumentFormatComponentFlowSuite.flows
-        + EditorialComponentCompositionFlowSuite.flows
-        + QuizComponentCompositionFlowSuite.flows
-        + ShapeFoundationSemanticFlowSuite.flows
-        + ShapeParentSemanticFlowSuite.flows
-        + LegalDocumentFlowSuite.flows
-        + DocumentEnumerationParityFlowSuite.flows
-        + SiteMacroFlowSuite.flows
-        + DocsSiteAppFlowSuite.flows
-        + DocsCompendiumFlowSuite.flows
-        + FormFlowFlowSuite.flows
-        + SiteBackendFlowSuite.flows
-        + PlatformGuidanceFlowSuite.flows
-        + GuidePassDocsFlowSuite.flows
-        + SiteNavigationFlowSuite.flows
-        + BuildInspectorFlowSuite.flows
-        + ThemedPartsFlowSuite.flows
+    static let suite = TestSuite("web-components", title: "WebComponents flows", children: [
+        .suite(WebComponentsPDFImageFlowSuite.suite),
+        .suite(PortableDocumentFormatComponentFlowSuite.suite),
+        .suite(EditorialComponentCompositionFlowSuite.suite),
+        .suite(QuizComponentCompositionFlowSuite.suite),
+        .suite(ShapeFoundationSemanticFlowSuite.suite),
+        .suite(ShapeParentSemanticFlowSuite.suite),
+        .suite(LegalDocumentFlowSuite.suite),
+        .suite(DocumentEnumerationParityFlowSuite.suite),
+        .suite(SiteMacroFlowSuite.suite),
+        .suite(DocsSiteAppFlowSuite.suite),
+        .suite(DocsCompendiumFlowSuite.suite),
+        .suite(PlanningFlowSuite.suite),
+        .suite(FormFlowFlowSuite.suite),
+        .suite(SiteBackendFlowSuite.suite),
+        .suite(PlatformGuidanceFlowSuite.suite),
+        .suite(GuidePassDocsFlowSuite.suite),
+        .suite(SiteNavigationFlowSuite.suite),
+        .suite(BuildInspectorFlowSuite.suite),
+        .suite(ThemedPartsFlowSuite.suite),
+    ])
 }
 
 enum WebComponentsPDFImageFlowSuite {

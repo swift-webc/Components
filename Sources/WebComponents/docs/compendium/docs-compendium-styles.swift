@@ -41,6 +41,10 @@ public extension DocsCompendium {
                 ("border-left", "2px solid \(accent)"), ("color", "var(--wc-color-text)"), ("line-height", "1.55"),
             ]),
 
+            // where a record stands
+            Self.rule(".wc-docs-standing", [("display", "flex"), ("flex-wrap", "wrap"), ("align-items", "center"), ("gap", "4px 14px"), ("margin", "0"), ("color", muted), ("font-size", ".92rem")]),
+            Self.rule(".wc-docs-tag--proposed, .wc-docs-tag--living", [("color", "\(accent)"), ("border-color", "color-mix(in oklab, \(accent) 50%, transparent)")]),
+
             // tags and claims
             Self.rule(".wc-docs-tag", [
                 ("display", "inline-block"),

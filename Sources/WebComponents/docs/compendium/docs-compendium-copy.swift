@@ -60,6 +60,12 @@ public extension DocsCompendium {
         public var unsigned: String
         /// Between the last two names: "A and B".
         public var and: String
+        /// `Stage` raw values to words.
+        public var stages: [String: String]
+        /// Who decides, for one name and for more.
+        public var decidesOne: String
+        public var decidesMany: String
+        public var lastRevised: String
         /// `Site.Revision.Kind` raw values to words.
         public var changes: [String: String]
 
@@ -120,6 +126,10 @@ public extension DocsCompendium {
             ],
             unsigned: "The editors",
             and: "and",
+            stages: ["draft": "Draft", "proposed": "Proposed", "decided": "Decided", "superseded": "Superseded", "archived": "Archived", "reference": "Reference", "living": "Living"],
+            decidesOne: "{name} decides",
+            decidesMany: "{name} decide",
+            lastRevised: "Last revised {date}",
             changes: ["published": "published", "revised": "revised", "updated": "updated", "corrected": "corrected", "expanded": "expanded", "commentary": "commentary"]
         )
 
@@ -180,6 +190,10 @@ public extension DocsCompendium {
             ],
             unsigned: "De redactie",
             and: "en",
+            stages: ["draft": "Concept", "proposed": "Voorgesteld", "decided": "Besloten", "superseded": "Vervangen", "archived": "Gearchiveerd", "reference": "Naslag", "living": "Bijgehouden"],
+            decidesOne: "{name} beslist",
+            decidesMany: "{name} beslissen",
+            lastRevised: "Laatst herzien {date}",
             changes: ["published": "gepubliceerd", "revised": "herzien", "updated": "bijgewerkt", "corrected": "gecorrigeerd", "expanded": "aangevuld", "commentary": "commentaar"]
         )
 

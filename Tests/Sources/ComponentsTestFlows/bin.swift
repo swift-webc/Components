@@ -8,9 +8,8 @@ enum ComponentsFlowTestMain {
 }
 
 enum ComponentsFlowSuite {
-    static var suite: TestSuite { TestSuite("components", title: "Components flows", tests: flows) }
-
-    static let flows: [Test] =
-        MarkupComponentsFlowSuite.flows
-        + WebComponentsFlowSuite.flows
+    static let suite = TestSuite("components", title: "Components flows", children: [
+        .suite(MarkupComponentsFlowSuite.suite),
+        .suite(WebComponentsFlowSuite.suite),
+    ])
 }

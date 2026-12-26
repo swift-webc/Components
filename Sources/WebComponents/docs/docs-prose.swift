@@ -116,4 +116,109 @@ public enum DocsProse {
             }
         }
     }
+
+    // MARK: - with links and emphasis
+
+    // The same elements for text that carries inline markup (`<b>`,
+    // `<code>`, `<a>`). The text is trusted HTML written by the site's
+    // authors, never input from elsewhere.
+
+    public static func text(
+        html: String
+    ) -> any HTMLNode {
+        HTML.p { HTML.raw(html) }
+    }
+
+    public static func list(
+        html items: [String]
+    ) -> any HTMLNode {
+        HTML.ul {
+            for item in items {
+                HTML.li { HTML.raw(item) }
+            }
+        }
+    }
+
+    public static func numbered(
+        html items: [String]
+    ) -> any HTMLNode {
+        HTML.ol {
+            for item in items {
+                HTML.li { HTML.raw(item) }
+            }
+        }
+    }
+
+    /// Cells and caption as markup; the head stays plain text.
+    public static func table(
+        head: [String],
+        html rows: [[String]],
+        caption: String? = nil
+    ) -> any HTMLNode {
+        HTML.div(["class": "wc-docs-table"]) {
+            HTML.table {
+                if let caption {
+                    HTML.el(.caption, ["class": "wc-docs-table__caption"]) { HTML.raw(caption) }
+                }
+                HTML.thead {
+                    HTML.tr {
+                        for cell in head {
+                            HTML.th { HTML.text(cell) }
+                        }
+                    }
+                }
+                HTML.tbody {
+                    for row in rows {
+                        HTML.tr {
+                            for cell in row {
+                                HTML.td { HTML.raw(cell) }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /// The point of a page, set apart from its running text.
+    public static func callout(
+        _ label: String,
+        html: String
+    ) -> any HTMLNode {
+        HTML.el(.aside, ["class": "wc-docs-callout"]) {
+            HTML.p(["class": "wc-docs-callout__label"]) { HTML.text(label) }
+            HTML.p { HTML.raw(html) }
+        }
+    }
+
+    /// A drawing (inline SVG) with its caption; wide ones scroll.
+    public static func figure(
+        svg: String,
+        caption: String? = nil
+    ) -> any HTMLNode {
+        HTML.el(.figure, ["class": "wc-docs-figure"]) {
+            HTML.div(["class": "wc-docs-figure__view"]) { HTML.raw(svg) }
+            if let caption {
+                HTML.el(.figcaption) { HTML.raw(caption) }
+            }
+        }
+    }
+
+    /// What a page rests on, numbered; one without an address is a file or
+    /// a paper source.
+    public static func sources(
+        _ sources: [(label: String, url: String?)]
+    ) -> any HTMLNode {
+        HTML.ol(["class": "wc-docs-sources"]) {
+            for source in sources {
+                HTML.li {
+                    if let url = source.url {
+                        HTML.a(url) { HTML.text(source.label) }
+                    } else {
+                        HTML.text(source.label)
+                    }
+                }
+            }
+        }
+    }
 }

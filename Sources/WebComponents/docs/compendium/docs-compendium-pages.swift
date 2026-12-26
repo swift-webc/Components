@@ -45,14 +45,35 @@ public extension DocsCompendium {
         _ record: Record,
         _ presentation: Presentation = .init()
     ) -> DocsCategory {
-        DocsCategory(
+        let copy = presentation.copy
+        return DocsCategory(
             id: record.id,
             label: record.title,
             subtitle: record.subtitle ?? record.kind.label,
             description: record.page.summary ?? "",
             href: record.page.href,
+            notice: { Self.standing(record, copy).map { [$0] } ?? [] },
             sections: record.sections + [about(record, presentation)]
         )
+    }
+
+    /// Where the record stands, on one line: its stage, its last revision
+    /// and who decides. Nil for a record without a stage.
+    static func standing(
+        _ record: Record,
+        _ copy: Copy = .english
+    ) -> (any HTMLNode)? {
+        guard let stage = record.stage else { return nil }
+        return HTML.p(["class": "wc-docs-standing"]) {
+            HTML.span(["class": "wc-docs-tag wc-docs-tag--\(stage.rawValue)"]) { HTML.text(copy.stages[stage.rawValue] ?? stage.rawValue) }
+            if let last = record.revisions.map(\.day).max() {
+                HTML.span { HTML.text(copy.filled(copy.lastRevised, ["date": last.label(copy)])) }
+            }
+            if let last = record.decides.last {
+                let names = record.decides.count == 1 ? last : record.decides.dropLast().joined(separator: ", ") + " \(copy.and) " + last
+                HTML.span { HTML.text(copy.filled(record.decides.count == 1 ? copy.decidesOne : copy.decidesMany, ["name": names])) }
+            }
+        }
     }
 
     /// An article as a chapter: what it was written against first.
