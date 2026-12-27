@@ -212,6 +212,23 @@ public extension DocsCompendium {
         }
     }
 
+    /// A work outside the site as a line, with where in it.
+    internal static func cited(
+        _ work: Citation,
+        _ label: String
+    ) -> any HTMLNode {
+        guard let url = work.url else {
+            return HTML.li {
+                HTML.span(["class": "wc-docs-meta__label"]) { HTML.text(label + " ") }
+                HTML.text(work.reference)
+                if let place = work.place {
+                    HTML.span(["class": "wc-docs-note"]) { HTML.text(", " + place) }
+                }
+            }
+        }
+        return linked(label, work.reference, url, note: work.place)
+    }
+
     /// A pin as a line: the record (and as of when), or the entry with who
     /// wrote it. Nil when its target is not here.
     internal func pinned(
@@ -307,6 +324,7 @@ public extension DocsCompendium {
             },
             body: {
                 let lines = entry.rests.compactMap { compendium.pinned($0, words.restsOn, copy) }
+                    + entry.cites.map { Self.cited($0, words.restsOn) }
                     + others.map { Self.linked(words.alsoOn, $0.title, "\($0.page.href)#\(entry.id)", tag: Self.standing($0, copy)) }
                     + claims.map { Self.linked(copy.claims.bearings[$0.tie.bearing.rawValue] ?? $0.tie.bearing.rawValue, $0.claim.title, "\($0.claim.page.href)#\(entry.id)", tag: compendium.standing($0.claim, copy)) }
                 return entry.text.map { paragraph in HTML.p { HTML.text(paragraph) } }

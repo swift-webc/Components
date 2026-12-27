@@ -399,7 +399,7 @@ enum DocsCompendiumFlowSuite {
             let read = Compendium.Assessment(by: "Ada Author", second)
             let later = Compendium.Day(2026, 3, 1)
             func evidence(_ id: String, _ ties: [Compendium.Evidence], day: Compendium.Day = first, assessed: Compendium.Assessment? = read, on inquiries: [String] = []) -> Compendium.InquiryEntry {
-                .init(id: id, day, .finding, "Heading of \(id)", by: model, on: inquiries, bears: ties, assessed: assessed, ["Text of \(id)."])
+                .init(id: id, day, .finding, "Heading of \(id)", by: model, on: inquiries, bears: ties, cites: [.init("Author (2003): A paper", url: "https://example.org/paper", at: "p. 9")], assessed: assessed, ["Text of \(id)."])
             }
             func weighing(_ outcome: Claim.Reconciliation.Outcome, _ weighs: [String], assessed: Compendium.Assessment? = read) -> Claim.Reconciliation {
                 .init(id: "weighing", second, outcome, by: ada, weighs: weighs, assessed: assessed, ["The one against is weaker."])
@@ -433,6 +433,8 @@ enum DocsCompendiumFlowSuite {
             let body = compact(text(chapter))
             let (pro, con) = (body.range(of: "wc-docs-evidence__side--supports"), body.range(of: "wc-docs-evidence__side--contradicts"))
             try Expect.true(pro != nil && con != nil && pro!.lowerBound < con!.lowerBound && body.contains(">It fails here.<"), "claims.board")
+            // what it rests on outside the site, linked, with the page
+            try Expect.true(body.contains("href=\"https://example.org/paper\"") && body.contains("p. 9"), "claims.cites")
             // one finding, two ties: it says so on either claim
             try Expect.true(body.contains("Contradicts") && body.contains("href=\"/claims/rival/#pro\""), "claims.both-ways")
             // the inquiry it answers, and the record it is about, name it with its verdict

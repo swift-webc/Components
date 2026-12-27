@@ -216,6 +216,26 @@ public extension DocsCompendium {
         }
     }
 
+    /// A work outside the site: a paper, a book.
+    struct Citation: Sendable, Hashable {
+        /// As a reference line ("Perone (2003): Negative effects …").
+        public let reference: String
+        /// Nil for a work without a page of its own.
+        public let url: String?
+        /// Where in it ("p. 9").
+        public let place: String?
+
+        public init(
+            _ reference: String,
+            url: String? = nil,
+            at place: String? = nil
+        ) {
+            self.reference = reference
+            self.url = url
+            self.place = place
+        }
+    }
+
     /// A dated, signed addition to one or more inquiries.
     struct InquiryEntry: Sendable {
         public enum Kind: String, CaseIterable, Sendable {
@@ -248,6 +268,8 @@ public extension DocsCompendium {
         public internal(set) var bears: [Evidence]
         /// The records (sources, topics) it rests on.
         public let rests: [Pin]
+        /// The works outside the site it rests on.
+        public let cites: [Citation]
         /// Nil until a person has assessed it: a draft.
         public let assessed: Assessment?
         public let visibility: Set<BuildEnvironment>
@@ -261,6 +283,7 @@ public extension DocsCompendium {
             on inquiries: [String] = [],
             bears: [Evidence] = [],
             rests: [Pin] = [],
+            cites: [Citation] = [],
             assessed: Assessment? = nil,
             visibility: Set<BuildEnvironment> = DocsVisibility.live,
             _ text: [String]
@@ -274,6 +297,7 @@ public extension DocsCompendium {
             self.inquiries = inquiries
             self.bears = bears
             self.rests = rests
+            self.cites = cites
             self.assessed = assessed
             self.visibility = visibility
         }
@@ -582,6 +606,9 @@ public extension DocsCompendium {
                 if entry.day < inquiry.opened, !inquiry.from.contains(entry.id) {
                     problems.append("\(entry.id): older than \(id), which it is on")
                 }
+            }
+            for work in entry.cites where work.reference.isEmpty || work.url.map({ !$0.hasPrefix("https://") }) ?? false {
+                problems.append("\(entry.id): cites a work without a reference or with a link that is not https")
             }
             for pin in entry.rests {
                 if let problem = problem(with: pin) { problems.append("\(entry.id): rests on \(problem)") }
