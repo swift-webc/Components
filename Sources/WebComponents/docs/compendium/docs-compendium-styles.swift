@@ -29,8 +29,9 @@ public extension DocsCompendium {
             Self.rule(".wc-docs-latest :where(a:visited)", [("color", "var(--wc-color-link)")]),
             Self.rule(".wc-docs-latest a:hover", [("text-decoration-color", "currentColor")]),
 
-            // who made it, under the title; the card opens below the line, as
-            // wide as fits it, and bridges the gap so the pointer can reach it
+            // who made it, under the title; the card opens under the
+            // question mark, or under the line where there is no room beside it,
+            // and bridges the gap so the pointer can reach it
             Self.rule(".wc-docs-byline", [("position", "relative"), ("display", "flex"), ("flex-wrap", "wrap"), ("align-items", "center"), ("gap", "6px 10px"), ("color", muted), ("font-size", ".95rem"), ("line-height", "1.5")]),
             Self.rule(".wc-docs-standing + .wc-docs-byline", [("margin-top", "10px")]),
             Self.rule(".wc-docs-byline__portrait", [("width", "32px"), ("height", "32px"), ("border-radius", "50%"), ("object-fit", "cover")]),
@@ -195,6 +196,11 @@ public extension DocsCompendium {
             Self.rule(".wc-feed, .wc-feed__filters", [("--wc-feed-accent", accent)]),
         ] + feed.rules + [
             Self.rule(".wc-feed__filters .wc-feed__chip[aria-pressed=\"true\"]", [("color", accentText), ("font-weight", "600")]),
-        ], media: facts.media + feed.media)
+        ], media: facts.media + feed.media + [
+            CSS.media("(min-width: 900px)", [
+                Self.rule(".wc-docs-byline .wc-hover-facts", [("position", "relative")]),
+                Self.rule(".wc-docs-byline .wc-hover-facts__card", [("left", "-12px"), ("max-width", "340px")]),
+            ]),
+        ])
     }
 }
