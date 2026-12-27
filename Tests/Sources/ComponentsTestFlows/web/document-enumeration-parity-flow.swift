@@ -19,11 +19,13 @@ enum DocumentEnumerationParityFlowSuite {
         ) {
             let provenance = try Provenance(
                 .init(
-                    involvement: .drafted,
-                    control: .instructed(by: .init(rawValue: "Levi")),
+                    authorship: .init(
+                        idea: .by("Ada"),
+                        text: .ai(),
+                        checks: [.init(.read, by: "Ben", on: "2026-11-12")]
+                    ),
                     sources: [.sessions(count: 14, years: 2025...2026), .literature],
-                    redaction: .init(.aggregated, by: .automaticChecked(by: .init(rawValue: "Casper"))),
-                    review: .reviewed(by: .init(rawValue: "Casper"), on: "2026-11-12"),
+                    redaction: .init(.aggregated, by: .automaticChecked(by: "Ben")),
                     audience: .public
                 )
             )
@@ -36,7 +38,7 @@ enum DocumentEnumerationParityFlowSuite {
             ).node().render(options: .init(), indent: 0)
 
             try Expect.true(
-                card.contains("Opgesteld met AI in opdracht van Levi, op basis van 14 sessietranscripten (2025–2026) en literatuur; geaggregeerd, nagelezen door Casper op 12-11-2026."),
+                card.contains("Bedacht door Ada, uitgeschreven door AI, op basis van 14 sessietranscripten (2025–2026) en literatuur; geaggregeerd, nagelezen door Ben op 12 november 2026."),
                 "provenance.card.sentence"
             )
             try Expect.true(
@@ -44,7 +46,7 @@ enum DocumentEnumerationParityFlowSuite {
                 "provenance.card.details"
             )
             try Expect.true(
-                card.contains("Automatisch, gecontroleerd door Casper"),
+                card.contains("Automatisch, gecontroleerd door Ben"),
                 "provenance.card.redaction-method"
             )
 

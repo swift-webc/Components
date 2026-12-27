@@ -21,7 +21,7 @@ public struct DocsAIContentNotice:
     public let message: String
     public let iconLabel: String
     public let includeStyles: Bool
-    /// Control, redaction method and trace, collapsed under the message.
+    /// The three stages, redaction method and trace, collapsed under the message.
     public let details: [(term: String, description: String)]
     public let detailsLabel: String
 
@@ -40,7 +40,7 @@ public struct DocsAIContentNotice:
     }
 
     /// The card for typed provenance: the message is its sentence, the
-    /// details its control, redaction and trace.
+    /// details its three stages, redaction and trace.
     public init(
         provenance: Provenance,
         language: Provenance.Language,
