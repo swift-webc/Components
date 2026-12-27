@@ -1,5 +1,6 @@
 import Constructors
 import HTML
+import Provenance
 
 // An inquiry as a page: the answer first once it is closed, its profile,
 // why it is asked, the log, and where it went.
@@ -153,15 +154,15 @@ public extension DocsCompendium {
 
     /// Who signed it; a person and a model never look alike.
     private static func author(
-        _ provenance: Provenance,
+        _ authorship: Authorship,
         _ copy: Copy
     ) -> any HTMLNode {
-        let model = provenance.person == nil
-        return HTML.span(["class": "wc-docs-chip wc-docs-chip--\(model ? "model" : "person")", "title": provenance.label(copy)]) {
+        let model = authorship.person == nil
+        return HTML.span(["class": "wc-docs-chip wc-docs-chip--\(model ? "model" : "person")", "title": authorship.line(copy.language)]) {
             if model {
                 HTML.span(["class": "wc-docs-chip__mark"]) { HTML.text(copy.ai) }
             }
-            HTML.text(provenance.author)
+            HTML.text(authorship.signature)
         }
     }
 
@@ -201,7 +202,7 @@ public extension DocsCompendium {
             }
         case .entry(let id):
             guard let entry = entry(id), let href = href(of: entry) else { return nil }
-            return Self.linked(label, entry.title, href, tag: copy.inquiries.entry, note: "\(entry.provenance.author), \(entry.day.label(copy))")
+            return Self.linked(label, entry.title, href, tag: copy.inquiries.entry, note: "\(entry.authorship.signature), \(entry.day.label(copy))")
         }
     }
 
@@ -229,7 +230,7 @@ public extension DocsCompendium {
                                         Self.linked(words.cameFrom, parent.title, parent.page.href, tag: Self.standing(parent, copy))
                                     } else if let entry = compendium.entry(origin) {
                                         for parent in entry.inquiries.filter({ $0 != inquiry.id }).compactMap({ compendium.inquiry($0) }) {
-                                            Self.linked("\(words.cameFrom) \(words.viaEntry)", parent.title, "\(parent.page.href)#\(entry.id)", note: "\(entry.provenance.author), \(entry.day.label(copy))")
+                                            Self.linked("\(words.cameFrom) \(words.viaEntry)", parent.title, "\(parent.page.href)#\(entry.id)", note: "\(entry.authorship.signature), \(entry.day.label(copy))")
                                         }
                                     }
                                 }
@@ -270,7 +271,7 @@ public extension DocsCompendium {
                         }
                         Self.chip(words.kinds[entry.kind.rawValue] ?? entry.kind.rawValue, "kind")
                         Self.date(entry.day, copy)
-                        Self.author(entry.provenance, copy)
+                        Self.author(entry.authorship, copy)
                         if let verdict = entry.assessed {
                             Self.chip(copy.filled(words.assessed, ["name": verdict.by, "date": verdict.day.label(copy)]), "assessed")
                         } else {

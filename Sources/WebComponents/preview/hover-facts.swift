@@ -31,12 +31,27 @@ public struct HoverFacts: SelectableComponent {
         }
     }
 
+    public struct Link: Sendable, Hashable {
+        public let label: String
+        public let href: String
+
+        public init(
+            _ label: String,
+            href: String
+        ) {
+            self.label = label
+            self.href = href
+        }
+    }
+
     /// Unique on the page: ties the trigger to its card.
     public let id: String
     public let label: HTMLFragment
     public let title: String
     public let facts: [Fact]
     public let note: String?
+    /// Where the card leads on; the card stays open while it has focus.
+    public let link: Link?
     public let zIndex: Int
 
     public init(
@@ -45,6 +60,7 @@ public struct HoverFacts: SelectableComponent {
         title: String,
         facts: [Fact],
         note: String? = nil,
+        link: Link? = nil,
         zIndex: Int = 1000
     ) {
         self.id = id
@@ -52,6 +68,7 @@ public struct HoverFacts: SelectableComponent {
         self.title = title
         self.facts = facts
         self.note = note
+        self.link = link
         self.zIndex = zIndex
     }
 
@@ -67,7 +84,7 @@ public struct HoverFacts: SelectableComponent {
                         label
                     }
 
-                    HTML.span(["class": "\(Self.block)__card", "id": id, "role": "tooltip"]) {
+                    HTML.span(["class": "\(Self.block)__card", "id": id, "role": link == nil ? "tooltip" : "note"]) {
                         HTML.span(["class": "\(Self.block)__meta"]) {
                             HTML.span(["class": "\(Self.block)__title"]) {
                                 HTML.text(title)
@@ -89,6 +106,9 @@ public struct HoverFacts: SelectableComponent {
                                 HTML.span(["class": "\(Self.block)__note"]) {
                                     HTML.text(note)
                                 }
+                            }
+                            if let link {
+                                HTML.a(link.href, ["class": "\(Self.block)__more"]) { HTML.text(link.label + " →") }
                             }
                         }
                     }
@@ -185,6 +205,13 @@ public struct HoverFacts: SelectableComponent {
                     """
                     font-size: 12.5px;
                     margin-top: 2px
+                    """
+                ),
+                themedRule(
+                    root + "__more",
+                    """
+                    margin-top: 4px;
+                    color: \(PreviewRoles.link)
                     """
                 ),
             ],

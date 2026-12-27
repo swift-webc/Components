@@ -47,8 +47,6 @@ public struct DocsLexicon: Sendable {
     public let definitionSingularLabel: String
     public let definitionPluralLabel: String
     public let definitionRelatedLinksLabel: String
-    public let aiContentNoticeTitle: String
-    public let aiContentNoticeMessage: String
     /// The chapter's reading facts and the bar's "minutes left".
     public let reading: Reading
     /// The row under the header (`Wayfinding`).
@@ -140,8 +138,6 @@ public struct DocsLexicon: Sendable {
         definitionSingularLabel: String,
         definitionPluralLabel: String,
         definitionRelatedLinksLabel: String,
-        aiContentNoticeTitle: String = "AI-assisted content",
-        aiContentNoticeMessage: String = "This section was created in whole or in part with the assistance of artificial intelligence and may therefore contain errors. This notice applies only to the content on which it is displayed and does not apply to other parts of this documentation.",
         reading: Reading = .english,
         wayfinding: Wayfinding.Copy = .english
     ) {
@@ -179,8 +175,6 @@ public struct DocsLexicon: Sendable {
         self.definitionSingularLabel = definitionSingularLabel
         self.definitionPluralLabel = definitionPluralLabel
         self.definitionRelatedLinksLabel = definitionRelatedLinksLabel
-        self.aiContentNoticeTitle = aiContentNoticeTitle
-        self.aiContentNoticeMessage = aiContentNoticeMessage
         self.reading = reading
     }
 
@@ -268,8 +262,6 @@ public struct DocsLexicon: Sendable {
         definitionSingularLabel: "Definition",
         definitionPluralLabel: "Definitions",
         definitionRelatedLinksLabel: "See also",
-        aiContentNoticeTitle: "AI-assisted content",
-        aiContentNoticeMessage: "This section was created in whole or in part with the assistance of artificial intelligence and may therefore contain errors. This notice applies only to the content on which it is displayed and does not apply to other parts of this documentation."
     )
 
     public static let dutch = DocsLexicon(
@@ -306,8 +298,6 @@ public struct DocsLexicon: Sendable {
         definitionSingularLabel: "Definitie",
         definitionPluralLabel: "Definities",
         definitionRelatedLinksLabel: "Raadpleeg ook",
-        aiContentNoticeTitle: "Bevat AI-gegenereerde inhoud",
-        aiContentNoticeMessage: "Dit onderdeel is geheel of gedeeltelijk tot stand gekomen met behulp van kunstmatige intelligentie en kan daarom fouten bevatten. Deze melding geldt uitsluitend voor de inhoud waarbij zij wordt weergegeven en zegt niets over andere onderdelen van deze documentatie.",
         reading: .dutch,
         wayfinding: .dutch
     )

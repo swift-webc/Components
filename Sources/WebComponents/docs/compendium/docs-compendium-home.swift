@@ -342,7 +342,7 @@ public extension DocsCompendium {
                     answer: compendium.conclusion(of: inquiry, limit: 220)?.text,
                     replies: log.suffix(entries).map { entry in
                         .init(
-                            by: .init(entry.provenance.author, isModel: entry.provenance.person == nil),
+                            by: .init(entry.authorship.signature, isModel: entry.authorship.person == nil),
                             kind: words.kinds[entry.kind.rawValue] ?? entry.kind.rawValue,
                             title: entry.title,
                             href: "\(inquiry.page.href)#\(entry.id)",
@@ -384,7 +384,7 @@ public extension DocsCompendium {
                             href: article.page.href,
                             date: article.day.label(copy),
                             datetime: article.day.iso,
-                            by: .init(article.provenance.author, isModel: article.provenance.person == nil),
+                            by: .init(article.authorship.signature, isModel: article.authorship.person == nil),
                             note: pinned.isEmpty ? nil : copy.filled(copy.home.on, ["title": pinned.prefix(3).joined(separator: ", ")])
                         )
                     }
@@ -596,7 +596,7 @@ public extension DocsCompendium {
     /// The models that signed something here, by name: a name in the feed is
     /// a model's when it is one of these.
     internal var models: Set<String> {
-        let signed = records.compactMap(\.provenance) + articles.map(\.provenance) + inquiries.map(\.by) + entries.map(\.provenance)
-        return Set(signed.filter { $0.person == nil }.map(\.author))
+        let signed = records.compactMap(\.authorship) + articles.map(\.authorship) + inquiries.map(\.by) + entries.map(\.authorship)
+        return Set(signed.filter { $0.person == nil }.map(\.signature))
     }
 }

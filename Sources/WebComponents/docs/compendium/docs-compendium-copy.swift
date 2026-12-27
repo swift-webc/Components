@@ -1,9 +1,12 @@
 import Foundation
+import Provenance
 
 public extension DocsCompendium {
     /// The words the derived parts use. `{n}`, `{name}`, `{model}`,
     /// `{title}`, `{date}` are filled in.
     struct Copy: Sendable {
+        /// The language `Authorship` writes its lines in.
+        public var language: Provenance.Language
         public var months: [String]
         public var article: String
         public var articleOn: String
@@ -23,9 +26,6 @@ public extension DocsCompendium {
         public var pins: String
         public var asOf: String
         public var changedSince: String
-        public var writtenBy: String
-        public var writtenByModel: String
-        public var writtenByModelReviewed: String
         public var latest: String
         public var allEntries: String
         public var howRecordsRelate: String
@@ -43,19 +43,18 @@ public extension DocsCompendium {
         public var entries: String
         public var entriesOf: String
         public var ai: String
-        /// "an AI model", where a sentence names no model.
-        public var aModel: String
-        /// The title of a card for a piece with more than one AI role.
-        public var aiAssisted: String
-        public var reviewedBy: String
-        public var notReviewed: String
-        /// The label on the question mark that opens the explanation.
+        /// The label on the question mark that opens the card, and the
+        /// card's title.
         public var howMade: String
-        public var made: String
-        public var madeSummary: String
-        /// `AIRole` raw values to a short label and a sentence (`{name}`,
-        /// `{model}`).
-        public var aiRoles: [String: (label: String, sentence: String)]
+        /// The card's link to the page that explains the labels.
+        public var whatThisMeans: String
+        /// The explainer's counts: pages of a kind (`{n}`), one, and none;
+        /// pages of which AI's part is unknown.
+        public var pagesOfKind: String
+        public var onePageOfKind: String
+        public var noPagesOfKind: String
+        public var unknownHelp: String
+        public var unknownHelpOne: String
         /// The name on a post nobody signed.
         public var unsigned: String
         /// Between the last two names: "A and B".
@@ -77,6 +76,7 @@ public extension DocsCompendium {
         public var home: HomeCopy = .english
 
         public static let english = Copy(
+            language: .english,
             months: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
             article: "Article",
             articleOn: "Article · {date}",
@@ -96,9 +96,6 @@ public extension DocsCompendium {
             pins: "Pins",
             asOf: "as of {date}",
             changedSince: "{title} changed since.",
-            writtenBy: "Written by {name}",
-            writtenByModel: "Written by {model}, not reviewed by a person",
-            writtenByModelReviewed: "Written by {model}, reviewed by {name}",
             latest: "Latest",
             allEntries: "All {n} entries, with filters →",
             howRecordsRelate: "How the records relate",
@@ -116,21 +113,13 @@ public extension DocsCompendium {
             entries: "{n} entries",
             entriesOf: "{n} of {total} entries",
             ai: "AI",
-            aModel: "an AI model",
-            aiAssisted: "Made with AI help",
-            reviewedBy: "Reviewed by {name}.",
-            notReviewed: "Not reviewed by a person.",
             howMade: "How this was made",
-            made: "How this was made",
-            madeSummary: "Who wrote it, and what an AI model did in it.",
-            aiRoles: [
-                "wording": ("Written out with AI", "The ideas and the framework are {name}'s own; {model} wrote them out as text."),
-                "editing": ("Edited with AI", "{name} wrote this; {model} edited the text."),
-                "sources": ("Sources with AI help", "{name} wrote this; {model} helped find and cite the sources."),
-                "summary": ("AI summary", "This summarises someone else's work, made in whole or in part with {model}."),
-                "authorship": ("Written by AI", "{model} wrote this, the reasoning as well as the words."),
-                "translation": ("Translated with AI", "{model} translated this."),
-            ],
+            whatThisMeans: "What this means",
+            pagesOfKind: "{n} pages: ",
+            onePageOfKind: "One page: ",
+            noPagesOfKind: "No page now.",
+            unknownHelp: "Of {n} pages it is not recorded whether AI helped.",
+            unknownHelpOne: "Of one page it is not recorded whether AI helped.",
             unsigned: "The editors",
             and: "and",
             stages: ["draft": "Draft", "proposed": "Proposed", "decided": "Decided", "superseded": "Superseded", "archived": "Archived", "reference": "Reference", "living": "Living"],
@@ -143,6 +132,7 @@ public extension DocsCompendium {
         )
 
         public static let dutch = Copy(
+            language: .dutch,
             months: ["jan", "feb", "mrt", "apr", "mei", "jun", "jul", "aug", "sep", "okt", "nov", "dec"],
             article: "Artikel",
             articleOn: "Artikel · {date}",
@@ -162,9 +152,6 @@ public extension DocsCompendium {
             pins: "Verwijst naar",
             asOf: "stand van {date}",
             changedSince: "{title} is sindsdien veranderd.",
-            writtenBy: "Geschreven door {name}",
-            writtenByModel: "Geschreven door {model}, niet door een mens nagekeken",
-            writtenByModelReviewed: "Geschreven door {model}, nagekeken door {name}",
             latest: "Nieuw",
             allEntries: "Alle {n} wijzigingen, met filters →",
             howRecordsRelate: "Hoe de pagina's samenhangen",
@@ -182,21 +169,13 @@ public extension DocsCompendium {
             entries: "{n} wijzigingen",
             entriesOf: "{n} van {total} wijzigingen",
             ai: "AI",
-            aModel: "een AI-model",
-            aiAssisted: "Met hulp van AI gemaakt",
-            reviewedBy: "Nagekeken door {name}.",
-            notReviewed: "Niet door een mens nagekeken.",
             howMade: "Hoe dit is gemaakt",
-            made: "Totstandkoming",
-            madeSummary: "Wie het schreef, en wat een AI-model erin heeft gedaan.",
-            aiRoles: [
-                "wording": ("Uitgeschreven met AI", "De ideeën en het kader zijn van {name} zelf; {model} heeft ze uitgeschreven tot tekst."),
-                "editing": ("Geredigeerd met AI", "{name} schreef dit; {model} heeft de tekst geredigeerd."),
-                "sources": ("Bronnen met hulp van AI", "{name} schreef dit; {model} hielp bij het zoeken en aanhalen van bronnen."),
-                "summary": ("AI-samenvatting", "Dit vat het werk van een ander samen, geheel of gedeeltelijk gemaakt met {model}."),
-                "authorship": ("Geschreven door AI", "{model} schreef dit, de redenering én de woorden."),
-                "translation": ("Vertaald met AI", "{model} heeft dit vertaald."),
-            ],
+            whatThisMeans: "Wat dit betekent",
+            pagesOfKind: "{n} pagina's: ",
+            onePageOfKind: "Eén pagina: ",
+            noPagesOfKind: "Nu geen pagina.",
+            unknownHelp: "Van {n} pagina's is niet vastgelegd of AI hielp.",
+            unknownHelpOne: "Van één pagina is niet vastgelegd of AI hielp.",
             unsigned: "De redactie",
             and: "en",
             stages: ["draft": "Concept", "proposed": "Voorgesteld", "decided": "Besloten", "superseded": "Vervangen", "archived": "Gearchiveerd", "reference": "Naslag", "living": "Bijgehouden"],

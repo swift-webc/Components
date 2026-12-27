@@ -18,7 +18,8 @@ public extension DocsCompendium {
         // the accent as small text: deep enough to read on either scheme
         let accentText = "color-mix(in oklab, \(accent) 55%, var(--wc-color-text))"
         let feed = PostFeed.css()
-        return CSSStyleSheet(rules: [
+        let facts = HoverFacts.stylesheet()
+        return CSSStyleSheet(rules: facts.rules + [
             Self.rule(".wc-docs-latest a", [
                 ("color", "var(--wc-color-link)"),
                 ("text-decoration-thickness", "1px"),
@@ -28,20 +29,38 @@ public extension DocsCompendium {
             Self.rule(".wc-docs-latest :where(a:visited)", [("color", "var(--wc-color-link)")]),
             Self.rule(".wc-docs-latest a:hover", [("text-decoration-color", "currentColor")]),
 
-            // who made it, with the explanation behind a question mark
-            Self.rule(".wc-docs-made", [("display", "flex"), ("flex-wrap", "wrap"), ("align-items", "baseline"), ("gap", "4px 10px"), ("margin", "0 0 12px"), ("color", muted), ("font-size", ".92rem")]),
-            Self.rule(".wc-docs-made__how", [("display", "contents")]),
-            Self.rule(".wc-docs-made__how > summary", [
-                ("display", "inline-grid"), ("place-items", "center"), ("width", "1.5em"), ("height", "1.5em"),
-                ("border", "1px solid \(border)"), ("border-radius", "50%"), ("color", accent),
-                ("font-size", ".8rem"), ("font-weight", "650"), ("cursor", "pointer"), ("list-style", "none"),
+            // who made it, under the title; the card opens below the line, as
+            // wide as fits it, and bridges the gap so the pointer can reach it
+            Self.rule(".wc-docs-byline", [("position", "relative"), ("display", "flex"), ("flex-wrap", "wrap"), ("align-items", "center"), ("gap", "6px 10px"), ("color", muted), ("font-size", ".95rem"), ("line-height", "1.5")]),
+            Self.rule(".wc-docs-standing + .wc-docs-byline", [("margin-top", "10px")]),
+            Self.rule(".wc-docs-byline__portrait", [("width", "32px"), ("height", "32px"), ("border-radius", "50%"), ("object-fit", "cover")]),
+            Self.rule(".wc-docs-byline__who", [("flex", "0 1 auto"), ("min-width", "0")]),
+            Self.rule(".wc-docs-byline__who a", [("color", "var(--wc-color-text)"), ("font-weight", "600"), ("text-decoration-line", "underline"), ("text-decoration-thickness", "1px"), ("text-underline-offset", ".18em"), ("text-decoration-color", border)]),
+            Self.rule(".wc-docs-byline__who a:hover", [("text-decoration-color", "currentColor")]),
+            Self.rule(".wc-docs-byline__rendering", [("flex-basis", "100%"), ("margin", "0"), ("color", "var(--wc-color-text)")]),
+            Self.rule(".wc-docs-byline__ask", [("position", "absolute"), ("width", "1px"), ("height", "1px"), ("overflow", "hidden"), ("clip-path", "inset(50%)"), ("white-space", "nowrap")]),
+            Self.rule(".wc-docs-byline .wc-hover-facts", [("position", "static")]),
+            Self.rule(".wc-docs-byline .wc-hover-facts__trigger", [
+                ("display", "inline-grid"), ("place-items", "center"), ("width", "24px"), ("height", "24px"),
+                ("border", "1px solid \(border)"), ("border-radius", "50%"), ("color", accentText),
+                ("font-size", ".82rem"), ("font-weight", "650"), ("line-height", "1"),
             ]),
-            Self.rule(".wc-docs-made__how > summary::-webkit-details-marker", [("display", "none")]),
-            Self.rule(".wc-docs-made__how[open] > summary", [("background", "color-mix(in oklab, \(accent) 14%, transparent)")]),
-            Self.rule(".wc-docs-made__how > p", [
-                ("flex-basis", "100%"), ("margin", "2px 0 0"), ("padding", "8px 12px"),
-                ("border-left", "2px solid \(accent)"), ("color", "var(--wc-color-text)"), ("line-height", "1.55"),
+            Self.rule(".wc-docs-byline .wc-hover-facts:hover .wc-hover-facts__trigger, .wc-docs-byline .wc-hover-facts:focus-within .wc-hover-facts__trigger", [("background", "color-mix(in oklab, \(accent) 14%, transparent)")]),
+            Self.rule(".wc-docs-byline .wc-hover-facts__card", [("bottom", "auto"), ("top", "calc(100% + 8px)"), ("max-width", "min(420px, 100%)"), ("transform-origin", "18px 0")]),
+            Self.rule(".wc-docs-byline .wc-hover-facts__card::after", [
+                ("left", "0"), ("top", "auto"), ("bottom", "100%"), ("width", "100%"), ("height", "10px"),
+                ("border", "0"), ("background", "none"), ("transform", "none"),
             ]),
+
+            // the page that explains the labels: one text column
+            Self.rule(".wc-docs-authorship section", [("margin", "0 0 40px"), ("max-width", "70ch")]),
+            Self.rule(".wc-docs-authorship h2", [("margin", "0 0 8px"), ("font-size", "1.35rem"), ("scroll-margin-top", "calc(var(--wc-docs-sticky-offset, 112px) + 24px)")]),
+            Self.rule(".wc-docs-authorship p", [("margin", "0 0 12px"), ("line-height", "1.6")]),
+            Self.rule(".wc-docs-authorship dl", [("margin", "16px 0 0")]),
+            Self.rule(".wc-docs-authorship dt", [("margin", "18px 0 2px"), ("font-weight", "650"), ("scroll-margin-top", "calc(var(--wc-docs-sticky-offset, 112px) + 24px)")]),
+            Self.rule(".wc-docs-authorship dt:target", [("color", accentText)]),
+            Self.rule(".wc-docs-authorship dd", [("margin", "0"), ("line-height", "1.6")]),
+            Self.rule(".wc-docs-authorship dd p", [("margin", "4px 0 0"), ("color", muted), ("font-size", ".92rem")]),
 
             // where a record stands
             Self.rule(".wc-docs-standing", [("display", "flex"), ("flex-wrap", "wrap"), ("align-items", "center"), ("gap", "4px 14px"), ("margin", "0"), ("color", muted), ("font-size", ".92rem")]),
@@ -176,6 +195,6 @@ public extension DocsCompendium {
             Self.rule(".wc-feed, .wc-feed__filters", [("--wc-feed-accent", accent)]),
         ] + feed.rules + [
             Self.rule(".wc-feed__filters .wc-feed__chip[aria-pressed=\"true\"]", [("color", accentText), ("font-weight", "600")]),
-        ], media: feed.media)
+        ], media: facts.media + feed.media)
     }
 }

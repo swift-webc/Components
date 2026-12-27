@@ -1,6 +1,7 @@
 import Constructors
 import Foundation
 import HTML
+import Provenance
 import TestFlows
 import WebComponents
 
@@ -54,7 +55,7 @@ enum DocsCompendiumFlowSuite {
         id: "reading",
         page: page(["articles", "reading"], "A reading", "What the method leaves out"),
         day: first,
-        provenance: .agent(model: "Model", reviewedBy: nil),
+        authorship: .ai(.init("Model"), checks: []),
         subjects: [craft],
         pins: [.init("method", at: first), .init("technique")],
         sections: []
@@ -65,8 +66,8 @@ enum DocsCompendiumFlowSuite {
     // MARK: inquiries: one open, one answered by an entry, one by an article
 
     static let kindOf = Compendium.Inquiry.Category("method", "Method")
-    static let ada = Compendium.Provenance.person("Ada Author")
-    static let model = Compendium.Provenance.agent(model: "Model", reviewedBy: nil)
+    static let ada = Authorship.by("Ada Author")
+    static let model = Authorship.ai(.init("Model"), checks: [])
     static let long = String(repeating: "word ", count: 200) + "end."
 
     static func inquiry(
@@ -102,7 +103,7 @@ enum DocsCompendiumFlowSuite {
     static let asking = Compendium(
         records: [method, author, technique],
         articles: [
-            .init(id: "essay", page: page(["articles", "essay"], "An essay", "In short: yes."), day: second, provenance: ada, pins: [.entry("checked")], answers: ["written"], sections: []),
+            .init(id: "essay", page: page(["articles", "essay"], "An essay", "In short: yes."), day: second, authorship: ada, pins: [.entry("checked")], answers: ["written"], sections: []),
         ],
         inquiries: [
             inquiry("open", from: ["checked"]),
@@ -154,8 +155,8 @@ enum DocsCompendiumFlowSuite {
                     .init(id: "a", kind: .topic, page: page(["a"], "A"), revisions: [], relations: [.init(.about, "missing"), .init(.about, "a")], sections: []),
                 ],
                 articles: [
-                    .init(id: "b", page: page(["b"], "B"), day: first, provenance: .person("P"), pins: [.init("a", at: second), .init("gone")], sections: []),
-                    .init(id: "c", page: page(["c"], "C"), day: first, provenance: .person("P"), pins: [], sections: []),
+                    .init(id: "b", page: page(["b"], "B"), day: first, authorship: .by("P"), pins: [.init("a", at: second), .init("gone")], sections: []),
+                    .init(id: "c", page: page(["c"], "C"), day: first, authorship: .by("P"), pins: [], sections: []),
                 ]
             )
             try Expect.equal(
@@ -195,22 +196,54 @@ enum DocsCompendiumFlowSuite {
             try Expect.true(person.contains("No article pins this record yet."), "pages.no-articles")
 
             let article = text(compendium.chapter(reading, presentation))
-            try Expect.true(article.contains("Written by Model, not reviewed by a person"), "pages.provenance")
+            try Expect.true(compendium.chapter(reading, presentation).notice().snippet().contains("Made by AI; not checked"), "pages.authorship")
             try Expect.true(article.contains("as of 5 Jan 2026"), "pages.pin-day")
 
-            // what a model did is named for what it was, behind the question mark
-            let worded = Compendium.Provenance.person("P", ai: [.wording], note: "May contain errors.")
-            try Expect.equal(worded.id, "assisted", "provenance.assisted")
-            try Expect.equal(worded.label(), "Written by P · Written out with AI", "provenance.label")
-            try Expect.equal(worded.explanation(), "The ideas and the framework are P's own; an AI model wrote them out as text. May contain errors.", "provenance.explanation")
-            try Expect.equal(Compendium.Provenance.person("P").explanation(), nil, "provenance.person-silent")
-            try Expect.true(Compendium.notice(.person("P")) == nil, "provenance.no-card")
-            try Expect.equal(Compendium.notice(.person("P", ai: [.sources]))?.title, "Sources with AI help", "provenance.card-title")
-            let made = [Compendium.made(worded)].snippet()
-            try Expect.true(made.contains("<details") && made.contains("wrote them out as text"), "provenance.question-mark")
-            let authored = Compendium.Record(id: "x", kind: .topic, page: page(["x"], "X"), revisions: [.init(first, .published, "First.")], provenance: worded, sections: [])
-            try Expect.true(text(Compendium(records: [authored]).chapter(authored)).contains("Written by P"), "provenance.on-record")
-            try Expect.equal(Compendium(records: [authored]).feed.first?.provenance, "assisted", "provenance.in-feed")
+            // who made it: a line under the title, names linked to their pages, the stages in a card
+            let pages = Compendium(records: [
+                .init(id: "ada", kind: .topic, page: page(["people", "ada"], "Ada Author"), revisions: [], portrait: "/ada.jpg", sections: []),
+                .init(id: "x", kind: .topic, page: page(["x"], "X"), revisions: [.init(first, .published, "First.")], authorship: .init(idea: .by("Ada Author"), text: .ai(), note: "Two chapters are missing."), sections: []),
+                .init(id: "y", kind: .topic, page: page(["y"], "Y"), revisions: [], authorship: .init(text: .ai(), renders: .init(of: "Ada Author")), sections: []),
+                .init(id: "z", kind: .topic, page: page(["z"], "Z"), revisions: [], sections: []),
+                .init(id: "w", kind: .topic, page: page(["w"], "W"), revisions: [], authorship: .by("Ben"), sections: []),
+            ])
+            let explained = Compendium.Presentation(authorshipHref: "/made/")
+            func line(_ id: String) throws -> String {
+                [try Expect.notNil(pages.byline(of: try Expect.notNil(pages.record(id), "byline.record"), explained), "byline.\(id)")].snippet()
+            }
+            let x = try line("x")
+            try Expect.true(x.contains("Conceived by ") && x.contains("href=\"/people/ada/\""), "byline.name-linked")
+            try Expect.true(x.contains("src=\"/ada.jpg\""), "byline.portrait")
+            for part in ["Idea", "Text", "Checked", "Not recorded", "Two chapters are missing."] {
+                try Expect.true(x.contains(part), "byline.card \(part)")
+            }
+            try Expect.true(x.contains("href=\"/made/#composed\""), "byline.leads-to-its-kind")
+            let y = try line("y")
+            try Expect.true(y.contains("wc-docs-byline__rendering") && y.contains("who had no part in this text."), "byline.rendering-in-the-open")
+            try Expect.true(try line("w").contains("Whether AI helped is not recorded."), "byline.unknown")
+            try Expect.true(pages.byline(of: try Expect.notNil(pages.record("z"), "byline.z")) == nil, "byline.silent-without-record")
+            let shown = try Expect.notNil(pages.record("x"), "byline.x")
+            try Expect.true(pages.chapter(shown, explained).notice().snippet().contains("wc-docs-byline"), "byline.on-chapter")
+            try Expect.equal(pages.feed.first?.authorship, "assisted", "authorship.in-feed")
+
+            // the page that explains the labels: each kind with the pages it is true of
+            let explainer = pages.authorshipPage(title: "How", lead: "Lead.", policy: [.init(id: "why", title: "Why", body: { [HTML.p { HTML.text("Because.") }] })], expected: { $0.id == "z" }, explained).body.snippet()
+            for kind in Authorship.Kind.allCases {
+                try Expect.true(explainer.contains("id=\"\(kind.id)\""), "explainer.anchor \(kind)")
+            }
+            func under(_ kind: Authorship.Kind) throws -> String {
+                let from = try Expect.notNil(explainer.range(of: "id=\"\(kind.id)\""), "explainer.\(kind)").upperBound
+                let to = explainer.range(of: "</dd>", range: from..<explainer.endIndex)?.lowerBound ?? explainer.endIndex
+                return String(explainer[from..<to])
+            }
+            try Expect.true(try under(.composed).contains("One page: ") && under(.composed).contains("href=\"/x/\""), "explainer.composed")
+            try Expect.true(try under(.rendered).contains("href=\"/y/\""), "explainer.rendered")
+            try Expect.true(try under(.unrecorded).contains("href=\"/z/\"") && !under(.unrecorded).contains("/people/ada/"), "explainer.expected-only")
+            try Expect.true(try under(.generated).contains("No page now."), "explainer.none")
+            try Expect.true(explainer.contains("Of 2 pages it is not recorded whether AI helped."), "explainer.unknown")
+            let policyAt = try Expect.notNil(explainer.range(of: "Because."), "explainer.policy").lowerBound
+            let stagesAt = try Expect.notNil(explainer.range(of: "Three stages"), "explainer.stages").lowerBound
+            try Expect.true(policyAt < stagesAt, "explainer.policy-first")
 
             // a chapter's links, and more sections after its own
             let linking = DocsCategory(id: "l", label: "L", description: "", href: "/l/", sections: [
@@ -230,7 +263,7 @@ enum DocsCompendiumFlowSuite {
 
             let latest = compact(compendium.latestPage(title: "Latest", lead: "Everything").body.snippet())
             try Expect.equal(latest.components(separatedBy: "class=\"wc-feed__post\"").count - 1, 5, "pages.latest-entries")
-            for facet in ["data-facet=\"kind\" data-value=\"system\"", "data-facet=\"kind\" data-value=\"article\"", "data-facet=\"subject\" data-value=\"craft\"", "data-facet=\"provenance\" data-value=\"agent\""] {
+            for facet in ["data-facet=\"kind\" data-value=\"system\"", "data-facet=\"kind\" data-value=\"article\"", "data-facet=\"subject\" data-value=\"craft\"", "data-facet=\"authorship\" data-value=\"agent\""] {
                 try Expect.true(latest.contains(facet), "pages.facet \(facet)")
             }
 
@@ -299,7 +332,7 @@ enum DocsCompendiumFlowSuite {
             // unsound: answers nobody assessed, or that are not on it; dropped without a reason
             let unsound = Compendium(
                 records: [method, author, technique],
-                articles: [.init(id: "essay", page: page(["articles", "essay"], "An essay"), day: second, provenance: ada, pins: [.entry("draft")], sections: [])],
+                articles: [.init(id: "essay", page: page(["articles", "essay"], "An essay"), day: second, authorship: ada, pins: [.entry("draft")], sections: [])],
                 inquiries: [
                     inquiry("a", .closed(.init(second, by: "Ada Author", .answered(.entry("draft"))))),
                     inquiry("b", .closed(.init(second, by: "Ada Author", .answered(.entry("draft"))))),

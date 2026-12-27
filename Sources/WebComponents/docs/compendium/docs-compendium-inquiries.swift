@@ -1,7 +1,8 @@
-import Foundation
 import Constructors
+import Foundation
 import HTML
 import Primitives
+import Provenance
 
 // Inquiries: a log beside the canon and the articles.
 //
@@ -131,7 +132,7 @@ public extension DocsCompendium {
         /// Nil when not known yet.
         public let impact: Impact?
         public let opened: Day
-        public let by: Provenance
+        public let by: Authorship
         public let status: Status
         public let subjects: [Subject]
         /// The records it is about, by id.
@@ -150,7 +151,7 @@ public extension DocsCompendium {
             why: String? = nil,
             impact: Impact? = nil,
             opened: Day,
-            by: Provenance,
+            by: Authorship,
             status: Status = .open,
             subjects: [Subject] = [],
             about: [String] = [],
@@ -230,7 +231,7 @@ public extension DocsCompendium {
         /// What it says, in a few words: its heading and its line in the
         /// contents.
         public let title: String
-        public let provenance: Provenance
+        public let authorship: Authorship
         /// Paragraphs.
         public let text: [String]
         /// The inquiries it hangs on, by id; the first is where its feed
@@ -247,7 +248,7 @@ public extension DocsCompendium {
             _ day: Day,
             _ kind: Kind,
             _ title: String,
-            by provenance: Provenance,
+            by authorship: Authorship,
             on inquiries: [String],
             rests: [Pin] = [],
             assessed: Assessment? = nil,
@@ -258,7 +259,7 @@ public extension DocsCompendium {
             self.day = day
             self.kind = kind
             self.title = title
-            self.provenance = provenance
+            self.authorship = authorship
             self.text = text
             self.inquiries = inquiries
             self.rests = rests
@@ -416,11 +417,11 @@ public extension DocsCompendium {
                     text: inquiry.why ?? inquiry.page.summary ?? "",
                     comment: nil,
                     summary: nil,
-                    by: [inquiry.by.author],
+                    by: [inquiry.by.signature],
                     release: nil,
                     subjects: inquiry.subjects,
                     records: [inquiry.id] + inquiry.about,
-                    provenance: inquiry.by.id
+                    authorship: inquiry.by.facet
                 )
             )
         }
@@ -437,11 +438,11 @@ public extension DocsCompendium {
                     text: entry.text.first ?? "",
                     comment: nil,
                     summary: entry.title,
-                    by: [entry.provenance.author],
+                    by: [entry.authorship.signature],
                     release: nil,
                     subjects: inquiry.subjects,
                     records: entry.inquiries + entry.rests.compactMap(\.record),
-                    provenance: entry.provenance.id,
+                    authorship: entry.authorship.facet,
                     draft: entry.assessed == nil
                 )
             )
@@ -463,7 +464,7 @@ public extension DocsCompendium {
                     release: nil,
                     subjects: inquiry.subjects,
                     records: [inquiry.id] + inquiry.about,
-                    provenance: nil,
+                    authorship: nil,
                     closes: true
                 )
             )

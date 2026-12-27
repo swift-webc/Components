@@ -1,6 +1,5 @@
 import DSL
 import HTML
-import Provenance
 import References
 import TestFlows
 import WebComponents
@@ -9,59 +8,6 @@ import WebComponents
 /// exactly as the HTML `CitationResolver` does (D9 parity).
 enum DocumentEnumerationParityFlowSuite {
     static let suite = TestSuite("document-enumeration-parity", title: "Document enumeration parity", tests: [
-        Test(
-            "docs-provenance-card",
-            title: "The AI notice renders typed provenance",
-            tags: [
-                "provenance",
-                "docs",
-            ]
-        ) {
-            let provenance = try Provenance(
-                .init(
-                    authorship: .init(
-                        idea: .by("Ada"),
-                        text: .ai(),
-                        checks: [.init(.read, by: "Ben", on: "2026-11-12")]
-                    ),
-                    sources: [.sessions(count: 14, years: 2025...2026), .literature],
-                    redaction: .init(.aggregated, by: .automaticChecked(by: "Ben")),
-                    audience: .public
-                )
-            )
-
-            let card = DocsAIContentNotice(
-                provenance: provenance,
-                language: .dutch,
-                lexicon: .dutch,
-                includeStyles: false
-            ).node().render(options: .init(), indent: 0)
-
-            try Expect.true(
-                card.contains("Bedacht door Ada, uitgeschreven door AI, op basis van 14 sessietranscripten (2025–2026) en literatuur; geaggregeerd, nagelezen door Ben op 12 november 2026."),
-                "provenance.card.sentence"
-            )
-            try Expect.true(
-                card.contains("<details") && card.contains("<summary") && card.contains("Details"),
-                "provenance.card.details"
-            )
-            try Expect.true(
-                card.contains("Automatisch, gecontroleerd door Ben"),
-                "provenance.card.redaction-method"
-            )
-
-            let generic = DocsAIContentNotice(
-                lexicon: .dutch,
-                includeStyles: false
-            ).node().render(options: .init(), indent: 0)
-
-            try Expect.true(
-                !generic.contains("<details"),
-                "provenance.card.generic-unchanged"
-            )
-
-            return []
-        },
         Test(
             "document-enumeration-citation-resolver-parity",
             title: "Enumeration matches CitationResolver numbering",

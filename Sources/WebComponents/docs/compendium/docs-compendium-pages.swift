@@ -17,6 +17,9 @@ public extension DocsCompendium {
     struct Presentation: Sendable {
         public var copy: Copy
         public var latestHref: String?
+        /// The page that explains the authorship labels
+        /// (`authorshipPage`); nil leaves the link to it out.
+        public var authorshipHref: String?
         /// Whose name a post carries when its revision names nobody; nil
         /// uses the copy's (`The editors`).
         public var author: String?
@@ -28,12 +31,14 @@ public extension DocsCompendium {
         public init(
             copy: Copy = .english,
             latestHref: String? = nil,
+            authorshipHref: String? = nil,
             author: String? = nil,
             quiet: Bool = false
         ) {
             self.quiet = quiet
             self.copy = copy
             self.latestHref = latestHref
+            self.authorshipHref = authorshipHref
             self.author = author
         }
     }
@@ -52,7 +57,7 @@ public extension DocsCompendium {
             subtitle: record.subtitle ?? record.kind.label,
             description: record.page.summary ?? "",
             href: record.page.href,
-            notice: { Self.standing(record, copy).map { [$0] } ?? [] },
+            notice: { [Self.standing(record, copy), byline(of: record, presentation)].compactMap { $0 } },
             sections: record.sections + [about(record, presentation)]
         )
     }
@@ -87,6 +92,7 @@ public extension DocsCompendium {
             subtitle: presentation.copy.filled(presentation.copy.articleOn, ["date": article.day.label(presentation.copy)]),
             description: article.page.summary ?? "",
             href: article.page.href,
+            notice: { [byline(article.authorship, presentation)] },
             sections: [about(article, presentation)] + article.sections
         )
     }
@@ -126,16 +132,6 @@ public extension DocsCompendium {
         let id = record.id
 
         var items: [DocsItem] = []
-        if let provenance = record.provenance {
-            items.append(
-                DocsItem(
-                    id: "made",
-                    title: copy.made,
-                    summary: copy.madeSummary,
-                    body: { [Self.made(provenance, copy)] }
-                )
-            )
-        }
         if !outgoing.isEmpty || !incoming.isEmpty {
             items.append(
                 DocsItem(
@@ -198,35 +194,6 @@ public extension DocsCompendium {
         )
     }
 
-    /// Who made it on one line; what a model did sits behind a question
-    /// mark that opens in place (no script).
-    static func made(
-        _ provenance: Provenance,
-        _ copy: Copy = .english
-    ) -> any HTMLNode {
-        HTML.div(["class": "wc-docs-made"]) {
-            HTML.span(["class": "wc-docs-made__who"]) { HTML.text(provenance.label(copy)) }
-            if let explanation = provenance.explanation(copy) {
-                HTML.el(.details, ["class": "wc-docs-made__how"]) {
-                    HTML.el(.summary, ["aria-label": copy.howMade, "title": copy.howMade]) { HTML.text("?") }
-                    HTML.p { HTML.text(explanation) }
-                }
-            }
-        }
-    }
-
-    /// The card for the top of a page a model had a hand in: its title is
-    /// what the model did, its message the explanation. Nil when no model
-    /// was involved.
-    static func notice(
-        _ provenance: Provenance,
-        _ copy: Copy = .english,
-        includeStyles: Bool = false
-    ) -> DocsAIContentNotice? {
-        guard !provenance.roles.isEmpty, let explanation = provenance.explanation(copy) else { return nil }
-        return DocsAIContentNotice(title: provenance.title(copy), message: explanation, includeStyles: includeStyles)
-    }
-
     internal static func related(
         _ label: String,
         _ record: Record,
@@ -253,17 +220,15 @@ public extension DocsCompendium {
         let copy = presentation.copy
         let day = article.day
         let pins = article.pins
-        let provenance = article.provenance
         return DocsSection.structural(
             id: "about-this-article",
             items: [
                 DocsItem(
                     id: "written-against",
                     title: copy.aboutArticle,
-                    summary: copy.filled(copy.aboutArticleSummary, ["by": article.provenance.label(copy), "date": day.label(copy)]),
+                    summary: copy.filled(copy.aboutArticleSummary, ["by": article.authorship.headline(copy.language), "date": day.label(copy)]),
                     body: {
                         [
-                            Self.made(provenance, copy),
                             HTML.ul(["class": "wc-docs-meta"]) {
                                 for line in pins.compactMap({ compendium.pinned($0, copy.pins, copy) }) {
                                     line
@@ -303,7 +268,7 @@ public extension DocsCompendium {
         if let release = entry.release {
             tags.append(.init(release.label, href: release.href))
         }
-        if entry.provenance == "agent" {
+        if entry.authorship == "agent" {
             tags.append(.init(copy.ai, tone: .warning))
         }
         if entry.draft {
@@ -328,7 +293,7 @@ public extension DocsCompendium {
                 "level": entry.level.map { [$0.rawValue] } ?? [],
                 "kind": [entry.kind],
                 "subject": entry.subjects.map(\.id.rawValue),
-                "provenance": entry.provenance.map { [$0] } ?? [],
+                "authorship": entry.authorship.map { [$0] } ?? [],
                 "record": entry.records,
             ]
         )
@@ -372,7 +337,7 @@ public extension DocsCompendium {
             if !kinds.contains(where: { $0.value == entry.kind }) { kinds.append(.init(entry.kind, Self.label(of: entry, copy))) }
             for subject in entry.subjects where !subjects.contains(subject) { subjects.append(subject) }
         }
-        let written = feed.contains { $0.provenance != nil }
+        let written = feed.contains { $0.authorship != nil }
         // a site with one level has nothing to choose between
         let levels = Level.allCases.filter { level in feed.contains { $0.level == level } }
         return PostFeed(
@@ -381,7 +346,7 @@ public extension DocsCompendium {
                 .init("level", label: copy.level, options: levels.count > 1 ? levels.map { .init($0.rawValue, copy.levels[$0.rawValue] ?? $0.rawValue) } : []),
                 .init("kind", label: copy.kind, options: kinds),
                 .init("subject", label: copy.subject, options: subjects.map { .init($0.id.rawValue, $0.label) }),
-                .init("provenance", label: copy.written, options: written ? [.init("person", copy.byPerson), .init("assisted", copy.assisted), .init("agent", copy.byModel)] : []),
+                .init("authorship", label: copy.written, options: written ? [.init("person", copy.byPerson), .init("assisted", copy.assisted), .init("agent", copy.byModel)] : []),
                 .init("record", label: copy.record, options: records.map { .init($0.id, $0.title) }, control: .address(clear: copy.showEverything)),
             ],
             copy: .init(count: copy.entries, countOf: copy.entriesOf, search: copy.searchFeed, and: copy.and)
