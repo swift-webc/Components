@@ -359,7 +359,7 @@ enum DocsCompendiumFlowSuite {
             let feed = asking.feed
             try Expect.equal(feed.filter { $0.kind == Compendium.inquiryKind }.count, 5, "inquiries.feed")
             try Expect.equal(feed.filter(\.closes).count, 2, "inquiries.feed-closed")
-            try Expect.equal(Set(feed.compactMap(\.level)), Set(Compendium.Level.allCases), "inquiries.levels")
+            try Expect.equal(Set(feed.compactMap(\.level)), [.record, .inquiry, .article], "inquiries.levels")
             let latest = compact(asking.latestPage(title: "Latest", lead: "").body.snippet())
             try Expect.true(latest.contains("data-facet=\"level\" data-value=\"inquiry\"") && latest.contains("closed an inquiry"), "inquiries.level-facet")
 
@@ -387,6 +387,90 @@ enum DocsCompendiumFlowSuite {
                     "e: split, but no inquiry came out of it",
                 ],
                 "inquiries.diagnostics"
+            )
+            return []
+        },
+        Test(
+            "docs-compendium.claims",
+            title: "a claim's verdict comes from an assessed reconciliation and never from counting; evidence stands for and against, and newer evidence puts the verdict out of date",
+            tags: ["docs", "compendium"]
+        ) {
+            typealias Claim = Compendium.Claim
+            let read = Compendium.Assessment(by: "Ada Author", second)
+            let later = Compendium.Day(2026, 3, 1)
+            func evidence(_ id: String, _ ties: [Compendium.Evidence], day: Compendium.Day = first, assessed: Compendium.Assessment? = read, on inquiries: [String] = []) -> Compendium.InquiryEntry {
+                .init(id: id, day, .finding, "Heading of \(id)", by: model, on: inquiries, bears: ties, assessed: assessed, ["Text of \(id)."])
+            }
+            func weighing(_ outcome: Claim.Reconciliation.Outcome, _ weighs: [String], assessed: Compendium.Assessment? = read) -> Claim.Reconciliation {
+                .init(id: "weighing", second, outcome, by: ada, weighs: weighs, assessed: assessed, ["The one against is weaker."])
+            }
+            func claim(_ id: String, _ weighings: [Claim.Reconciliation] = [], answers: [String] = []) -> Claim {
+                .init(id: id, page: page(["claims", id], "It is \(id)."), category: kindOf, stated: first, by: ada, expected: .implausible, refutedBy: "One clear case.", subjects: [craft], about: ["technique"], answers: answers, reconciliations: weighings)
+            }
+            func site(_ claims: [Claim], _ entries: [Compendium.InquiryEntry], _ inquiries: [Compendium.Inquiry] = []) -> Compendium {
+                .init(records: [method, author, technique], inquiries: inquiries, entries: entries, claims: claims)
+            }
+            let both = [evidence("pro", [.supports("so"), .contradicts("rival")]), evidence("con", [.contradicts("so", "It fails here.")])]
+
+            // no verdict by counting: one side stays undetermined, two are contested
+            let raw = site([claim("so"), claim("rival")], both + [evidence("more", [.supports("so")])])
+            try Expect.equal(raw.diagnostics, [], "claims.sound")
+            try Expect.equal(raw.claims.map(raw.verdict), [.contested, .undetermined], "claims.unweighed")
+            // a reconciliation nobody assessed gives none either
+            let draft = site([claim("so", [weighing(.supported, ["pro", "con"], assessed: nil)])], [both[1], evidence("pro", [.supports("so")])])
+            try Expect.equal(draft.verdict(of: draft.claims[0]), .contested, "claims.draft-weighing")
+
+            // assessed: the verdict, on top, with the way to how it was weighed
+            let question = inquiry("asked", .closed(.init(later, by: "Ada Author", .answered(.claim("so")))))
+            let held = site([claim("so", [weighing(.supported, ["pro", "con"])], answers: ["asked"]), claim("rival")], both, [question])
+            try Expect.equal(held.diagnostics, [], "claims.settled-sound")
+            try Expect.equal(held.verdict(of: held.claims[0]), .supported, "claims.supported")
+            let chapter = held.chapter(held.claims[0])
+            let top = compact(chapter.notice().snippet())
+            try Expect.true(top.contains(">Supported<") && top.contains("href=\"#weighing\"") && top.contains(">Implausible<") && top.contains("One clear case."), "claims.top")
+            try Expect.true(!top.contains("Out of date"), "claims.current")
+            try Expect.equal(chapter.sections.map(\.id), ["why-it-matters", "reconciliation", "evidence", "log", "ties"], "claims.sections")
+            let body = compact(text(chapter))
+            let (pro, con) = (body.range(of: "wc-docs-evidence__side--supports"), body.range(of: "wc-docs-evidence__side--contradicts"))
+            try Expect.true(pro != nil && con != nil && pro!.lowerBound < con!.lowerBound && body.contains(">It fails here.<"), "claims.board")
+            // one finding, two ties: it says so on either claim
+            try Expect.true(body.contains("Contradicts") && body.contains("href=\"/claims/rival/#pro\""), "claims.both-ways")
+            // the inquiry it answers, and the record it is about, name it with its verdict
+            let asked = held.chapter(question)
+            try Expect.true(compact(asked.notice().snippet()).contains("href=\"/claims/so/\"") && asked.sections.contains { $0.items.contains { $0.id == "expected-answers" } }, "claims.inquiry")
+            try Expect.true(compact(text(held.chapter(technique))).contains("href=\"/claims/so/\""), "claims.record")
+
+            // newer evidence: the verdict stays, marked
+            let shaken = site(held.claims, both + [evidence("new", [.qualifies("so")], day: later, assessed: .init(by: "Ada Author", later))], [question])
+            try Expect.equal(shaken.diagnostics, [], "claims.shaken-sound")
+            try Expect.true(compact(shaken.chapter(shaken.claims[0]).notice().snippet()).contains("Out of date: 1 newer"), "claims.outdated")
+
+            // the feed and the home
+            try Expect.equal(held.feed.filter { $0.kind == Compendium.claimKind }.count, 3, "claims.feed")
+            try Expect.true(held.feed.contains { $0.kind == Compendium.entryKind && $0.level == .claim }, "claims.feed-level")
+            let home = DocsHome(title: "Home", tree: nil, treeLabel: "", blocks: held.homeBlocks([Compendium.Home.Claims(page(["claims"], "Claims"))]))
+            try Expect.true(compact([home.element].snippet()).contains(">Settled 1<"), "claims.home")
+
+            // unsound: evidence left out, nothing behind it, drafts weighed, an answer that is not settled
+            let unsound = site(
+                [
+                    claim("so", [weighing(.refuted, ["pro"])], answers: ["asked"]),
+                    claim("rival", answers: ["other"]),
+                ],
+                [evidence("pro", [.supports("so"), .supports("gone")], assessed: nil), both[1]],
+                [inquiry("other", .closed(.init(later, by: "Ada Author", .answered(.claim("rival")))))]
+            )
+            try Expect.equal(
+                unsound.diagnostics,
+                [
+                    "other: answered by rival, which is not settled",
+                    "so: answers unknown inquiry asked",
+                    "weighing: assessed, but weighs pro, which nobody has assessed",
+                    "weighing: leaves out con, which was there",
+                    "weighing: finds it refuted with nothing against it",
+                    "pro: bears on unknown claim gone",
+                ],
+                "claims.diagnostics"
             )
             return []
         },

@@ -356,6 +356,87 @@ public extension DocsCompendium {
             }
         }
 
+        /// Claims with their verdicts and newest evidence: open, recent,
+        /// settled.
+        public struct Claims: DocsCompendiumBlock {
+            public let page: Site.Page
+            public let limit: Int
+            public let entries: Int
+
+            /// `limit` per view, `entries` per claim.
+            public init(
+                _ page: Site.Page,
+                limit: Int = 5,
+                entries: Int = 2
+            ) {
+                self.page = page
+                self.limit = limit
+                self.entries = entries
+            }
+
+            public func block(
+                from compendium: DocsCompendium,
+                _ presentation: Presentation
+            ) -> (any DocsHomeBlock)? {
+                let copy = presentation.copy
+                let words = copy.home
+                let held = compendium.claims
+                    .map { (claim: $0, last: compendium.lastActivity(on: $0)) }
+                    .sorted { $0.last > $1.last }
+                    .map(\.claim)
+                guard !held.isEmpty else { return nil }
+                let settled = Set(held.filter { compendium.verdict(of: $0).isSettled }.map(\.id))
+                let views: [(id: String, claims: Set<String>)] = [
+                    ("open", Set(held.filter { !settled.contains($0.id) }.prefix(limit).map(\.id))),
+                    ("recent", Set(held.prefix(limit).map(\.id))),
+                    ("settled", Set(held.filter { settled.contains($0.id) }.prefix(limit).map(\.id))),
+                ]
+                return DocsHome.Threads(
+                    Home.heading(page, count: held.count, copy),
+                    views: [
+                        .init("open", words.open, empty: words.nothingOpen),
+                        .init("recent", words.recent, empty: words.nothingRecent),
+                        .init("settled", copy.claims.settled, empty: copy.claims.nothingSettled),
+                    ],
+                    items: held.compactMap { claim in
+                        let shown = views.filter { $0.claims.contains(claim.id) }.map(\.id)
+                        return shown.isEmpty ? nil : item(claim, views: Set(shown), compendium, copy)
+                    }
+                )
+            }
+
+            private func item(
+                _ claim: Claim,
+                views: Set<String>,
+                _ compendium: DocsCompendium,
+                _ copy: Copy
+            ) -> DocsHome.Threads.Item {
+                let evidence = compendium.evidence(on: claim.id)
+                let earlier = max(0, evidence.count - entries)
+                return .init(
+                    title: claim.title,
+                    href: claim.page.href,
+                    chips: [
+                        .init(compendium.standing(claim, copy), strong: true),
+                        .init(claim.category.label),
+                    ],
+                    answer: claim.standing?.text.first.map { DocsCompendium.cropped($0, to: 220) },
+                    replies: evidence.suffix(entries).map { piece in
+                        .init(
+                            by: .init(piece.entry.authorship.signature, isModel: piece.entry.authorship.person == nil),
+                            kind: copy.claims.bearings[piece.tie.bearing.rawValue] ?? piece.tie.bearing.rawValue,
+                            title: piece.entry.title,
+                            href: "\(claim.page.href)#\(piece.entry.id)",
+                            date: piece.entry.day.label(copy),
+                            datetime: piece.entry.day.iso
+                        )
+                    },
+                    earlier: earlier == 0 ? nil : earlier == 1 ? copy.home.oneEarlier : copy.filled(copy.home.manyEarlier, ["n": "\(earlier)"]),
+                    views: views
+                )
+            }
+        }
+
         /// The newest articles, with what each is on.
         public struct Articles: DocsCompendiumBlock {
             public let page: Site.Page
@@ -597,6 +678,7 @@ public extension DocsCompendium {
     /// a model's when it is one of these.
     internal var models: Set<String> {
         let signed = records.compactMap(\.authorship) + articles.map(\.authorship) + inquiries.map(\.by) + entries.map(\.authorship)
+            + claims.map(\.by) + claims.flatMap(\.reconciliations).map(\.authorship)
         return Set(signed.filter { $0.person == nil }.map(\.signature))
     }
 }

@@ -3,18 +3,20 @@ import HTML
 import Primitives
 
 public extension DocsCompendium {
-    /// What the graph holds: a record, an article or an inquiry.
-    /// Entries are not nodes; they live on their inquiries.
+    /// What the graph holds: a record, an article, an inquiry or a claim.
+    /// Entries are not nodes; they live on their inquiries and claims.
     enum Node: Sendable {
         case record(Record)
         case article(Article)
         case inquiry(Inquiry)
+        case claim(Claim)
 
         public var id: String {
             switch self {
             case .record(let record): record.id
             case .article(let article): article.id
             case .inquiry(let inquiry): inquiry.id
+            case .claim(let claim): claim.id
             }
         }
 
@@ -23,6 +25,7 @@ public extension DocsCompendium {
             case .record(let record): record.title
             case .article(let article): article.page.title
             case .inquiry(let inquiry): inquiry.title
+            case .claim(let claim): claim.title
             }
         }
 
@@ -31,11 +34,12 @@ public extension DocsCompendium {
             case .record(let record): record.page.href
             case .article(let article): article.page.href
             case .inquiry(let inquiry): inquiry.page.href
+            case .claim(let claim): claim.page.href
             }
         }
 
         /// The column it is drawn in: a record's kind, or one column for
-        /// articles and one for inquiries.
+        /// articles, one for inquiries and one for claims.
         public func lane(
             _ copy: Copy = .english
         ) -> RecordKind {
@@ -43,6 +47,7 @@ public extension DocsCompendium {
             case .record(let record): record.kind
             case .article: RecordKind(DocsCompendium.articleKind, copy.article)
             case .inquiry: RecordKind(DocsCompendium.inquiryKind, copy.inquiries.inquiry)
+            case .claim: RecordKind(DocsCompendium.claimKind, copy.claims.claim)
             }
         }
     }
@@ -56,8 +61,10 @@ public extension DocsCompendium {
         case pins
         /// Article to an inquiry it answers.
         case answers
-        /// Inquiry to a record it is about.
+        /// Inquiry or claim to a record it is about.
         case concerns
+        /// Claim to an inquiry it is an expected answer to.
+        case proposes
         /// Inquiry to the inquiry it came out of (`entry`: out of an
         /// entry on it).
         case from(entry: Bool)
@@ -70,6 +77,7 @@ public extension DocsCompendium {
             case .pins: copy.inquiries.linkPins
             case .answers: copy.inquiries.linkAnswers
             case .concerns: copy.inquiries.linkConcerns
+            case .proposes: copy.claims.linkProposes
             case .from(let entry): entry ? copy.inquiries.linkFromEntry : copy.inquiries.linkFrom
             }
         }
@@ -116,7 +124,7 @@ public extension DocsCompendium {
     }
 
     private var nodes: [Node] {
-        records.map(Node.record) + articles.map(Node.article) + inquiries.map(Node.inquiry)
+        records.map(Node.record) + articles.map(Node.article) + inquiries.map(Node.inquiry) + claims.map(Node.claim)
     }
 
     /// Every tie whose two ends exist (and are in `ids`, when given).
@@ -142,7 +150,7 @@ public extension DocsCompendium {
         }
         for article in articles {
             for (index, pin) in article.pins.enumerated() {
-                if let target = pin.record ?? pin.entry.flatMap({ entry($0)?.inquiries.first }) {
+                if let target = pin.record ?? pin.entry.flatMap({ entry($0) }).flatMap({ $0.inquiries.first ?? $0.bears.first?.claim }) {
                     add("\(article.id)>pin\(index)", article.id, target, .pins)
                 }
             }
@@ -162,6 +170,14 @@ public extension DocsCompendium {
                         add("\(inquiry.id)>from\(index).\(other)", inquiry.id, parent, .from(entry: true))
                     }
                 }
+            }
+        }
+        for claim in claims {
+            for (index, record) in claim.about.enumerated() {
+                add("\(claim.id)>about\(index)", claim.id, record, .concerns)
+            }
+            for (index, inquiry) in claim.answers.enumerated() {
+                add("\(claim.id)>answer\(index)", claim.id, inquiry, .proposes)
             }
         }
         return edges

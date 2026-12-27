@@ -82,6 +82,7 @@ public extension DocsCompendium {
         public var levels: [String: String]
         /// The words for inquiries and their entries.
         public var inquiries: InquiryCopy = .english
+        public var claims: ClaimCopy = .english
         /// The words for the home's blocks and the graph page.
         public var home: HomeCopy = .english
 
@@ -145,7 +146,7 @@ public extension DocsCompendium {
             lastRevised: "Last revised {date}",
             changes: ["published": "published", "revised": "revised", "updated": "updated", "corrected": "corrected", "expanded": "expanded", "commentary": "commentary"],
             level: "Level",
-            levels: ["record": "Records", "inquiry": "Inquiries", "article": "Articles"]
+            levels: ["record": "Records", "inquiry": "Inquiries", "claim": "Claims", "article": "Articles"]
         )
 
         public static let dutch = Copy(
@@ -208,8 +209,9 @@ public extension DocsCompendium {
             lastRevised: "Laatst herzien {date}",
             changes: ["published": "gepubliceerd", "revised": "herzien", "updated": "bijgewerkt", "corrected": "gecorrigeerd", "expanded": "aangevuld", "commentary": "commentaar"],
             level: "Niveau",
-            levels: ["record": "Pagina's", "inquiry": "Onderzoeksvragen", "article": "Artikelen"],
+            levels: ["record": "Pagina's", "inquiry": "Onderzoeksvragen", "claim": "Stellingen", "article": "Artikelen"],
             inquiries: .dutch,
+            claims: .dutch,
             home: .dutch
         )
 

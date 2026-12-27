@@ -6,11 +6,14 @@ import Provenance
 
 // Inquiries: a log beside the canon and the articles.
 //
-// The three levels never mix. A record states what we hold and is edited in
+// The levels never mix. A record states what we hold and is edited in
 // place. An inquiry is something we do not know yet: it grows by entries,
 // each dated and signed, each a draft until a person has assessed it, and it
 // ends when it is closed. An article argues at a date, is not rewritten, and
 // pins the records and entries it rests on.
+//
+// A claim (`docs-compendium-claims.swift`) says that something is so; the
+// entries here are its evidence too.
 //
 // An entry may hang on several inquiries; an inquiry may come out of another
 // one or out of an entry on one.
@@ -20,12 +23,14 @@ public extension DocsCompendium {
     static let inquiryKind = "inquiry"
     static let entryKind = "entry"
 
-    /// The three levels a page or a post belongs to.
+    /// The levels a page or a post belongs to.
     enum Level: String, CaseIterable, Sendable {
         /// Edited in place.
         case record
         /// Grows by entries until it is closed.
         case inquiry
+        /// Asserted, with a verdict that evidence can change.
+        case claim
         /// Dated, signed, not rewritten.
         case article
     }
@@ -83,10 +88,12 @@ public extension DocsCompendium {
             }
         }
 
-        /// What answers it, by id: an entry on this inquiry, or an article.
+        /// What answers it, by id: an entry on this inquiry, an article, or
+        /// a settled claim.
         public enum Answer: Sendable, Hashable {
             case entry(String)
             case article(String)
+            case claim(String)
         }
 
         /// What sort of inquiry it is. A site declares its own.
@@ -237,6 +244,8 @@ public extension DocsCompendium {
         /// The inquiries it hangs on, by id; the first is where its feed
         /// post leads.
         public internal(set) var inquiries: [String]
+        /// The claims it is evidence on, and how it bears on each.
+        public internal(set) var bears: [Evidence]
         /// The records (sources, topics) it rests on.
         public let rests: [Pin]
         /// Nil until a person has assessed it: a draft.
@@ -249,7 +258,8 @@ public extension DocsCompendium {
             _ kind: Kind,
             _ title: String,
             by authorship: Authorship,
-            on inquiries: [String],
+            on inquiries: [String] = [],
+            bears: [Evidence] = [],
             rests: [Pin] = [],
             assessed: Assessment? = nil,
             visibility: Set<BuildEnvironment> = DocsVisibility.live,
@@ -262,6 +272,7 @@ public extension DocsCompendium {
             self.authorship = authorship
             self.text = text
             self.inquiries = inquiries
+            self.bears = bears
             self.rests = rests
             self.assessed = assessed
             self.visibility = visibility
@@ -318,11 +329,13 @@ public extension DocsCompendium {
         articles.filter { $0.answers.contains(id) }.sorted { $0.day > $1.day }
     }
 
-    /// Where an entry is read: its anchor on its first inquiry's page.
+    /// Where an entry is read: its anchor on its first inquiry's page, or
+    /// on its first claim's.
     func href(
         of entry: InquiryEntry
     ) -> String? {
-        entry.inquiries.lazy.compactMap { self.inquiry($0) }.first.map { "\($0.page.href)#\(entry.id)" }
+        (entry.inquiries.compactMap { inquiry($0)?.page.href } + entry.bears.compactMap { claim($0.claim)?.page.href })
+            .first.map { "\($0)#\(entry.id)" }
     }
 
     /// What a closed inquiry says at the top: its conclusion, or the
@@ -353,6 +366,11 @@ public extension DocsCompendium {
                 text = text ?? article.page.summary
                 href = article.page.href
             }
+        case .claim(let id):
+            if let claim = claim(id) {
+                text = text ?? "\(claim.title) \(claim.standing?.text.first ?? "")".trimmingCharacters(in: .whitespaces)
+                href = claim.page.href
+            }
         case nil:
             break
         }
@@ -377,11 +395,14 @@ public extension DocsCompendium {
     ) -> DocsCompendium {
         let kept = inquiries.filter { $0.visibility.contains(environment) }
         let ids = Set(kept.map(\.id))
+        let claimed = claims.filter { $0.visibility.contains(environment) }
+        let claimIDs = Set(claimed.map(\.id))
         let entries = entries.compactMap { entry -> InquiryEntry? in
             guard entry.visibility.contains(environment) else { return nil }
             var entry = entry
             entry.inquiries.removeAll { !ids.contains($0) }
-            return entry.inquiries.isEmpty ? nil : entry
+            entry.bears.removeAll { !claimIDs.contains($0.claim) }
+            return entry.inquiries.isEmpty && entry.bears.isEmpty ? nil : entry
         }
         let logged = Set(entries.map(\.id))
         return DocsCompendium(
@@ -398,7 +419,15 @@ public extension DocsCompendium {
                 inquiry.from.removeAll { !ids.contains($0) && !logged.contains($0) }
                 return inquiry
             },
-            entries: entries
+            entries: entries,
+            claims: claimed.map { claim in
+                var claim = claim
+                claim.answers.removeAll { !ids.contains($0) }
+                for index in claim.reconciliations.indices {
+                    claim.reconciliations[index].weighs.removeAll { !logged.contains($0) }
+                }
+                return claim
+            }
         )
     }
 
@@ -426,24 +455,27 @@ public extension DocsCompendium {
             )
         }
         for entry in entries {
-            guard let inquiry = entry.inquiries.compactMap({ self.inquiry($0) }).first else { continue }
+            let inquiry = entry.inquiries.compactMap { self.inquiry($0) }.first
+            let claim = entry.bears.compactMap { self.claim($0.claim) }.first
+            guard let title = inquiry?.title ?? claim?.title, let href = href(of: entry) else { continue }
             posts.append(
                 FeedEntry(
                     day: entry.day,
                     change: .commentary,
                     kind: Self.entryKind,
                     recordKind: nil,
-                    title: inquiry.title,
-                    href: "\(inquiry.page.href)#\(entry.id)",
+                    title: title,
+                    href: href,
                     text: entry.text.first ?? "",
                     comment: nil,
                     summary: entry.title,
                     by: [entry.authorship.signature],
                     release: nil,
-                    subjects: inquiry.subjects,
-                    records: entry.inquiries + entry.rests.compactMap(\.record),
+                    subjects: inquiry?.subjects ?? claim?.subjects ?? [],
+                    records: entry.inquiries + entry.bears.map(\.claim) + entry.rests.compactMap(\.record),
                     authorship: entry.authorship.facet,
-                    draft: entry.assessed == nil
+                    draft: entry.assessed == nil,
+                    isEvidence: inquiry == nil
                 )
             )
         }
@@ -490,9 +522,9 @@ public extension DocsCompendium {
 
     internal var inquiryDiagnostics: [String] {
         var problems: [String] = []
-        var seen: Set<String> = Set(records.map(\.id) + articles.map(\.id) + inquiries.map(\.id))
-        for entry in entries where !seen.insert(entry.id).inserted {
-            problems.append("duplicate id \(entry.id)")
+        var seen: Set<String> = Set(records.map(\.id) + articles.map(\.id) + inquiries.map(\.id) + claims.map(\.id))
+        for id in entries.map(\.id) + claims.flatMap(\.reconciliations).map(\.id) where !seen.insert(id).inserted {
+            problems.append("duplicate id \(id)")
         }
         for inquiry in inquiries {
             for record in inquiry.about where self.record(record) == nil {
@@ -535,8 +567,8 @@ public extension DocsCompendium {
             }
         }
         for entry in entries {
-            if entry.inquiries.isEmpty {
-                problems.append("\(entry.id): on no inquiry")
+            if entry.inquiries.isEmpty, entry.bears.isEmpty {
+                problems.append("\(entry.id): on no inquiry and no claim")
             }
             if entry.title.isEmpty || entry.text.isEmpty {
                 problems.append("\(entry.id): no \(entry.title.isEmpty ? "title" : "text")")
@@ -603,6 +635,14 @@ public extension DocsCompendium {
             }
             if !article.answers.contains(inquiry.id) { problems.append("answered by \(id), which does not say it answers it") }
             if closing.day < article.day { problems.append("closed before \(id), which answers it") }
+        case .answered(.claim(let id)):
+            guard let claim = claim(id) else {
+                problems.append("answered by unknown claim \(id)")
+                break
+            }
+            if !claim.answers.contains(inquiry.id) { problems.append("answered by \(id), which does not say it answers it") }
+            if !verdict(of: claim).isSettled { problems.append("answered by \(id), which is not settled") }
+            if let standing = claim.standing, closing.day < standing.day { problems.append("closed before \(id) was settled") }
         case .dropped:
             if closing.conclusion == nil { problems.append("dropped without saying why") }
         case .split:

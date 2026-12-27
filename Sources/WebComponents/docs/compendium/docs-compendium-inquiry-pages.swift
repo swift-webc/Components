@@ -25,14 +25,21 @@ public extension DocsCompendium {
             },
             sections: [
                 why(inquiry, copy),
+                claimsItem(
+                    claims(answering: inquiry.id),
+                    id: "expected-answers",
+                    title: copy.claims.expectedAnswers,
+                    summary: copy.claims.expectedAnswersSummary,
+                    copy
+                ).map { DocsSection.structural(id: "claims", items: [$0]) },
                 DocsSection(
                     id: "log",
                     title: words.entries,
                     summary: entries.isEmpty ? words.entriesEmpty : words.entriesSummary,
-                    items: entries.enumerated().map { item($0.element, number: $0.offset + 1, on: inquiry, copy) }
+                    items: entries.enumerated().map { item($0.element, number: $0.offset + 1, on: inquiry.id, answers: inquiry.answer == .entry($0.element.id), copy) }
                 ),
                 outcome(inquiry, presentation),
-            ],
+            ].compactMap { $0 },
             entryCount: entries.count,
             visibility: inquiry.visibility
         )
@@ -63,6 +70,7 @@ public extension DocsCompendium {
         switch closing.ending {
         case .answered(.entry): (label, onward) = (words.answer, words.toEntry)
         case .answered(.article): (label, onward) = (words.answer, words.toArticle)
+        case .answered(.claim): (label, onward) = (words.answer, copy.claims.toClaim)
         case .dropped: (label, onward) = (words.whyDropped, "")
         case .split: (label, onward) = (words.whySplit, "")
         }
@@ -107,15 +115,7 @@ public extension DocsCompendium {
             if !inquiry.subjects.isEmpty {
                 Self.fact(words.subjects) { [HTML.text(inquiry.subjects.map(\.label).joined(separator: ", "))] }
             }
-            Self.fact(words.impact) {
-                guard let impact = inquiry.impact else {
-                    return [HTML.span(["class": "wc-docs-note"]) { HTML.text(words.impactUnknown) }]
-                }
-                return [
-                    Self.chip(words.impacts[impact.level.rawValue] ?? impact.level.rawValue, "impact-\(impact.level.rawValue)"),
-                    impact.text.map { text in HTML.span { HTML.text(text) } },
-                ].compactMap { $0 }
-            }
+            Self.fact(words.impact) { Self.impact(inquiry.impact, copy) }
             Self.fact(words.log) {
                 [
                     HTML.a("#log") { HTML.text(counted) },
@@ -125,7 +125,31 @@ public extension DocsCompendium {
         }
     }
 
-    private static func fact(
+    internal static func impact(
+        _ impact: Inquiry.Impact?,
+        _ copy: Copy
+    ) -> HTMLFragment {
+        let words = copy.inquiries
+        guard let impact else {
+            return [HTML.span(["class": "wc-docs-note"]) { HTML.text(words.impactUnknown) }]
+        }
+        return [
+            chip(words.impacts[impact.level.rawValue] ?? impact.level.rawValue, "impact-\(impact.level.rawValue)"),
+            impact.text.map { text in HTML.span { HTML.text(text) } },
+        ].compactMap { $0 }
+    }
+
+    /// Who assessed it and when, or that nobody has.
+    internal static func assessment(
+        _ assessed: Assessment?,
+        _ copy: Copy
+    ) -> any HTMLNode {
+        let words = copy.inquiries
+        guard let assessed else { return chip(words.notAssessed, "draft") }
+        return chip(copy.filled(words.assessed, ["name": assessed.by, "date": assessed.day.label(copy)]), "assessed")
+    }
+
+    internal static func fact(
         _ label: String,
         _ value: () -> HTMLFragment
     ) -> any HTMLNode {
@@ -138,14 +162,14 @@ public extension DocsCompendium {
 
     // MARK: - Chips
 
-    private static func chip(
+    internal static func chip(
         _ label: String,
         _ kind: String
     ) -> any HTMLNode {
         HTML.span(["class": "wc-docs-chip wc-docs-chip--\(kind)"]) { HTML.text(label) }
     }
 
-    private static func date(
+    internal static func date(
         _ day: Day,
         _ copy: Copy
     ) -> any HTMLNode {
@@ -153,7 +177,7 @@ public extension DocsCompendium {
     }
 
     /// Who signed it; a person and a model never look alike.
-    private static func author(
+    internal static func author(
         _ authorship: Authorship,
         _ copy: Copy
     ) -> any HTMLNode {
@@ -250,13 +274,15 @@ public extension DocsCompendium {
     internal func item(
         _ entry: InquiryEntry,
         number: Int,
-        on inquiry: Inquiry,
+        on page: String,
+        answers: Bool = false,
+        bearing: Bearing? = nil,
         _ copy: Copy
     ) -> DocsItem {
         let compendium = self
         let words = copy.inquiries
-        let others = entry.inquiries.filter { $0 != inquiry.id }.compactMap { self.inquiry($0) }
-        let answers = inquiry.answer == .entry(entry.id)
+        let others = entry.inquiries.filter { $0 != page }.compactMap { self.inquiry($0) }
+        let claims = entry.bears.filter { $0.claim != page }.compactMap { tie in self.claim(tie.claim).map { (tie: tie, claim: $0) } }
         return DocsItem(
             id: entry.id,
             title: entry.title,
@@ -269,20 +295,20 @@ public extension DocsCompendium {
                         if answers {
                             Self.chip(words.answer, "answer")
                         }
+                        if let bearing {
+                            Self.chip(copy.claims.bearings[bearing.rawValue] ?? bearing.rawValue, "bearing-\(bearing.rawValue)")
+                        }
                         Self.chip(words.kinds[entry.kind.rawValue] ?? entry.kind.rawValue, "kind")
                         Self.date(entry.day, copy)
                         Self.author(entry.authorship, copy)
-                        if let verdict = entry.assessed {
-                            Self.chip(copy.filled(words.assessed, ["name": verdict.by, "date": verdict.day.label(copy)]), "assessed")
-                        } else {
-                            Self.chip(words.notAssessed, "draft")
-                        }
+                        Self.assessment(entry.assessed, copy)
                     },
                 ]
             },
             body: {
                 let lines = entry.rests.compactMap { compendium.pinned($0, words.restsOn, copy) }
                     + others.map { Self.linked(words.alsoOn, $0.title, "\($0.page.href)#\(entry.id)", tag: Self.standing($0, copy)) }
+                    + claims.map { Self.linked(copy.claims.bearings[$0.tie.bearing.rawValue] ?? $0.tie.bearing.rawValue, $0.claim.title, "\($0.claim.page.href)#\(entry.id)", tag: compendium.standing($0.claim, copy)) }
                 return entry.text.map { paragraph in HTML.p { HTML.text(paragraph) } }
                     + (lines.isEmpty ? [] : [HTML.ul(["class": "wc-docs-meta"]) { lines }])
             }

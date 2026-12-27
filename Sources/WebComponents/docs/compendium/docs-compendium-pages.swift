@@ -188,6 +188,9 @@ public extension DocsCompendium {
         if let asked = inquiriesItem(about: record, copy) {
             items.append(asked)
         }
+        if let held = claimsItem(claims(about: record.id), id: "claims-on-this", title: copy.claims.onThis, summary: copy.claims.onThisSummary, copy) {
+            items.append(held)
+        }
         return DocsSection(
             id: "about-this-record",
             title: copy.aboutRecord,
@@ -309,6 +312,7 @@ public extension DocsCompendium {
         switch entry.kind {
         case inquiryKind: entry.closes ? copy.inquiries.closed : copy.inquiries.opened
         case entryKind: copy.inquiries.added
+        case claimKind: entry.closes ? copy.claims.weighed : copy.claims.stated
         default: copy.changes[entry.change.rawValue] ?? entry.change.rawValue
         }
     }
@@ -321,6 +325,7 @@ public extension DocsCompendium {
         switch entry.kind {
         case inquiryKind: copy.inquiries.inquiry
         case entryKind: copy.inquiries.entry
+        case claimKind: copy.claims.claim
         default: entry.recordKind?.label ?? copy.article
         }
     }

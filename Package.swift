@@ -70,6 +70,10 @@ let package = Package(
             branch: "master"
         ),
         .package(
+            url: "https://github.com/swift-lco/Research.git",
+            branch: "master"
+        ),
+        .package(
             url: "https://github.com/swift-dsl/DSL.git",
             branch: "master"
         ),
@@ -177,6 +181,10 @@ let package = Package(
                 .product(
                     name: "Assets",
                     package: "Assets"
+                ),
+                .product(
+                    name: "Research",
+                    package: "Research"
                 ),
                 .product(
                     name: "Provenance",

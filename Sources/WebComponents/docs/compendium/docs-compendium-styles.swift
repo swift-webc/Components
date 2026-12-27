@@ -124,6 +124,27 @@ public extension DocsCompendium {
             Self.rule(".wc-docs-answer__foot", [("display", "flex"), ("flex-wrap", "wrap"), ("justify-content", "space-between"), ("gap", "4px 18px"), ("font-size", ".9rem"), ("color", muted)]),
             Self.rule(".wc-docs-answer__foot a", [("color", "var(--wc-color-link)")]),
 
+            // a claim's verdict; undecided ones stay quiet
+            Self.rule(".wc-docs-answer--undetermined, .wc-docs-answer--contested", [("border-color", border), ("background", "transparent")]),
+            Self.rule(".wc-docs-answer--contested", [("border-left-color", "var(--wc-color-warning)")]),
+            Self.rule(".wc-docs-answer .wc-docs-answer__verdict", [("margin", "2px 0 0"), ("font-size", "1.35rem"), ("font-weight", "650"), ("line-height", "1.3"), ("color", "var(--wc-color-text)")]),
+            Self.rule(".wc-docs-answer .wc-docs-answer__outdated", [("margin", "0 0 12px"), ("color", "var(--wc-color-warning)"), ("font-size", ".93rem")]),
+            Self.rule(".wc-docs-answer > :last-child", [("margin-bottom", "0")]),
+
+            // for and against, side by side where there is room; the rest under them
+            Self.rule(".wc-docs-evidence", [("display", "grid"), ("grid-template-columns", "repeat(auto-fit, minmax(min(100%, 280px), 1fr))"), ("gap", "28px 32px"), ("margin", "16px 0 8px")]),
+            Self.rule(".wc-docs-evidence__side", [("min-width", "0"), ("border-top", "3px solid \(border)"), ("padding-top", "10px")]),
+            Self.rule(".wc-docs-evidence__side--supports", [("border-top-color", accent)]),
+            Self.rule(".wc-docs-evidence__side--contradicts", [("border-top-color", "var(--wc-color-warning)")]),
+            Self.rule(".wc-docs-evidence__side--qualifies, .wc-docs-evidence__side--context", [("grid-column", "1 / -1"), ("border-top-width", "1px")]),
+            Self.rule(".wc-docs-evidence .wc-docs-evidence__heading", [("margin", "0 0 4px"), ("font-weight", "650"), ("color", "var(--wc-color-text)")]),
+            Self.rule(".wc-docs-evidence__piece", [("padding", "12px 0")]),
+            Self.rule(".wc-docs-evidence__piece + .wc-docs-evidence__piece", [("border-top", "1px solid \(border)")]),
+            Self.rule(".wc-docs-evidence__piece > a", [("font-weight", "600"), ("color", "var(--wc-color-link)")]),
+            Self.rule(".wc-docs-evidence__piece > p", [("margin", "4px 0 8px"), ("font-size", ".95rem"), ("line-height", "1.55")]),
+            Self.rule(".wc-docs-chip--bearing-supports", [("color", accentText), ("border-color", "color-mix(in oklab, \(accent) 50%, transparent)")]),
+            Self.rule(".wc-docs-chip--bearing-contradicts", [("color", "var(--wc-color-warning)"), ("border-color", "color-mix(in oklab, var(--wc-color-warning) 50%, transparent)")]),
+
             // its profile, a row per fact
             Self.rule(".wc-docs-profile", [("margin", "0"), ("border-top", "1px solid \(border)"), ("font-size", ".93rem"), ("line-height", "1.5")]),
             Self.rule(".wc-docs-profile__row", [("display", "grid"), ("grid-template-columns", "minmax(92px, 9.5rem) minmax(0, 1fr)"), ("gap", "16px"), ("padding", "9px 0"), ("border-bottom", "1px solid \(border)")]),

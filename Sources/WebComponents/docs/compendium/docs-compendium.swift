@@ -13,6 +13,8 @@ import Provenance
 ///   is found from them without appearing in them.
 /// - An **inquiry** is something not known yet: it grows by dated, signed
 ///   **entries** and is closed when it is answered, dropped or split.
+/// - A **claim** is something we say is so: entries bear on it for or
+///   against, and a reconciliation a person has assessed gives its verdict.
 /// - **Relations** between records are declared on one side and read from
 ///   both.
 /// - The **feed** is derived from the revisions and the articles, never
@@ -29,21 +31,25 @@ public struct DocsCompendium: Sendable {
     public let notices: [Notice]
     /// What we do not know yet, each a page that grows by entries.
     public let inquiries: [Inquiry]
-    /// Dated, signed additions to inquiries.
+    /// Dated, signed additions to inquiries, and evidence on claims.
     public let entries: [InquiryEntry]
+    /// What we say is so, each a page with its evidence and its verdict.
+    public let claims: [Claim]
 
     public init(
         records: [Record],
         articles: [Article] = [],
         notices: [Notice] = [],
         inquiries: [Inquiry] = [],
-        entries: [InquiryEntry] = []
+        entries: [InquiryEntry] = [],
+        claims: [Claim] = []
     ) {
         self.records = records
         self.articles = articles
         self.notices = notices
         self.inquiries = inquiries
         self.entries = entries
+        self.claims = claims
     }
 }
 
@@ -445,14 +451,17 @@ public extension DocsCompendium {
         public let authorship: String?
         /// An entry nobody has assessed yet.
         public var draft: Bool = false
-        /// The post that closes its inquiry.
+        /// The post that closes its inquiry, or weighs its claim.
         public var closes: Bool = false
+        /// An entry written for a claim alone, on no inquiry.
+        public var isEvidence: Bool = false
 
-        /// Which of the three levels it is on; nil for a notice.
+        /// Which of the levels it is on; nil for a notice.
         public var level: Level? {
             switch kind {
             case DocsCompendium.articleKind: .article
-            case DocsCompendium.inquiryKind, DocsCompendium.entryKind: .inquiry
+            case DocsCompendium.claimKind: .claim
+            case DocsCompendium.inquiryKind, DocsCompendium.entryKind: isEvidence ? .claim : .inquiry
             default: records.isEmpty ? nil : .record
             }
         }
@@ -581,6 +590,7 @@ public extension DocsCompendium {
             )
         }
         entries += articleUpdatePosts
+        entries += claimPosts
         entries += inquiryPosts
         // newest first; within a day, later declarations above earlier ones
         return entries.enumerated().sorted { lhs, rhs in
@@ -592,7 +602,7 @@ public extension DocsCompendium {
     var diagnostics: [String] {
         var problems: [String] = []
         var seen: Set<String> = []
-        for id in records.map(\.id) + articles.map(\.id) + inquiries.map(\.id) where !seen.insert(id).inserted {
+        for id in records.map(\.id) + articles.map(\.id) + inquiries.map(\.id) + claims.map(\.id) where !seen.insert(id).inserted {
             problems.append("duplicate id \(id)")
         }
         for record in records {
@@ -618,7 +628,7 @@ public extension DocsCompendium {
             }
             problems += Self.updateDiagnostics(of: article)
         }
-        return problems + inquiryDiagnostics
+        return problems + inquiryDiagnostics + claimDiagnostics
     }
 }
 
