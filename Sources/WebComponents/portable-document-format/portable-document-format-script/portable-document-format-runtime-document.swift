@@ -1,166 +1,202 @@
 enum PortableDocumentFormatRuntimeDocument {
     static let source = #"""
+        // Size and color components from a JPEG's frame header, null when the
+        // data is not a JPEG.
+        function jpegFrame(data) {
+            const byte = index => data.charCodeAt(index);
+
+            if (byte(0) !== 0xFF || byte(1) !== 0xD8) {
+                return null;
+            }
+
+            let index = 2;
+
+            while (index + 9 < data.length && byte(index) === 0xFF) {
+                const marker = byte(index + 1);
+                const isFrame = marker >= 0xC0
+                    && marker <= 0xCF
+                    && ![0xC4, 0xC8, 0xCC].includes(marker);
+
+                if (isFrame) {
+                    return {
+                        height: byte(index + 5) * 256 + byte(index + 6),
+                        width: byte(index + 7) * 256 + byte(index + 8),
+                        components: byte(index + 9)
+                    };
+                }
+
+                index += 2 + byte(index + 2) * 256 + byte(index + 3);
+            }
+
+            return null;
+        }
+
+        function decodedImage(image) {
+            const data = base64ToBinaryString(image?.base64);
+
+            if (image?.encoding === "jpeg") {
+                const frame = jpegFrame(data);
+                const space = { 1: "/DeviceGray", 3: "/DeviceRGB" }[frame?.components];
+
+                return space && frame.width && frame.height
+                    ? { ...frame, data, space, filter: "/DCTDecode" }
+                    : null;
+            }
+
+            if (image?.encoding === "rgb8") {
+                const width = Math.floor(numberOr(image.width, 0));
+                const height = Math.floor(numberOr(image.height, 0));
+                const length = width * height * 3;
+
+                return width > 0 && height > 0 && data.length >= length
+                    ? { width, height, data: data.slice(0, length), space: "/DeviceRGB", filter: null }
+                    : null;
+            }
+
+            return null;
+        }
+
         class PDFDocument {
-            constructor() {
+            constructor(metadata) {
+                this.metadata = metadata;
                 this.pages = [];
-                this.images = [];
+                this.images = new Map();
             }
 
             addPage(page) {
                 this.pages.push(page);
             }
 
+            // The image's name and pixel size, null when it does not decode.
+            // The same data is embedded once.
             addImage(image) {
-                if (!image || image.encoding !== "rgb8") {
+                if (!image) {
                     return null;
                 }
 
-                const width = Math.max(Math.floor(Number(image.width || 0)), 1);
-                const height = Math.max(Math.floor(Number(image.height || 0)), 1);
-                const expectedLength = width * height * 3;
-                const data = base64ToBinaryString(image.base64).slice(0, expectedLength);
+                if (!this.images.has(image.base64)) {
+                    const decoded = decodedImage(image);
 
-                if (data.length !== expectedLength) {
-                    return null;
+                    if (!decoded) {
+                        return null;
+                    }
+
+                    this.images.set(image.base64, {
+                        ...decoded,
+                        name: "Im" + String(this.images.size + 1)
+                    });
                 }
 
-                const name = "Im" + String(this.images.length + 1);
-
-                this.images.push({
-                    name,
-                    width,
-                    height,
-                    data
-                });
-
-                return name;
+                return this.images.get(image.base64);
             }
 
             imageObject(image) {
-                return [
-                    "<<",
+                return stream(image.data, [
                     "/Type /XObject",
                     "/Subtype /Image",
                     "/Width " + image.width,
                     "/Height " + image.height,
-                    "/ColorSpace /DeviceRGB",
+                    "/ColorSpace " + image.space,
                     "/BitsPerComponent 8",
-                    "/Length " + image.data.length,
-                    ">>",
-                    "stream",
-                    image.data,
-                    "endstream"
-                ].join("\n");
+                    ...(image.filter ? ["/Filter " + image.filter] : [])
+                ]);
+            }
+
+            // Helvetica's metrics travel with the file: a reader that
+            // substitutes the font keeps every line at the width it was set.
+            fontObject(font, take) {
+                const face = fontFaces[font];
+
+                if (!face.widths) {
+                    return "<< /Type /Font /Subtype /Type1 /BaseFont /" + face.base + " >>";
+                }
+
+                const descriptor = take(
+                    "<< /Type /FontDescriptor /FontName /" + face.base
+                    + " /Flags " + face.flags
+                    + " /FontBBox [-170 -228 1003 962] /ItalicAngle " + face.angle
+                    + " /Ascent 718 /Descent -207 /CapHeight 718 /StemV " + face.stem + " >>"
+                );
+
+                return "<< /Type /Font /Subtype /Type1 /BaseFont /" + face.base
+                    + " /Encoding /WinAnsiEncoding /FirstChar 32 /LastChar 255"
+                    + " /Widths [" + face.widths.join(" ") + "]"
+                    + " /FontDescriptor " + descriptor + " 0 R >>";
             }
 
             build() {
-                const objects = {};
-                let nextIdentifier = 1;
+                const objects = [null];
+                const take = body => objects.push(body) - 1;
+                const reference = identifier => identifier + " 0 R";
 
-                function take(body) {
-                    const identifier = nextIdentifier;
-                    objects[identifier] = body;
-                    nextIdentifier += 1;
-                    return identifier;
-                }
-
-                const fontRegular = take("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>");
-                const fontBold = take("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>");
                 const pagesIdentifier = take("");
-
-                const imageIdentifiers = new Map();
-
-                for (const image of this.images) {
-                    imageIdentifiers.set(
-                        image.name,
-                        take(this.imageObject(image))
-                    );
-                }
-
-                const xobjectEntries = Array
-                    .from(imageIdentifiers.entries())
-                    .map(([name, identifier]) => "/" + name + " " + identifier + " 0 R")
-                    .join(" ");
-
-                const resources = [
-                    "<<",
-                    "/Font << /F1 " + fontRegular + " 0 R /F2 " + fontBold + " 0 R >>"
-                ];
-
-                if (xobjectEntries) {
-                    resources.push("/XObject << " + xobjectEntries + " >>");
-                }
-
-                resources.push(">>");
-
-                const pageIdentifiers = [];
-
-                for (const page of this.pages) {
-                    const content = page.content.join("\n");
-                    const contentIdentifier = take(
-                        [
-                            "<< /Length " + content.length + " >>",
-                            "stream",
-                            content,
-                            "endstream"
-                        ].join("\n")
-                    );
-
-                    const pageIdentifier = take(
-                        [
-                            "<<",
-                            "/Type /Page",
-                            "/Parent " + pagesIdentifier + " 0 R",
-                            "/MediaBox [0 0 " + pdfNum(page.width) + " " + pdfNum(page.height) + "]",
-                            "/Resources " + resources.join("\n"),
-                            "/Contents " + contentIdentifier + " 0 R",
-                            ">>"
-                        ].join("\n")
-                    );
-
-                    pageIdentifiers.push(pageIdentifier);
-                }
-
-                objects[pagesIdentifier] = [
-                    "<<",
-                    "/Type /Pages",
-                    "/Count " + pageIdentifiers.length,
-                    "/Kids [" + pageIdentifiers.map(identifier => identifier + " 0 R").join(" ") + "]",
-                    ">>"
-                ].join("\n");
-
-                const catalogIdentifier = take(
-                    "<< /Type /Catalog /Pages " + pagesIdentifier + " 0 R >>"
+                const fonts = [...new Set(this.pages.flatMap(page => [...page.fonts]))].sort();
+                const fontEntries = fonts
+                    .map(font => "/" + font + " " + reference(take(this.fontObject(font, take))));
+                const imageEntries = [...this.images.values()]
+                    .map(image => "/" + image.name + " " + reference(take(this.imageObject(image))));
+                const resources = take(
+                    "<< /Font << " + fontEntries.join(" ") + " >>"
+                    + " /XObject << " + imageEntries.join(" ") + " >> >>"
                 );
 
-                let output = "%PDF-1.4\n";
-                const offsets = [0];
+                const kids = this.pages.map(page => {
+                    const content = take(stream(page.content.join("\n")));
+                    const annotations = page.links.map(link => reference(take(
+                        "<< /Type /Annot /Subtype /Link /Border [0 0 0] /Rect ["
+                        + link.rect.map(pdfNum).join(" ")
+                        + "] /A << /S /URI /URI "
+                        + pdfLiteral(Array.from(link.target, character => character.charCodeAt(0)))
+                        + " >> >>"
+                    )));
 
-                for (let identifier = 1; identifier < nextIdentifier; identifier += 1) {
-                    offsets[identifier] = output.length;
+                    return reference(take(
+                        "<< /Type /Page /Parent " + reference(pagesIdentifier)
+                        + " /MediaBox [0 0 " + pdfNum(page.width) + " " + pdfNum(page.height) + "]"
+                        + " /Resources " + reference(resources)
+                        + " /Contents " + reference(content)
+                        + (annotations.length ? " /Annots [" + annotations.join(" ") + "]" : "")
+                        + " >>"
+                    ));
+                });
+
+                objects[pagesIdentifier] = "<< /Type /Pages /Count " + kids.length
+                    + " /Kids [" + kids.join(" ") + "] >>";
+
+                const catalog = take(
+                    "<< /Type /Catalog /Pages " + reference(pagesIdentifier)
+                    + " /Lang " + pdfTextString(this.metadata.language)
+                    + " /ViewerPreferences << /DisplayDocTitle true >> >>"
+                );
+                const information = take(
+                    "<< /Title " + pdfTextString(this.metadata.title)
+                    + (this.metadata.author ? " /Author " + pdfTextString(this.metadata.author) : "")
+                    + " /CreationDate " + pdfDate(new Date()) + " >>"
+                );
+
+                // The comment's high bytes mark the file as binary.
+                let output = "%PDF-1.4\n%\u00E2\u00E3\u00CF\u00D3\n";
+                let table = "0000000000 65535 f \n";
+
+                for (let identifier = 1; identifier < objects.length; identifier += 1) {
+                    table += String(output.length).padStart(10, "0") + " 00000 n \n";
                     output += identifier + " 0 obj\n" + objects[identifier] + "\nendobj\n";
                 }
 
-                const xrefOffset = output.length;
-
-                output += "xref\n";
-                output += "0 " + nextIdentifier + "\n";
-                output += "0000000000 65535 f \n";
-
-                for (let identifier = 1; identifier < nextIdentifier; identifier += 1) {
-                    output += String(offsets[identifier]).padStart(10, "0") + " 00000 n \n";
-                }
-
-                output += [
-                    "trailer",
-                    "<< /Size " + nextIdentifier + " /Root " + catalogIdentifier + " 0 R >>",
-                    "startxref",
-                    String(xrefOffset),
-                    "%%EOF"
-                ].join("\n");
-
-                return bytesFromBinaryString(output);
+                return bytesFromBinaryString(
+                    output
+                    + "xref\n0 " + objects.length + "\n" + table
+                    + "trailer\n<< /Size " + objects.length
+                    + " /Root " + reference(catalog)
+                    + " /Info " + reference(information) + " >>\n"
+                    + "startxref\n" + output.length + "\n%%EOF\n"
+                );
             }
+        }
+
+        function stream(data, entries = []) {
+            return "<< " + [...entries, "/Length " + data.length].join(" ")
+                + " >>\nstream\n" + data + "\nendstream";
         }
     """#
 }

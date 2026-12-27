@@ -7,6 +7,7 @@ enum WebComponentsFlowSuite {
     static let suite = TestSuite("web-components", title: "WebComponents flows", children: [
         .suite(WebComponentsPDFImageFlowSuite.suite),
         .suite(PortableDocumentFormatComponentFlowSuite.suite),
+        .suite(PortableDocumentFormatRuntimeFlowSuite.suite),
         .suite(EditorialComponentCompositionFlowSuite.suite),
         .suite(QuizComponentCompositionFlowSuite.suite),
         .suite(ShapeFoundationSemanticFlowSuite.suite),

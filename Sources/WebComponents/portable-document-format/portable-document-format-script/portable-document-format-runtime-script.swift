@@ -14,6 +14,10 @@ public struct PortableDocumentFormatRuntimeScript:
 
     public init() {}
 
+    @_spi(Testing) public static var source: String {
+        PortableDocumentFormatRuntimeSource.source
+    }
+
     public var output:
         ComponentOutput
     {

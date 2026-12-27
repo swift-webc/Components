@@ -3,11 +3,12 @@ enum PortableDocumentFormatRuntimeSource {
         PortableDocumentFormatRuntimeShell.open,
         PortableDocumentFormatRuntimeTheme.source,
         PortableDocumentFormatRuntimeCore.source,
-        PortableDocumentFormatRuntimeDocument.source,
-        PortableDocumentFormatRuntimePage.source,
+        PortableDocumentFormatRuntimeEncoding.source,
         PortableDocumentFormatRuntimeTypography.source,
+        PortableDocumentFormatRuntimePage.source,
+        PortableDocumentFormatRuntimeDocument.source,
+        PortableDocumentFormatRuntimeBlocks.source,
         PortableDocumentFormatRuntimeLayout.source,
-        PortableDocumentFormatRuntimeLayoutGrayscale.source,
         PortableDocumentFormatRuntimeAPI.source,
         PortableDocumentFormatRuntimeShell.close
     ].joined(separator: "\n\n")

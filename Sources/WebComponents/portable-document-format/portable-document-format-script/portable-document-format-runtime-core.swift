@@ -1,32 +1,96 @@
 enum PortableDocumentFormatRuntimeCore {
     static let source = #"""
-        function cleanText(value) {
-            return String(value ?? "")
-                .replace(/[\u2018\u2019]/g, "'")
-                .replace(/[\u201C\u201D]/g, '"')
-                .replace(/[\u2013\u2014\u2212]/g, "-")
-                .replace(/\u2192/g, "->")
-                .replace(/\u2026/g, "...");
+        function numberOr(value, fallback) {
+            if (value === null || value === undefined || value === "") {
+                return fallback;
+            }
+
+            const number = Number(value);
+
+            return Number.isFinite(number) ? number : fallback;
         }
 
-        function winAnsi(value) {
-            return Array
-                .from(cleanText(value))
-                .map(ch => ch.charCodeAt(0) <= 255 ? ch : "?")
-                .join("");
+        function clamp(value, minimum, maximum) {
+            return Math.min(Math.max(value, minimum), maximum);
         }
 
         function pdfNum(value) {
-            return Number(value).toFixed(2).replace(/\.00$/, "");
+            const number = Number(value);
+
+            if (!Number.isFinite(number)) {
+                throw new Error("PortableDocumentFormat: a coordinate is not a number");
+            }
+
+            return String(Number(number.toFixed(4)));
         }
 
-        function pdfString(value) {
-            return "(" + winAnsi(value)
-                .replace(/\\/g, "\\\\")
-                .replace(/\(/g, "\\(")
-                .replace(/\)/g, "\\)")
-                .replace(/\r/g, "\\r")
-                .replace(/\n/g, "\\n") + ")";
+        // A literal string of raw single-byte codes.
+        function pdfLiteral(codes) {
+            return "(" + codes
+                .map(code => {
+                    const character = String.fromCharCode(code);
+
+                    return "\\()".includes(character)
+                        ? "\\" + character
+                        : character;
+                })
+                .join("") + ")";
+        }
+
+        // A text string outside page content (title, author): UTF-16BE.
+        function pdfTextString(value) {
+            const text = String(value ?? "");
+            let hex = "FEFF";
+
+            for (let index = 0; index < text.length; index += 1) {
+                hex += text.charCodeAt(index).toString(16).toUpperCase().padStart(4, "0");
+            }
+
+            return "<" + hex + ">";
+        }
+
+        function pdfDate(date) {
+            const two = value => String(value).padStart(2, "0");
+            const offset = -date.getTimezoneOffset();
+            const distance = Math.abs(offset);
+
+            return "(D:" + date.getFullYear()
+                + two(date.getMonth() + 1)
+                + two(date.getDate())
+                + two(date.getHours())
+                + two(date.getMinutes())
+                + two(date.getSeconds())
+                + (offset < 0 ? "-" : "+")
+                + two(Math.floor(distance / 60)) + "'"
+                + two(distance % 60) + "')";
+        }
+
+        // A color is a gray (0...1), "#rrggbb", or { red, green, blue } in
+        // 0...255; anything else is null.
+        function colorComponents(value) {
+            if (typeof value === "number" && Number.isFinite(value)) {
+                return [clamp(value, 0, 1)];
+            }
+
+            if (typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value)) {
+                return [1, 3, 5].map(index => parseInt(value.slice(index, index + 2), 16) / 255);
+            }
+
+            if (value && typeof value === "object") {
+                return [value.red, value.green, value.blue]
+                    .map(component => clamp(numberOr(component, 0), 0, 255) / 255);
+            }
+
+            return null;
+        }
+
+        function colorOperator(value, stroke = false) {
+            const components = colorComponents(value) || [0];
+            const operator = components.length === 1 ? "g" : "rg";
+
+            return components.map(pdfNum).join(" ")
+                + " "
+                + (stroke ? operator.toUpperCase() : operator);
         }
 
         function bytesFromBinaryString(value) {
@@ -43,6 +107,7 @@ enum PortableDocumentFormatRuntimeCore {
             try {
                 return atob(
                     String(value || "")
+                        .replace(/^data:[^,]*,/, "")
                         .replace(/\s+/g, "")
                 );
             } catch {
@@ -69,7 +134,7 @@ enum PortableDocumentFormatRuntimeCore {
 
             setTimeout(() => {
                 URL.revokeObjectURL(url);
-            }, 1000);
+            }, 10000);
         }
 
         function compactObject(value) {
@@ -82,26 +147,18 @@ enum PortableDocumentFormatRuntimeCore {
             );
         }
 
-        function mergeTheme(base, override) {
-            const clean = compactObject(override);
+        function resolvedTheme(payload) {
+            const base = themes[payload.theme] || themes.standard;
+            const override = compactObject(payload.layout);
 
             return {
                 ...base,
-                ...clean,
+                ...override,
                 page: {
                     ...base.page,
-                    ...compactObject(clean.page)
+                    ...compactObject(override.page)
                 }
             };
-        }
-
-        function resolvedTheme(payload) {
-            const base = themes[payload.theme] || themes.standard;
-
-            return mergeTheme(
-                base,
-                payload.layout || payload.theme_settings || null
-            );
         }
 
         function resolvedStyle(payload) {

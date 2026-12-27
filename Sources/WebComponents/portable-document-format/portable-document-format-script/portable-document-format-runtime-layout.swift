@@ -1,787 +1,303 @@
+/// Rows to pages: places every row first, then draws, so a page knows the
+/// total and a panel knows its height on each page it reaches.
 enum PortableDocumentFormatRuntimeLayout {
     static let source = #"""
         class Layout {
             constructor(payload) {
                 this.payload = payload || {};
+                this.chrome = this.payload.chrome || {};
                 this.theme = resolvedTheme(this.payload);
                 this.style = resolvedStyle(this.payload);
-                this.document = new PDFDocument();
-                this.logoName = this.document.addImage(this.payload.chrome?.logo);
-                this.page = null;
-                this.pageNumber = 0;
-                this.cursor = this.theme.margin;
-                this.newPage();
+                this.document = new PDFDocument({
+                    title: this.payload.title || "Document",
+                    author: this.payload.author,
+                    language: this.payload.language || "nl"
+                });
+                this.logo = this.document.addImage(this.chrome.logo);
+                this.composer = new Composer(this.theme, this.style, this.document);
+                this.composer.room = this.contentBottom() - this.contentTop();
+
+                if (!(this.composer.width > 0 && this.composer.room > 0)) {
+                    throw new Error("PortableDocumentFormat: the margins leave no room on the page");
+                }
             }
 
             hasHeader() {
-                const chrome = this.payload.chrome || {};
-                return Boolean(this.logoName || chrome.headerText);
+                return Boolean(this.logo || this.chrome.headerText);
             }
 
             headerRuleY() {
-                return this.theme.margin
-                    + Number(this.theme.headerHeight || 0)
-                    - 11;
-            }
-
-            headerGap() {
-                return Math.max(
-                    14,
-                    Number(this.theme.gap || 0) * 2
-                );
+                return this.theme.margin + this.theme.headerHeight - 11;
             }
 
             contentTop() {
-                if (!this.hasHeader()) {
-                    return this.theme.margin;
-                }
-
-                return this.headerRuleY() + this.headerGap();
+                return this.hasHeader()
+                    ? this.headerRuleY() + Math.max(14, this.theme.gap * 2)
+                    : this.theme.margin;
             }
 
             contentBottom() {
-                return this.page.height
-                    - this.theme.margin
-                    - Number(this.theme.footerHeight || 34);
+                return this.theme.page.height - this.theme.margin - this.theme.footerHeight;
             }
 
-            contentWidth() {
-                return this.page.width - this.theme.margin * 2;
+            rows() {
+                const { payload, composer } = this;
+                const { sheet } = payload;
+                const blocks = (payload.blocks || []).flatMap(block => composer.block(block));
+                const title = payload.title || "Document";
+
+                if (!sheet) {
+                    return [
+                        ...composer.opening({ title, lead: payload.subtitle }),
+                        ...blocks
+                    ];
+                }
+
+                return [
+                    ...composer.opening({
+                        kicker: sheet.kicker,
+                        title,
+                        lead: [payload.subtitle, sheet.lead].filter(Boolean).join(". ")
+                    }),
+                    ...(sheet.fields || []).flatMap(field => composer.field(field)),
+                    ...(blocks.length ? composer.block({ kind: "rule" }) : []),
+                    ...blocks
+                ];
             }
 
-            newPage() {
-                if (this.page) {
-                    this.footer();
-                    this.document.addPage(this.page);
-                }
+            paginate(rows) {
+                const top = this.contentTop();
+                const bottom = this.contentBottom();
+                const fresh = { cursor: top, frame: null, empty: true };
+                const pages = [[]];
+                let state = fresh;
 
-                this.pageNumber += 1;
-                this.page = new PDFPage(
-                    this.theme.page.width,
-                    this.theme.page.height
-                );
+                // Where a row lands after `from`, and how far down it reaches.
+                function step(from, row) {
+                    let y = from.cursor;
 
-                if (this.hasHeader()) {
-                    this.header();
-                }
+                    if (from.frame && from.frame !== row.frame) {
+                        y += from.frame.paddingBottom + from.frame.after;
+                    }
 
-                this.cursor = this.contentTop();
-            }
+                    if (!from.empty) {
+                        y += row.before || 0;
+                    }
 
-            header() {
-                const chrome = this.payload.chrome || {};
-                const logoSize = Number(this.theme.logoSize || 24);
-                const x = this.theme.margin;
-                const y = Math.max(18, this.theme.margin - 7);
+                    if (row.frame && row.frame !== from.frame) {
+                        y += (from.empty ? 0 : row.frame.before) + row.frame.paddingTop;
+                    }
 
-                if (this.logoName) {
-                    this.page.image(
-                        this.logoName,
-                        x,
-                        y,
-                        logoSize,
-                        logoSize
-                    );
-                }
+                    const end = y + row.height;
 
-                if (chrome.headerText) {
-                    this.page.gray(this.style.mutedGray);
-                    this.page.text(
-                        this.logoName ? x + logoSize + 10 : x,
-                        this.theme.margin + 9,
-                        chrome.headerText,
-                        {
-                            size: this.theme.smallSize,
-                            bold: true
+                    return {
+                        top: y,
+                        reach: end + (row.frame ? row.frame.paddingBottom : 0),
+                        state: {
+                            cursor: end + (row.after || 0),
+                            frame: row.frame || null,
+                            empty: false
                         }
-                    );
-                    this.page.gray(this.style.textGray);
+                    };
                 }
 
+                function fits(from, group) {
+                    let current = from;
+
+                    return group.every(row => {
+                        const next = step(current, row);
+
+                        current = next.state;
+
+                        return next.reach <= bottom + 0.01;
+                    });
+                }
+
+                function commit(group) {
+                    for (const row of group) {
+                        const next = step(state, row);
+
+                        pages[pages.length - 1].push({ row, top: next.top });
+                        state = next.state;
+                    }
+                }
+
+                function turn() {
+                    const page = pages[pages.length - 1];
+
+                    while (page.length && page[page.length - 1].row.discardable) {
+                        page.pop();
+                    }
+
+                    pages.push([]);
+                    state = fresh;
+                }
+
+                function place(group, strength) {
+                    const [first] = group;
+
+                    if (first.breaksPage) {
+                        if (!state.empty) {
+                            turn();
+                        }
+
+                        return;
+                    }
+
+                    if (first.discardable && (state.empty || !fits(state, group))) {
+                        return;
+                    }
+
+                    if (fits(state, group)) {
+                        commit(group);
+                        return;
+                    }
+
+                    const opening = first.repeat || [];
+
+                    if (fits(fresh, [...opening, ...group])) {
+                        turn();
+                        commit([...opening, ...group]);
+                    } else if (group.length > 1) {
+                        placeAll(group, strength + 1);
+                    } else {
+                        // Taller than a page by itself: it starts one.
+                        if (!state.empty) {
+                            turn();
+                        }
+
+                        commit(group);
+                    }
+                }
+
+                // Rows glued at least this strongly move together; a group too
+                // large for a page is taken apart at the next strength.
+                function placeAll(all, strength) {
+                    let group = [];
+
+                    all.forEach((row, index) => {
+                        const next = all[index + 1];
+
+                        group.push(row);
+
+                        if (!next || next.breaksPage || !((row.keep || LOOSE) >= strength)) {
+                            place(group, strength);
+                            group = [];
+                        }
+                    });
+                }
+
+                placeAll(rows, WHOLE);
+
+                // A closing page break or rule leaves nothing behind.
+                while (pages.length > 1 && !pages[pages.length - 1].length) {
+                    pages.pop();
+                }
+
+                return pages;
+            }
+
+            drawFrames(page, placements) {
+                let first = 0;
+
+                while (first < placements.length) {
+                    const { frame } = placements[first].row;
+                    let last = first;
+
+                    while (last + 1 < placements.length && placements[last + 1].row.frame === frame) {
+                        last += 1;
+                    }
+
+                    if (frame) {
+                        const top = placements[first].top - frame.paddingTop;
+                        const end = placements[last].top + placements[last].row.height;
+
+                        frame.draw(page, top, end + frame.paddingBottom - top);
+                    }
+
+                    first = last + 1;
+                }
+            }
+
+            header(page) {
+                const { margin, logoSize, smallSize } = this.theme;
+                const textX = this.logo ? margin + logoSize + 10 : margin;
+                const top = Math.max(18, margin - 7);
                 const ruleY = this.headerRuleY();
 
-                this.page.gray(this.style.ruleGray);
-                this.page.line(
-                    this.theme.margin,
-                    ruleY,
-                    this.page.width - this.theme.margin,
-                    ruleY
-                );
-                this.page.gray(this.style.textGray);
-            }
+                if (this.logo) {
+                    page.image(this.logo.name, margin, top, logoSize, logoSize);
+                }
 
-            footer() {
-                const chrome = this.payload.chrome || {};
-                const y = this.page.height - this.theme.margin + 18;
-                const footer = (chrome.footerItems || [])
-                    .filter(Boolean)
-                    .join(" · ");
-
-                this.page.gray(this.style.ruleGray);
-                this.page.line(
-                    this.theme.margin,
-                    y - 16,
-                    this.page.width - this.theme.margin,
-                    y - 16
-                );
-
-                this.page.gray(this.style.footerGray);
-
-                if (footer) {
-                    this.page.text(
-                        this.theme.margin,
-                        y,
-                        footer,
-                        {
-                            size: this.theme.smallSize
-                        }
+                if (this.chrome.headerText) {
+                    const text = truncateText(
+                        this.chrome.headerText,
+                        smallSize,
+                        page.width - margin - textX,
+                        { bold: true, color: this.style.mutedGray }
                     );
+
+                    drawTextLine(page, textX, top + (logoSize - text.lineHeight) / 2, text, 0);
                 }
 
-                const number = String(this.pageNumber);
-                const numberWidth = textWidth(number, this.theme.smallSize);
-
-                this.page.text(
-                    this.page.width - this.theme.margin - numberWidth,
-                    y,
-                    number,
-                    {
-                        size: this.theme.smallSize
-                    }
-                );
-
-                this.page.gray(this.style.textGray);
+                page.line(margin, ruleY, page.width - margin, ruleY, {
+                    color: this.style.ruleGray,
+                    width: 0.55
+                });
             }
 
-            ensure(height) {
-                if (this.cursor + height > this.contentBottom()) {
-                    this.newPage();
-                }
-            }
+            footer(page, number, total) {
+                const { margin, smallSize } = this.theme;
+                const width = page.width - margin * 2;
+                const ruleY = page.height - margin + 2;
+                const top = ruleY + 8;
+                const options = { color: this.style.footerGray };
 
-            advance(amount) {
-                this.cursor += amount;
-            }
+                page.line(margin, ruleY, page.width - margin, ruleY, {
+                    color: this.style.ruleGray,
+                    width: 0.55
+                });
 
-            textLine(x, top, value, options = {}) {
-                return drawTextLine(
-                    this.page,
-                    x,
-                    top,
-                    value,
-                    options
-                );
-            }
-
-            textBlock(x, top, measurement, options = {}) {
-                return drawTextBlock(
-                    this.page,
-                    x,
-                    top,
-                    measurement,
-                    options
-                );
-            }
-
-            measureText(value, size, width, options = {}) {
-                return measureTextBlock(
-                    value,
-                    size,
+                const counter = truncateText(
+                    total > 1 ? number + " / " + total : String(number),
+                    smallSize,
                     width,
-                    {
-                        lineHeight: options.lineHeight || this.theme.lineHeight,
-                        minLines: options.minLines || 0
-                    }
+                    { ...options, align: "right" }
                 );
+
+                drawTextLine(page, margin, top, counter, 0);
+
+                const items = truncateText(
+                    (this.chrome.footerItems || []).filter(Boolean).join(" \u00B7 "),
+                    smallSize,
+                    width - counter.lines[0].width * smallSize / 1000 - 16,
+                    options
+                );
+
+                drawTextLine(page, margin, top, items, 0);
             }
 
             render() {
-                if (this.payload.sheet) {
-                    this.sheetTemplate(this.payload.sheet);
-                } else {
-                    this.title();
+                const pages = this.paginate(this.rows());
 
-                    for (const block of this.payload.blocks || []) {
-                        this.block(block);
+                pages.forEach((placements, index) => {
+                    const page = new PDFPage(this.theme.page.width, this.theme.page.height);
+
+                    if (this.hasHeader()) {
+                        this.header(page);
                     }
-                }
 
-                this.footer();
-                this.document.addPage(this.page);
+                    this.drawFrames(page, placements);
+
+                    for (const { row, top } of placements) {
+                        row.draw(page, top);
+                    }
+
+                    this.footer(page, index + 1, pages.length);
+                    this.document.addPage(page);
+                });
 
                 return this.document.build();
-            }
-
-            title() {
-                const x = this.theme.margin;
-                const width = this.contentWidth();
-                const title = this.payload.title || "Document";
-                const titleMeasurement = this.measureText(
-                    title,
-                    this.theme.titleSize,
-                    width,
-                    {
-                        lineHeight: this.theme.titleSize * 1.28
-                    }
-                );
-
-                const hasSubtitle = Boolean(this.payload.subtitle);
-                const subtitleMeasurement = hasSubtitle
-                    ? this.measureText(
-                        this.payload.subtitle,
-                        this.theme.subtitleSize,
-                        width,
-                        {
-                            lineHeight: this.theme.lineHeight
-                        }
-                    )
-                    : null;
-
-                const subtitleGap = hasSubtitle ? 7 : 0;
-                const ruleGap = 10;
-                const afterGap = 16;
-                const totalHeight = titleMeasurement.height
-                    + subtitleGap
-                    + (subtitleMeasurement ? subtitleMeasurement.height : 0)
-                    + ruleGap
-                    + afterGap;
-
-                this.ensure(totalHeight);
-
-                let y = this.cursor;
-
-                this.page.gray(this.style.textGray);
-                this.textBlock(
-                    x,
-                    y,
-                    titleMeasurement,
-                    {
-                        bold: true
-                    }
-                );
-
-                y += titleMeasurement.height;
-
-                if (subtitleMeasurement) {
-                    y += subtitleGap;
-                    this.page.gray(this.style.mutedGray);
-                    this.textBlock(
-                        x,
-                        y,
-                        subtitleMeasurement
-                    );
-                    this.page.gray(this.style.textGray);
-                    y += subtitleMeasurement.height;
-                }
-
-                const ruleY = y + ruleGap;
-
-                this.page.gray(this.style.ruleGray);
-                this.page.line(
-                    x,
-                    ruleY,
-                    this.page.width - this.theme.margin,
-                    ruleY
-                );
-                this.page.gray(this.style.textGray);
-
-                this.cursor = ruleY + afterGap;
-            }
-
-            sheetTemplate(sheet) {
-                this.sheetHeader(sheet);
-                this.fieldList(sheet.fields || []);
-
-                if (this.payload.blocks?.length) {
-                    this.rule();
-
-                    for (const block of this.payload.blocks) {
-                        this.block(block);
-                    }
-                }
-            }
-
-            sheetHeader(sheet) {
-                const x = this.theme.margin;
-                const width = this.contentWidth();
-                const kicker = sheet.kicker || "PDF";
-                const kickerMeasurement = this.measureText(
-                    kicker,
-                    this.theme.smallSize,
-                    width,
-                    {
-                        lineHeight: this.theme.smallSize * 1.35
-                    }
-                );
-
-                const titleMeasurement = this.measureText(
-                    this.payload.title || "Document",
-                    this.theme.titleSize,
-                    width,
-                    {
-                        lineHeight: this.theme.titleSize * 1.28
-                    }
-                );
-
-                const lead = this.payload.subtitle
-                    ? this.payload.subtitle + ". " + (sheet.lead || "")
-                    : sheet.lead || "";
-
-                const hasLead = Boolean(lead);
-                const leadMeasurement = hasLead
-                    ? this.measureText(
-                        lead,
-                        this.theme.subtitleSize,
-                        width,
-                        {
-                            lineHeight: this.theme.lineHeight
-                        }
-                    )
-                    : null;
-
-                const kickerGap = 8;
-                const leadGap = hasLead ? 7 : 0;
-                const ruleGap = 10;
-                const afterGap = 16;
-                const totalHeight = kickerMeasurement.height
-                    + kickerGap
-                    + titleMeasurement.height
-                    + leadGap
-                    + (leadMeasurement ? leadMeasurement.height : 0)
-                    + ruleGap
-                    + afterGap;
-
-                this.ensure(totalHeight);
-
-                let y = this.cursor;
-
-                this.page.gray(this.style.mutedGray);
-                this.textBlock(
-                    x,
-                    y,
-                    kickerMeasurement,
-                    {
-                        bold: true
-                    }
-                );
-
-                y += kickerMeasurement.height + kickerGap;
-
-                this.page.gray(this.style.textGray);
-                this.textBlock(
-                    x,
-                    y,
-                    titleMeasurement,
-                    {
-                        bold: true
-                    }
-                );
-
-                y += titleMeasurement.height;
-
-                if (leadMeasurement) {
-                    y += leadGap;
-                    this.page.gray(this.style.mutedGray);
-                    this.textBlock(
-                        x,
-                        y,
-                        leadMeasurement
-                    );
-                    this.page.gray(this.style.textGray);
-                    y += leadMeasurement.height;
-                }
-
-                const ruleY = y + ruleGap;
-
-                this.page.gray(this.style.ruleGray);
-                this.page.line(
-                    x,
-                    ruleY,
-                    this.page.width - this.theme.margin,
-                    ruleY
-                );
-                this.page.gray(this.style.textGray);
-
-                this.cursor = ruleY + afterGap;
-            }
-
-            fieldList(fields) {
-                for (const field of fields) {
-                    this.fieldBox(field);
-                }
-            }
-
-            fieldBox(field) {
-                const x = this.theme.margin;
-                const width = this.contentWidth();
-                const paddingX = 12;
-                const paddingTop = 13;
-                const paddingBottom = 13;
-                const labelGap = 12;
-                const afterGap = 10;
-                const lines = Math.max(Number(field.lines || 3), 1);
-                const lineGap = Number(field.lineGap || 16);
-                const radius = Number(this.style.cornerRadius || 0);
-                const labelMeasurement = this.measureText(
-                    field.title || "",
-                    this.theme.bodySize,
-                    width - paddingX * 2,
-                    {
-                        lineHeight: this.theme.lineHeight
-                    }
-                );
-
-                const writingHeight = lines * lineGap;
-                const height = paddingTop
-                    + labelMeasurement.height
-                    + labelGap
-                    + writingHeight
-                    + paddingBottom;
-
-                this.ensure(height + afterGap);
-
-                const top = this.cursor;
-
-                this.page.gray(this.style.softGray);
-                this.page.roundRect(
-                    x,
-                    top,
-                    width,
-                    height,
-                    radius,
-                    "f"
-                );
-
-                this.page.gray(this.style.borderGray);
-                this.page.roundRect(
-                    x,
-                    top,
-                    width,
-                    height,
-                    radius,
-                    "S"
-                );
-
-                this.page.gray(this.style.textGray);
-                this.textBlock(
-                    x + paddingX,
-                    top + paddingTop,
-                    labelMeasurement,
-                    {
-                        bold: true
-                    }
-                );
-
-                this.page.gray(0.72);
-
-                let lineY = top
-                    + paddingTop
-                    + labelMeasurement.height
-                    + labelGap
-                    + 5;
-
-                for (let index = 0; index < lines; index += 1) {
-                    this.page.line(
-                        x + paddingX,
-                        lineY,
-                        x + width - paddingX,
-                        lineY
-                    );
-
-                    lineY += lineGap;
-                }
-
-                this.page.gray(this.style.textGray);
-
-                this.cursor = top + height + afterGap;
-            }
-
-            block(block) {
-                switch (block.kind) {
-                case "heading":
-                    this.heading(block);
-                    break;
-
-                case "paragraph":
-                    this.paragraph(block.text || "");
-                    break;
-
-                case "checklist":
-                    this.checklist(block.items || []);
-                    break;
-
-                case "callout":
-                    this.callout(block);
-                    break;
-
-                case "rule":
-                    this.rule();
-                    break;
-
-                case "spacer":
-                    this.advance(Number(block.amount || 10));
-                    break;
-
-                default:
-                    break;
-                }
-            }
-
-            heading(block) {
-                const level = Number(block.level || 2);
-                const size = level <= 1
-                    ? this.theme.headingSize + 1.5
-                    : this.theme.headingSize;
-                const beforeGap = this.cursor > this.contentTop() + 2
-                    ? 5
-                    : 0;
-                const afterGap = level <= 1 ? 8 : 6;
-                const measurement = this.measureText(
-                    block.text || "",
-                    size,
-                    this.contentWidth(),
-                    {
-                        lineHeight: size * 1.25
-                    }
-                );
-                const totalHeight = beforeGap
-                    + measurement.height
-                    + afterGap;
-
-                this.ensure(totalHeight);
-
-                const top = this.cursor + beforeGap;
-
-                this.page.gray(this.style.textGray);
-                this.textBlock(
-                    this.theme.margin,
-                    top,
-                    measurement,
-                    {
-                        bold: true
-                    }
-                );
-
-                this.cursor += totalHeight;
-            }
-
-            paragraph(value) {
-                this.page.gray(this.style.textGray);
-                this.wrapped(
-                    value,
-                    this.theme.bodySize,
-                    false,
-                    this.theme.margin,
-                    null,
-                    2
-                );
-            }
-
-            wrapped(
-                value,
-                size,
-                bold,
-                x = this.theme.margin,
-                width = null,
-                afterGap = 0
-            ) {
-                const maxWidth = width || this.contentWidth();
-                const measurement = this.measureText(
-                    value,
-                    size,
-                    maxWidth,
-                    {
-                        lineHeight: this.theme.lineHeight
-                    }
-                );
-                const totalHeight = measurement.height + afterGap;
-
-                this.ensure(totalHeight);
-
-                const top = this.cursor;
-
-                this.textBlock(
-                    x,
-                    top,
-                    measurement,
-                    {
-                        bold
-                    }
-                );
-
-                this.cursor = top + totalHeight;
-
-                return measurement.height;
-            }
-
-            checklist(items) {
-                const x = this.theme.margin;
-                const box = 7;
-                const textX = x + 15;
-                const maxWidth = this.page.width - this.theme.margin - textX;
-                const itemGap = 3;
-                const listAfterGap = 3;
-
-                for (const item of items) {
-                    const measurement = this.measureText(
-                        item,
-                        this.theme.bodySize,
-                        maxWidth,
-                        {
-                            lineHeight: this.theme.lineHeight
-                        }
-                    );
-                    const height = Math.max(
-                        measurement.height,
-                        box + 2
-                    );
-
-                    this.ensure(height + itemGap);
-
-                    const top = this.cursor;
-
-                    this.page.gray(this.style.borderGray);
-                    this.page.roundRect(
-                        x,
-                        top + 3,
-                        box,
-                        box,
-                        2,
-                        "S"
-                    );
-
-                    this.page.gray(this.style.textGray);
-                    this.textBlock(
-                        textX,
-                        top,
-                        measurement
-                    );
-
-                    this.cursor = top + height + itemGap;
-                }
-
-                this.advance(listAfterGap);
-            }
-
-            callout(block) {
-                const x = this.theme.margin;
-                const width = this.contentWidth();
-                const paddingX = 14;
-                const paddingTop = 14;
-                const paddingBottom = 14;
-                const titleGap = 5;
-                const afterGap = 10;
-                const title = block.title || "";
-                const text = block.text || "";
-                const bodyWidth = width - paddingX * 2;
-                const radius = Number(this.style.cornerRadius || 0);
-                const hasTitle = Boolean(title);
-                const hasBody = Boolean(text);
-
-                const titleMeasurement = hasTitle
-                    ? this.measureText(
-                        title,
-                        this.theme.bodySize,
-                        bodyWidth,
-                        {
-                            lineHeight: this.theme.lineHeight
-                        }
-                    )
-                    : null;
-
-                const bodyMeasurement = hasBody
-                    ? this.measureText(
-                        text,
-                        this.theme.bodySize,
-                        bodyWidth,
-                        {
-                            lineHeight: this.theme.lineHeight
-                        }
-                    )
-                    : null;
-
-                const contentGap = titleMeasurement && bodyMeasurement
-                    ? titleGap
-                    : 0;
-
-                const height = paddingTop
-                    + (titleMeasurement ? titleMeasurement.height : 0)
-                    + contentGap
-                    + (bodyMeasurement ? bodyMeasurement.height : 0)
-                    + paddingBottom;
-
-                this.ensure(height + afterGap);
-
-                const top = this.cursor;
-                const textX = x + paddingX;
-
-                this.page.gray(this.style.calloutGray);
-                this.page.roundRect(
-                    x,
-                    top,
-                    width,
-                    height,
-                    radius,
-                    "f"
-                );
-
-                this.page.gray(this.style.borderGray);
-                this.page.roundRect(
-                    x,
-                    top,
-                    width,
-                    height,
-                    radius,
-                    "S"
-                );
-
-                let y = top + paddingTop;
-
-                this.page.gray(this.style.textGray);
-
-                if (titleMeasurement) {
-                    this.textBlock(
-                        textX,
-                        y,
-                        titleMeasurement,
-                        {
-                            bold: true
-                        }
-                    );
-
-                    y += titleMeasurement.height + contentGap;
-                }
-
-                if (bodyMeasurement) {
-                    this.textBlock(
-                        textX,
-                        y,
-                        bodyMeasurement
-                    );
-                }
-
-                this.cursor = top + height + afterGap;
-            }
-
-            rule() {
-                const beforeGap = 3;
-                const afterGap = 14;
-                const totalHeight = beforeGap + afterGap;
-
-                this.ensure(totalHeight);
-
-                const y = this.cursor + beforeGap;
-
-                this.page.gray(this.style.ruleGray);
-                this.page.line(
-                    this.theme.margin,
-                    y,
-                    this.page.width - this.theme.margin,
-                    y
-                );
-                this.page.gray(this.style.textGray);
-
-                this.cursor += totalHeight;
             }
         }
     """#
