@@ -363,16 +363,126 @@ public extension DocsCompendium {
                 _ presentation: Presentation
             ) -> (any DocsHomeBlock)? {
                 let copy = presentation.copy
-                let records = compendium.records.filter { $0.kind == kind }
-                // by when they were first written; the later declared first within a day
-                let newest = records.enumerated().sorted { lhs, rhs in
-                    let (a, b) = (lhs.element.revisions.first?.day, rhs.element.revisions.first?.day)
-                    guard let a, let b, a != b else { return lhs.offset > rhs.offset }
-                    return a > b
-                }.map(\.element)
+                let newest = compendium.records(of: [kind])
                 return DocsHome.Few(
-                    .init(page.title, note: copy.home.newest, more: .init(copy.filled(copy.home.all, ["n": "\(records.count)"]), href: page.href)),
+                    .init(page.title, note: copy.home.newest, more: .init(copy.filled(copy.home.all, ["n": "\(newest.count)"]), href: page.href)),
                     links: newest.prefix(limit).map { .init($0.title, href: $0.page.href) }
+                )
+            }
+        }
+
+        /// Records with a stage (decisions, proposals): what still waits
+        /// first, then the newest.
+        public struct Standing: DocsCompendiumBlock {
+            public let kinds: [RecordKind]
+            public let page: Site.Page
+
+            public init(
+                _ kinds: [RecordKind],
+                _ page: Site.Page
+            ) {
+                self.kinds = kinds
+                self.page = page
+            }
+
+            private static func names(
+                _ names: [String],
+                _ copy: Copy
+            ) -> String {
+                guard names.count > 1, let last = names.last else { return names.first ?? "" }
+                return names.dropLast().joined(separator: ", ") + " \(copy.and) " + last
+            }
+
+            /// A draft and a proposal wait; a living page is never done.
+            static let order: [Stage] = [.proposed, .draft, .living, .decided, .reference, .superseded, .archived]
+
+            public func block(
+                from compendium: DocsCompendium,
+                _ presentation: Presentation
+            ) -> (any DocsHomeBlock)? {
+                let copy = presentation.copy
+                func place(_ record: Record) -> Int { record.stage.flatMap { Self.order.firstIndex(of: $0) } ?? Self.order.count }
+                let records = compendium.records(of: kinds).sorted { place($0) < place($1) }
+                return DocsHome.Standing(
+                    .init(page.title),
+                    items: records.map { record in
+                        let open = record.stage == .proposed || record.stage == .draft
+                        let who = open && !record.decides.isEmpty
+                            ? copy.filled(record.decides.count == 1 ? copy.decidesOne : copy.decidesMany, ["name": Self.names(record.decides, copy)])
+                            : nil
+                        let when = record.revisions.map(\.day).max().map { copy.filled(copy.lastRevised, ["date": $0.label(copy)]) }
+                        return .init(
+                            title: record.title,
+                            href: record.page.href,
+                            stage: record.stage.map { copy.stages[$0.rawValue] ?? $0.rawValue },
+                            open: open,
+                            note: [who, when].compactMap { $0 }.joined(separator: " · ")
+                        )
+                    }
+                )
+            }
+        }
+
+        /// Records to pick from, in the order they are declared.
+        public struct Pages: DocsCompendiumBlock {
+            public let kinds: [RecordKind]
+            public let page: Site.Page
+
+            public init(
+                _ kinds: [RecordKind],
+                _ page: Site.Page
+            ) {
+                self.kinds = kinds
+                self.page = page
+            }
+
+            public func block(
+                from compendium: DocsCompendium,
+                _ presentation: Presentation
+            ) -> (any DocsHomeBlock)? {
+                DocsHome.Pages(
+                    .init(page.title),
+                    items: compendium.records.filter { kinds.contains($0.kind) }.map { .init(.init($0.title, href: $0.page.href), lead: $0.page.summary) }
+                )
+            }
+        }
+
+        /// Dated records, newest first by when they were written. `title`
+        /// where no one page lists them; the feed then does, by kind.
+        public struct Written: DocsCompendiumBlock {
+            public let kind: RecordKind
+            public let title: String
+            public let limit: Int
+
+            public init(
+                _ kind: RecordKind,
+                title: String,
+                limit: Int = 6
+            ) {
+                self.kind = kind
+                self.title = title
+                self.limit = limit
+            }
+
+            public func block(
+                from compendium: DocsCompendium,
+                _ presentation: Presentation
+            ) -> (any DocsHomeBlock)? {
+                let copy = presentation.copy
+                let records = compendium.records(of: [kind])
+                return DocsHome.Dated(
+                    .init(title, more: presentation.latestHref.map { .init(copy.filled(copy.home.all, ["n": "\(records.count)"]), href: "\($0)?kind=\(kind.id)") }),
+                    items: records.prefix(limit).compactMap { record in
+                        record.revisions.first.map { first in
+                            .init(
+                                title: record.title,
+                                href: record.page.href,
+                                date: first.day.label(copy),
+                                datetime: first.day.iso,
+                                note: record.subjects.isEmpty ? nil : record.subjects.map(\.label).joined(separator: ", ")
+                            )
+                        }
+                    }
                 )
             }
         }
@@ -407,6 +517,17 @@ public extension DocsCompendium {
         ) -> DocsHome.Heading {
             .init(page.title, more: .init(copy.filled(copy.home.all, ["n": "\(count)"]), href: page.href))
         }
+    }
+
+    /// Records of some kinds, newest first by when they were first written;
+    /// the later declared first within a day.
+    internal func records(
+        of kinds: [RecordKind]
+    ) -> [Record] {
+        records.filter { kinds.contains($0.kind) }.enumerated().sorted { lhs, rhs in
+            guard let a = lhs.element.revisions.first?.day, let b = rhs.element.revisions.first?.day, a != b else { return lhs.offset > rhs.offset }
+            return a > b
+        }.map(\.element)
     }
 
     /// The records a record ties to by one kind of relation.

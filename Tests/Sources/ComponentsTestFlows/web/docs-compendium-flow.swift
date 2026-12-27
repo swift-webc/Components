@@ -362,6 +362,30 @@ enum DocsCompendiumFlowSuite {
             return []
         },
         Test(
+            "docs-compendium.home-stages",
+            title: "decisions on a home: what still waits comes first, with who it waits for; dated records link to the feed of their kind",
+            tags: ["docs", "compendium", "home"]
+        ) {
+            typealias Home = Compendium.Home
+            func decision(_ id: String, _ stage: Compendium.Stage, _ day: Compendium.Day) -> Compendium.Record {
+                .init(id: id, kind: .decision, page: page(["decisions", id], "On \(id)", "Why \(id)"), stage: stage, decides: ["Ada"], revisions: [.init(day, .published, "First version.")], sections: [])
+            }
+            let decided = Compendium(records: [decision("old", .decided, first), decision("new", .decided, second), decision("waiting", .proposed, first)])
+            let index = page(["decisions"], "Decisions")
+            let blocks = decided.homeBlocks([Home.Standing([.decision], index), Home.Pages([.decision], index), Home.Written(.decision, title: "Written", limit: 2)], .init(latestHref: "/latest/"))
+            let html = blocks.map { compact([$0.element].snippet()) }
+            try Expect.equal(html.count, 3, "stages.blocks")
+            func order(_ html: String) -> [String] {
+                html.components(separatedBy: "href=\"/decisions/").dropFirst().map { String($0.prefix { $0 != "/" }) }
+            }
+            try Expect.equal(order(html[0]), ["waiting", "new", "old"], "stages.open-first")
+            try Expect.true(html[0].contains("Ada decides") && html[0].components(separatedBy: "Ada decides").count == 2, "stages.waits-for")
+            try Expect.equal(order(html[1]), ["old", "new", "waiting"], "stages.pages-as-declared")
+            try Expect.equal(order(html[2]), ["new", "waiting"], "stages.newest")
+            try Expect.true(html[2].contains("/latest/?kind=decision"), "stages.feed-of-kind")
+            return []
+        },
+        Test(
             "docs-compendium.graph-page",
             title: "the graph page draws every tied page, and carries what its script needs to filter by kind and focus on one",
             tags: ["docs", "compendium", "graph"]

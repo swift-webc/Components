@@ -743,6 +743,145 @@ public extension DocsHome {
         }
     }
 
+    /// Things that are decided or wait to be: where each stands first, then
+    /// what it is and who it waits for.
+    struct Standing: DocsHomeBlock {
+        static let block = "wc-docs-home-standing"
+
+        public struct Item: Sendable {
+            public let title: String
+            public let href: String
+            public let stage: String?
+            /// It still waits for someone.
+            public let open: Bool
+            public let note: String?
+
+            public init(
+                title: String,
+                href: String,
+                stage: String?,
+                open: Bool = false,
+                note: String? = nil
+            ) {
+                self.title = title
+                self.href = href
+                self.stage = stage
+                self.open = open
+                self.note = note
+            }
+        }
+
+        public let heading: Heading
+        public let items: [Item]
+
+        public init(
+            _ heading: Heading,
+            items: [Item]
+        ) {
+            self.heading = heading
+            self.items = items
+        }
+
+        public var isEmpty: Bool { items.isEmpty }
+
+        public var element: any HTMLNode {
+            let b = Self.block
+            return DocsHome.section(heading) {
+                [
+                    HTML.ul(["class": b]) {
+                        for item in items {
+                            HTML.li {
+                                HTML.span(["class": item.open ? "\(b)__stage \(b)__stage--open" : "\(b)__stage"]) { HTML.text(item.stage ?? "") }
+                                HTML.div {
+                                    HTML.a(item.href) { HTML.text(item.title) }
+                                    if let note = item.note {
+                                        HTML.span(["class": "\(b)__line"]) { HTML.text(note) }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                ]
+            }
+        }
+
+        public static func stylesheet() -> CSSStyleSheet {
+            let b = "." + block
+            return CSSStyleSheet(
+                rules: [
+                    themedRule(b, "list-style: none; margin: 0; padding: 0; border-top: 1px solid \(Ink.line)"),
+                    themedRule("\(b) li", "display: grid; grid-template-columns: 7rem minmax(0, 1fr); gap: 6px 16px; align-items: baseline; margin: 0; padding: 13px 0; border-bottom: 1px solid \(Ink.line)"),
+                    themedRule("\(b)__stage", "color: \(Ink.soft); font-size: \(Ink.small)"),
+                    themedRule("\(b)__stage--open", "color: \(Ink.accentText); font-weight: \(Ink.strong)"),
+                    themedRule("\(b) a", "color: \(Ink.text); font-weight: \(Ink.strong); text-decoration: none"),
+                    themedRule("\(b) a:hover", "text-decoration: underline; text-underline-offset: .18em"),
+                    themedRule("\(b)__line", "display: block; margin-top: 2px; color: \(Ink.soft); font-size: \(Ink.small)"),
+                ],
+                media: [CSS.media("(max-width: 520px)", themedRule("\(b) li", "grid-template-columns: minmax(0, 1fr)"))]
+            )
+        }
+    }
+
+    /// Pages side by side, title and a line or two: to pick from, where no
+    /// one of them leads.
+    struct Pages: DocsHomeBlock {
+        static let block = "wc-docs-home-pages"
+
+        public struct Item: Sendable {
+            public let link: Link
+            public let lead: String?
+
+            public init(
+                _ link: Link,
+                lead: String? = nil
+            ) {
+                self.link = link
+                self.lead = lead
+            }
+        }
+
+        public let heading: Heading
+        public let items: [Item]
+
+        public init(
+            _ heading: Heading,
+            items: [Item]
+        ) {
+            self.heading = heading
+            self.items = items
+        }
+
+        public var isEmpty: Bool { items.isEmpty }
+
+        public var element: any HTMLNode {
+            DocsHome.section(heading) {
+                [
+                    HTML.ul(["class": Self.block]) {
+                        for item in items {
+                            HTML.li {
+                                HTML.a(item.link.href) { HTML.text(item.link.label) }
+                                if let lead = item.lead, !lead.isEmpty {
+                                    HTML.p { HTML.text(lead) }
+                                }
+                            }
+                        }
+                    },
+                ]
+            }
+        }
+
+        public static func stylesheet() -> CSSStyleSheet {
+            let b = "." + block
+            return CSSStyleSheet(rules: [
+                themedRule(b, "display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 0 32px; list-style: none; margin: 0; padding: 0"),
+                themedRule("\(b) li", "margin: 0; padding: 13px 0; border-top: 1px solid \(Ink.line)"),
+                themedRule("\(b) a", "color: \(Ink.text); font-weight: \(Ink.strong); text-decoration: none"),
+                themedRule("\(b) a:hover", "text-decoration: underline; text-underline-offset: .18em"),
+                themedRule("\(b) p", "display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; margin: 3px 0 0; color: \(Ink.soft); font-size: \(Ink.small); line-height: 1.45"),
+            ])
+        }
+    }
+
     /// The smallest: a few links on running lines, for what is looked up
     /// rather than read.
     struct Few: DocsHomeBlock {
