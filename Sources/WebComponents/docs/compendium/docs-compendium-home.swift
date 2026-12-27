@@ -96,6 +96,8 @@ public extension DocsCompendium {
                             href: entry.href,
                             kind: DocsCompendium.label(of: entry, copy),
                             action: DocsCompendium.action(of: entry, copy),
+                            // an entry says it in its heading
+                            detail: entry.kind == DocsCompendium.entryKind ? entry.summary : entry.comment ?? entry.text,
                             by: .init(name, isModel: compendium.models.contains(name)),
                             date: entry.day.label(copy),
                             datetime: entry.day.iso
@@ -220,7 +222,7 @@ public extension DocsCompendium {
                         return .init(
                             .init(record.title),
                             href: record.page.href,
-                            line: works.isEmpty ? tie : works.joined(separator: ", ")
+                            line: works.isEmpty ? tie ?? record.page.summary : works.joined(separator: ", ")
                         )
                     }
                 )

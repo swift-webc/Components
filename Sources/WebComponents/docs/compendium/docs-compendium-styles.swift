@@ -174,6 +174,8 @@ public extension DocsCompendium {
             Self.rule(".wc-docs-feed-head h2", [("margin", "0"), ("font-size", "1.15rem")]),
             // the posts and their filters are PostFeed's, in this accent
             Self.rule(".wc-feed, .wc-feed__filters", [("--wc-feed-accent", accent)]),
-        ] + feed.rules, media: feed.media)
+        ] + feed.rules + [
+            Self.rule(".wc-feed__filters .wc-feed__chip[aria-pressed=\"true\"]", [("color", accentText), ("font-weight", "600")]),
+        ], media: feed.media)
     }
 }

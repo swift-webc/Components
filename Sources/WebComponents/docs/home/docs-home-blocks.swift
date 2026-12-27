@@ -104,6 +104,8 @@ public extension DocsHome {
             /// What it is ("Article") and what happened to it ("revised").
             public let kind: String
             public let action: String
+            /// What was said or changed, cut to one line.
+            public let detail: String?
             public let by: Person
             public let date: String
             public let datetime: String
@@ -113,6 +115,7 @@ public extension DocsHome {
                 href: String,
                 kind: String,
                 action: String,
+                detail: String? = nil,
                 by: Person,
                 date: String,
                 datetime: String
@@ -121,6 +124,7 @@ public extension DocsHome {
                 self.href = href
                 self.kind = kind
                 self.action = action
+                self.detail = detail
                 self.by = by
                 self.date = date
                 self.datetime = datetime
@@ -152,6 +156,9 @@ public extension DocsHome {
                                     item.by.mark()
                                     HTML.div {
                                         HTML.a(item.href, ["class": "\(b)__title"]) { HTML.text(item.title) }
+                                        if let detail = item.detail, !detail.isEmpty {
+                                            HTML.span(["class": "\(b)__detail"]) { HTML.text(detail) }
+                                        }
                                         HTML.span(["class": "\(b)__line"]) {
                                             HTML.text("\(item.kind) · \(item.by.name) \(item.action) · ")
                                             HTML.el(.time, ["datetime": item.datetime]) { HTML.text(item.date) }
@@ -175,6 +182,7 @@ public extension DocsHome {
                 themedRule("\(b)__item:last-child", "border-bottom: 0"),
                 themedRule("\(b)__title", "display: block; color: \(Ink.text); font-weight: \(Ink.strong); line-height: 1.35; text-decoration: none"),
                 themedRule("\(b)__title:hover", "text-decoration: underline; text-underline-offset: .18em"),
+                themedRule("\(b)__detail", "display: block; overflow: hidden; margin-top: 2px; color: \(Ink.text); font-size: \(Ink.small); line-height: 1.4; text-overflow: ellipsis; white-space: nowrap"),
                 themedRule("\(b)__line", "display: block; margin-top: 2px; color: \(Ink.soft); font-size: \(Ink.tiny)"),
             ])
         }
@@ -435,7 +443,7 @@ public extension DocsHome {
                 themedRule("\(b)__item:focus-visible", Ink.focus),
                 themedRule("\(b)__item strong", "display: block; font-weight: \(Ink.strong); line-height: 1.3"),
                 themedRule("\(b)__item:hover strong", "text-decoration: underline; text-underline-offset: .18em"),
-                themedRule("\(b)__line", "display: block; color: \(Ink.soft); font-size: \(Ink.tiny); line-height: 1.4"),
+                themedRule("\(b)__line", "display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; color: \(Ink.soft); font-size: \(Ink.tiny); line-height: 1.4"),
             ])
         }
     }
@@ -637,7 +645,7 @@ public extension DocsHome {
                 themedRule("\(b)__empty", "margin: 14px 0; color: \(Ink.soft)"),
                 themedRule("\(b)__list", "list-style: none; margin: 0; padding: 0"),
                 themedRule("\(b)__item", "margin: 0; padding: 20px 0; border-bottom: 1px solid \(Ink.line)"),
-                themedRule("\(b)__item h3", "margin: 0; font-size: var(--wc-size-l, 1.15rem); line-height: 1.3"),
+                themedRule("\(b)__item h3", "margin: 0; font-size: var(--wc-size-l, 1.15rem); font-weight: \(Ink.strong); line-height: 1.3"),
                 themedRule("\(b)__item a", "color: \(Ink.text); text-decoration: none"),
                 themedRule("\(b)__item a:hover", "text-decoration: underline; text-underline-offset: .18em"),
                 themedRule("\(b)__chips", "display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0"),
