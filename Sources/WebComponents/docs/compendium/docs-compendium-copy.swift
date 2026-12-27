@@ -10,6 +10,16 @@ public extension DocsCompendium {
         public var months: [String]
         public var article: String
         public var articleOn: String
+        /// After `articleOn` once the article has an update.
+        public var articleUpdated: String
+        /// The updates' section, and one update's heading by kind.
+        public var updates: String
+        public var updatesSummary: String
+        public var update: String
+        public var correction: String
+        /// At the top, when an update changes the conclusion.
+        public var concludesOtherwise: String
+        public var toUpdate: String
         public var aboutRecord: String
         public var aboutRecordSummary: String
         public var relations: String
@@ -80,6 +90,13 @@ public extension DocsCompendium {
             months: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
             article: "Article",
             articleOn: "Article · {date}",
+            articleUpdated: " · updated {date}",
+            updates: "Updates",
+            updatesSummary: "Added after publication; the text above is as it was published, corrections aside.",
+            update: "Update, {date}",
+            correction: "Correction, {date}",
+            concludesOtherwise: "The conclusion changed on {date}.",
+            toUpdate: "Read the update",
             aboutRecord: "About this record",
             aboutRecordSummary: "{kind}. Edited in place; its history is at the end of the page.",
             relations: "Relations",
@@ -92,7 +109,7 @@ public extension DocsCompendium {
             allOfThem: "All of them",
             noArticles: "No article pins this record yet.",
             aboutArticle: "About this article",
-            aboutArticleSummary: "{by}, {date}. Not rewritten: what it pins may have moved on.",
+            aboutArticleSummary: "{by}, {date}. Not rewritten: later additions are dated, and what it pins may have moved on.",
             pins: "Pins",
             asOf: "as of {date}",
             changedSince: "{title} changed since.",
@@ -136,6 +153,13 @@ public extension DocsCompendium {
             months: ["jan", "feb", "mrt", "apr", "mei", "jun", "jul", "aug", "sep", "okt", "nov", "dec"],
             article: "Artikel",
             articleOn: "Artikel · {date}",
+            articleUpdated: " · bijgewerkt {date}",
+            updates: "Updates",
+            updatesSummary: "Toegevoegd na publicatie; de tekst hierboven is zoals die verscheen, op correcties na.",
+            update: "Update, {date}",
+            correction: "Correctie, {date}",
+            concludesOtherwise: "De conclusie is veranderd op {date}.",
+            toUpdate: "Lees de update",
             aboutRecord: "Over deze pagina",
             aboutRecordSummary: "{kind}. Wordt ter plekke bijgewerkt; de geschiedenis staat onderaan.",
             relations: "Relaties",
@@ -148,7 +172,7 @@ public extension DocsCompendium {
             allOfThem: "Allemaal",
             noArticles: "Nog geen artikel verwijst naar deze pagina.",
             aboutArticle: "Over dit artikel",
-            aboutArticleSummary: "{by}, {date}. Wordt niet herschreven: waar het naar verwijst kan zijn veranderd.",
+            aboutArticleSummary: "{by}, {date}. Wordt niet herschreven: latere toevoegingen staan er met datum bij, en waar het naar verwijst kan zijn veranderd.",
             pins: "Verwijst naar",
             asOf: "stand van {date}",
             changedSince: "{title} is sindsdien veranderd.",

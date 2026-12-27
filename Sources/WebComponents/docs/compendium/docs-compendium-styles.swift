@@ -108,6 +108,9 @@ public extension DocsCompendium {
                 ("line-height", "1.5"),
             ]),
 
+            // an article's updates: a line over each, below the article
+            Self.rule(".wc-docs-scroll-document__item[id^=\"update-\"]", [("border-top", "1px solid var(--wc-color-border, color-mix(in oklab, currentColor 18%, transparent))"), ("padding-top", "18px")]),
+
             // an inquiry: the answer once it is closed
             Self.rule(".wc-docs-answer", [
                 ("margin", "0 0 20px"), ("padding", "18px 22px"),

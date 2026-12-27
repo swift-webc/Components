@@ -7,8 +7,9 @@ import Provenance
 ///
 /// - A **record** states what is known about one thing and is edited in
 ///   place; its revisions say when and what changed.
-/// - An **article** is dated, signed and not rewritten. It pins the records
-///   it is about, optionally at the revision it was written against, and
+/// - An **article** is dated, signed and not rewritten: what is learned
+///   later is added under it as a dated **update**. It pins the records it
+///   is about, optionally at the revision it was written against, and
 ///   is found from them without appearing in them.
 /// - An **inquiry** is something not known yet: it grows by dated, signed
 ///   **entries** and is closed when it is answered, dropped or split.
@@ -389,6 +390,9 @@ public extension DocsCompendium {
         /// when nil.
         public let comment: String?
         public let sections: [DocsSection]
+        /// What was added or corrected after publication, oldest first
+        /// (`ArticleUpdate`).
+        public let updates: [ArticleUpdate]
 
         public init(
             id: String,
@@ -399,8 +403,10 @@ public extension DocsCompendium {
             pins: [Pin],
             answers: [String] = [],
             comment: String? = nil,
-            sections: [DocsSection]
+            sections: [DocsSection],
+            updates: [ArticleUpdate] = []
         ) {
+            self.updates = updates
             self.answers = answers
             self.id = id
             self.page = page
@@ -574,6 +580,7 @@ public extension DocsCompendium {
                 )
             )
         }
+        entries += articleUpdatePosts
         entries += inquiryPosts
         // newest first; within a day, later declarations above earlier ones
         return entries.enumerated().sorted { lhs, rhs in
@@ -609,6 +616,7 @@ public extension DocsCompendium {
             for pin in article.pins {
                 if let problem = problem(with: pin) { problems.append("\(article.id): pins \(problem)") }
             }
+            problems += Self.updateDiagnostics(of: article)
         }
         return problems + inquiryDiagnostics
     }

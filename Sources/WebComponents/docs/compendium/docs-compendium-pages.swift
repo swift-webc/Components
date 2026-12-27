@@ -89,21 +89,23 @@ public extension DocsCompendium {
         DocsCategory(
             id: article.id,
             label: article.page.title,
-            subtitle: presentation.copy.filled(presentation.copy.articleOn, ["date": article.day.label(presentation.copy)]),
+            subtitle: Self.dates(of: article, presentation.copy),
             description: article.page.summary ?? "",
             href: article.page.href,
-            notice: { [byline(article.authorship, presentation)] },
-            sections: [about(article, presentation)] + article.sections
+            notice: { [byline(article.authorship, presentation), Self.overturned(article, presentation.copy)].compactMap { $0 } },
+            sections: [about(article, presentation)] + article.sections + [Self.updates(of: article, presentation.copy)].compactMap { $0 }
         )
     }
 
-    /// A chapter's history, newest first, when the chapter is a record:
-    /// for `DocsSite.App.Chrome.revisions`.
+    /// A chapter's history, newest first, when the chapter is a record or
+    /// an article with updates: for `DocsSite.App.Chrome.revisions`.
     func revisions(
         of category: DocsCategory,
         copy: Copy = .english
     ) -> [DocsRevision] {
-        guard let record = record(category.id) else { return [] }
+        guard let record = record(category.id) else {
+            return articles.first { $0.id == category.id }.map { Self.history(of: $0, copy) } ?? []
+        }
         return record.revisions.reversed().map { revision in
             DocsRevision(
                 date: revision.day.partial,

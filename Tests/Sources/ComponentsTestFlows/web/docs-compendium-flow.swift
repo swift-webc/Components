@@ -174,6 +174,40 @@ enum DocsCompendiumFlowSuite {
             return [.field("feed", "\(feed.count)")]
         },
         Test(
+            "docs-compendium.updates",
+            title: "an article's updates stand under it with date and name, move its modified date, enter the feed and its history; one that changes the conclusion is announced at the top",
+            tags: ["docs", "compendium"]
+        ) {
+            func article(_ updates: [Compendium.ArticleUpdate]) -> Compendium.Article {
+                .init(id: "essay", page: page(["articles", "essay"], "An essay", "What it argues"), day: first, authorship: ada, pins: [.init("technique")], sections: [], updates: updates)
+            }
+            let third = Compendium.Day(2026, 3, 1)
+            let plain = Compendium(records: [technique], articles: [article([])])
+            try Expect.equal(plain.chapter(article([])).subtitle ?? "", "Article · 5 Jan 2026", "updates.none-dates")
+            try Expect.true(plain.revisions(of: plain.chapter(article([]))).isEmpty, "updates.none-history")
+            try Expect.true(!plain.chapter(article([])).sections.contains { $0.id == "updates" }, "updates.none-section")
+
+            let essay = article([
+                .init(second, .correction, "The year was wrong.", by: ada),
+                .init(third, .addition, "A new study says otherwise.", by: ada, changesConclusion: true, body: { [HTML.p { HTML.text("In detail.") }] }),
+            ])
+            let updated = Compendium(records: [technique], articles: [essay])
+            let chapter = updated.chapter(essay)
+            try Expect.equal(updated.diagnostics, [], "updates.sound")
+            try Expect.equal(essay.modified, third, "updates.modified")
+            try Expect.equal(chapter.subtitle ?? "", "Article · 5 Jan 2026 · updated 1 Mar 2026", "updates.dates")
+            try Expect.equal(chapter.sections.last?.items.map(\.title) ?? [], ["Correction, 9 Feb 2026", "Update, 1 Mar 2026"], "updates.last-section")
+            try Expect.true(text(chapter).contains("In detail."), "updates.body")
+            let top = chapter.notice().snippet()
+            try Expect.true(top.contains("The conclusion changed on 1 Mar 2026.") && top.contains("href=\"#update-2026-03-01\""), "updates.announced")
+            try Expect.equal(updated.revisions(of: chapter).map(\.kind), [.updated, .corrected, .published], "updates.history")
+            try Expect.equal(updated.feed.prefix(2).map(\.href), ["/articles/essay/#update-2026-03-01", "/articles/essay/#update-2026-02-09"], "updates.feed")
+
+            let wrong = Compendium(records: [technique], articles: [article([.init(third, .addition, "B", by: ada), .init(.init(2025, 1, 1), .addition, "A", by: ada)])])
+            try Expect.equal(wrong.diagnostics, ["essay: updates not oldest first", "essay: updated before it was published"], "updates.diagnostics")
+            return [.field("updates", "\(essay.updates.count)")]
+        },
+        Test(
             "docs-compendium.pages",
             title: "a record's chapter draws and lists its relations and gives the articles on it one line; an article's chapter says what it pins and what changed since; the feed page carries every entry and facet",
             tags: ["docs", "compendium"]
