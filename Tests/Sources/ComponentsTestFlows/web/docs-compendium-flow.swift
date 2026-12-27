@@ -323,5 +323,77 @@ enum DocsCompendiumFlowSuite {
             )
             return []
         },
+        Test(
+            "docs-compendium.home",
+            title: "a home is the blocks a site declares, in its order, filled from the compendium or by a type of the site's own; empty ones are left out, each kind's sheet comes once",
+            tags: ["docs", "compendium", "home"]
+        ) {
+            typealias Home = Compendium.Home
+            let systems = page(["systems"], "Systems")
+            let topics = page(["topics"], "Topics")
+            let blocks = asking.homeBlocks([
+                Home.Beside([Home.Fixed(DocsHome.Resume(.english(.init(key: "k")))), Home.Latest(page(["latest"], "Latest"), limit: 3)]),
+                Home.Shelf(.system, systems),
+                Home.Coverage(.topic, topics),
+                Home.People(page(["people"], "People")),
+                Home.Newest(.source, page(["sources"], "Sources")),
+                Home.Inquiries(page(["inquiries"], "Inquiries"), entries: 1),
+                Home.Articles(page(["articles"], "Articles")),
+                Home.Graph(page(["graph"], "Graph")),
+                Count(),
+                Count(),
+            ])
+            let kinds = blocks.map { String(describing: type(of: $0)) }
+            // no sources here: that block is left out
+            try Expect.equal(kinds, ["Strip", "Shelf", "Matrix", "Badges", "Threads", "Dated", "Pointer", "Tally", "Tally"], "home.order")
+            let parts = DocsHome.parts(of: blocks)
+            // the strip's two included, the site's own kind once
+            try Expect.equal(parts.stylesheets.count, 10, "home.sheets-once")
+            try Expect.equal(parts.scripts.count, 1, "home.scripts")
+
+            let home = DocsHome(title: "Home", tree: nil, treeLabel: "", blocks: blocks)
+            let html = compact([home.element].snippet())
+            try Expect.equal(html.components(separatedBy: "wc-docs-home-feed__item").count - 1, 3, "home.feed-limit")
+            try Expect.true(html.contains("href=\"/topics/technique/\"") && html.contains("A. Author"), "home.shelf")
+            try Expect.equal(html.components(separatedBy: "wc-docs-home-matrix__mark").count - 1, 1, "home.matrix")
+            try Expect.true(html.contains(">Open 1<") && html.contains(">Recent 3<") && html.contains(">Closed 2<"), "home.views")
+            try Expect.true(html.contains(">Yes, mostly.<") && html.contains("href=\"/inquiries/answered/#checked\"") && html.contains(">1 earlier entry<"), "home.threads")
+            try Expect.true(html.contains(">3 pages<"), "home.own-block")
+            return []
+        },
+        Test(
+            "docs-compendium.graph-page",
+            title: "the graph page draws every tied page, and carries what its script needs to filter by kind and focus on one",
+            tags: ["docs", "compendium", "graph"]
+        ) {
+            let html = compact(asking.graphPage(title: "Graph", lead: "", hidden: [.person]).body.snippet())
+            let graph = try Expect.notNil(asking.connected, "graph.connected")
+            try Expect.equal(html.components(separatedBy: "data-node=").count - 1, graph.nodes.count, "graph.nodes")
+            try Expect.equal(html.components(separatedBy: "data-from=").count - 1, graph.edges.count, "graph.edges")
+            try Expect.true(html.contains("data-graph-kind=\"person\" aria-pressed=\"false\"") || html.contains("aria-pressed=\"false\" class=\"wc-feed__chip\" data-graph-kind=\"person\""), "graph.hidden-kind")
+            try Expect.true(html.contains("<option value=\"technique\">"), "graph.focus")
+            // elsewhere the drawing carries none of it
+            let figure = compact([try Expect.notNil(asking.relationsFigure(), "graph.figure")].snippet())
+            try Expect.true(!figure.contains("data-node="), "graph.plain")
+            return []
+        },
     ])
+}
+
+/// A block and what fills it, as a site would add its own.
+private struct Tally: DocsHomeBlock {
+    let text: String
+
+    var element: any HTMLNode {
+        HTML.p { HTML.text(text) }
+    }
+}
+
+private struct Count: DocsCompendiumBlock {
+    func block(
+        from compendium: DocsCompendium,
+        _ presentation: DocsCompendium.Presentation
+    ) -> (any DocsHomeBlock)? {
+        Tally(text: "\(compendium.records.count) pages")
+    }
 }

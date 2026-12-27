@@ -221,7 +221,8 @@ public struct DocsProjectCard: SelectableComponent {
     }
 
     public var nodes: ReusableComponentNodes {
-        let eyebrow = project.knowledgeBase.subtitle ?? project.id
+        // only what the title does not say already
+        let eyebrow = project.knowledgeBase.subtitle.flatMap { $0 == project.label ? nil : $0 }
         let searchText = [
             project.id,
             project.label,
@@ -240,8 +241,10 @@ public struct DocsProjectCard: SelectableComponent {
                         "data-docs-search-text": searchText
                     ]
                 ) {
-                    HTML.span(["class": "\(Self.block)__eyebrow"]) {
-                        HTML.text(eyebrow)
+                    if let eyebrow {
+                        HTML.span(["class": "\(Self.block)__eyebrow"]) {
+                            HTML.text(eyebrow)
+                        }
                     }
 
                     HTML.h2 {

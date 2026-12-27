@@ -23,7 +23,8 @@ public struct DocsHubCard: SelectableComponent {
     }
 
     public var nodes: ReusableComponentNodes {
-        let eyebrow = category.subtitle ?? category.id
+        // only what the title does not say already
+        let eyebrow = category.subtitle.flatMap { $0 == category.label ? nil : $0 }
 
         return .body(
             [
@@ -35,8 +36,10 @@ public struct DocsHubCard: SelectableComponent {
                         "data-docs-search-text": searchText
                     ]
                 ) {
-                    HTML.span(["class": "docs-hub-card__eyebrow \(Self.block)__eyebrow"]) {
-                        HTML.text(eyebrow)
+                    if let eyebrow {
+                        HTML.span(["class": "docs-hub-card__eyebrow \(Self.block)__eyebrow"]) {
+                            HTML.text(eyebrow)
+                        }
                     }
 
                     HTML.h2 {

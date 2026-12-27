@@ -211,13 +211,15 @@ public extension DocsCompendium {
 
         /// `kinds` orders the columns, left to right (kinds not named follow
         /// in order of appearance, articles and inquiries among them);
-        /// `focus` is what the page is about: drawn filled, not linked.
+        /// `focus` is what the page is about: drawn filled, not linked;
+        /// `explorable` adds what the graph page's script reads.
         static func figure(
             _ graph: DocsCompendium.KnowledgeGraph,
             kinds order: [DocsCompendium.RecordKind] = [],
             focus: String? = nil,
             label: String,
-            copy: DocsCompendium.Copy = .english
+            copy: DocsCompendium.Copy = .english,
+            explorable: Bool = false
         ) -> (any HTMLNode)? {
             typealias Diagram = GraphDiagram<String, String>
             guard graph.nodes.count > 1, !graph.edges.isEmpty else { return nil }
@@ -250,12 +252,16 @@ public extension DocsCompendium {
                 return (margin + Double(point.lane) * (nodeWidth + columnGap), margin + header + offset + Double(point.row) * step)
             }
 
-            var svg = "<svg class=\"wc-docs-graph__svg\" viewBox=\"0 0 \(number(width)) \(number(height))\" width=\"\(number(width))\" height=\"\(number(height))\" role=\"img\" aria-label=\"\(escaped(label))\">"
+            let layout = explorable
+                ? " data-graph-layout=\"\([nodeWidth, nodeHeight, columnGap, rowGap, margin, header].map(number).joined(separator: " "))\""
+                : ""
+            var svg = "<svg class=\"wc-docs-graph__svg\" viewBox=\"0 0 \(number(width)) \(number(height))\" width=\"\(number(width))\" height=\"\(number(height))\" role=\"\(explorable ? "group" : "img")\" aria-label=\"\(escaped(label))\"\(layout)>"
             svg += "<defs><marker id=\"wc-docs-graph-arrow\" viewBox=\"0 0 8 8\" refX=\"7\" refY=\"4\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0 0 8 4 0 8z\" class=\"wc-docs-graph__arrow\"/></marker></defs>"
 
             for (lane, kind) in kinds.enumerated() {
                 let x = margin + Double(lane) * (nodeWidth + columnGap)
-                svg += "<text class=\"wc-docs-graph__kind\" x=\"\(number(x))\" y=\"\(number(margin + 10))\">\(escaped(kind.label))</text>"
+                let hook = explorable ? " data-lane-label=\"\(escaped(kind.id))\"" : ""
+                svg += "<text class=\"wc-docs-graph__kind\"\(hook) x=\"\(number(x))\" y=\"\(number(margin + 10))\">\(escaped(kind.label))</text>"
             }
 
             // edges under the nodes
@@ -281,7 +287,8 @@ public extension DocsCompendium {
                     path = "M\(number(x1)) \(number(a.y + nodeHeight / 2)) C\(number(middle)) \(number(a.y + nodeHeight / 2)) \(number(middle)) \(number(b.y + nodeHeight / 2)) \(number(x2)) \(number(b.y + nodeHeight / 2))"
                 }
                 let touches = focus == nil || edge.source == focus || edge.destination == focus
-                svg += "<path class=\"wc-docs-graph__edge\(touches ? "" : " wc-docs-graph__edge--far")\" d=\"\(path)\" marker-end=\"url(#wc-docs-graph-arrow)\"><title>\(escaped("\(source.title): \(link.label(copy)) \(target.title)"))</title></path>"
+                let hook = explorable ? " data-from=\"\(escaped(edge.source))\" data-to=\"\(escaped(edge.destination))\"" : ""
+                svg += "<path class=\"wc-docs-graph__edge\(touches ? "" : " wc-docs-graph__edge--far")\"\(hook) d=\"\(path)\" marker-end=\"url(#wc-docs-graph-arrow)\"><title>\(escaped("\(source.title): \(link.label(copy)) \(target.title)"))</title></path>"
             }
 
             for node in diagram.nodes {
@@ -291,9 +298,12 @@ public extension DocsCompendium {
                 let box = "<rect class=\"wc-docs-graph__box\" x=\"\(number(at.x))\" y=\"\(number(at.y))\" width=\"\(number(nodeWidth))\" height=\"\(number(nodeHeight))\" rx=\"9\"/>"
                     + "<text class=\"wc-docs-graph__label\" x=\"\(number(at.x + 12))\" y=\"\(number(at.y + nodeHeight / 2 + 5))\">\(escaped(short(value.title)))</text>"
                     + "<title>\(escaped(value.title))</title>"
+                let hook = explorable
+                    ? " data-node=\"\(escaped(value.id))\" data-lane=\"\(escaped(value.lane(copy).id))\" data-x=\"\(number(at.x))\" data-y=\"\(number(at.y))\""
+                    : ""
                 svg += current
                     ? "<g class=\"wc-docs-graph__node wc-docs-graph__node--current\">\(box)</g>"
-                    : "<a class=\"wc-docs-graph__node\" href=\"\(escaped(value.href))\">\(box)</a>"
+                    : "<a class=\"wc-docs-graph__node\" href=\"\(escaped(value.href))\"\(hook)>\(box)</a>"
             }
             svg += "</svg>"
 

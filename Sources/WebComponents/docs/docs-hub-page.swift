@@ -11,7 +11,7 @@ public struct DocsHubPage: SelectableComponent {
     public let knowledgeBase: DocsKnowledgeBase
     public let title: String
     public let lead: String
-    public let eyebrow: String
+    public let eyebrow: String?
     public let searchPlaceholder: String?
     public let lexicon: DocsLexicon
     public let includeStyles: Bool
@@ -29,7 +29,8 @@ public struct DocsHubPage: SelectableComponent {
         self.knowledgeBase = knowledgeBase
         self.title = title
         self.lead = lead
-        self.eyebrow = eyebrow ?? knowledgeBase.subtitle ?? knowledgeBase.title
+        // only what the title does not say already
+        self.eyebrow = (eyebrow ?? knowledgeBase.subtitle).flatMap { $0 == title ? nil : $0 }
         self.searchPlaceholder = search ? (searchPlaceholder ?? lexicon.searchKnowledgeBasePlaceholder) : nil
         self.lexicon = lexicon
         self.includeStyles = includeStyles
@@ -46,8 +47,10 @@ public struct DocsHubPage: SelectableComponent {
                     ]
                 ) {
                     HTML.section(["class": "docs-hub-hero \(Self.block)__hero"]) {
-                        HTML.p(["class": "docs-hub-kicker \(Self.block)__kicker"]) {
-                            HTML.text(eyebrow)
+                        if let eyebrow {
+                            HTML.p(["class": "docs-hub-kicker \(Self.block)__kicker"]) {
+                                HTML.text(eyebrow)
+                            }
                         }
 
                         HTML.h1 {

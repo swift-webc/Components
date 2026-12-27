@@ -7,8 +7,8 @@ import Constructors
 /// Apple's featured documentation): the site's tree on the left
 /// (`DocsSiteTree`, filterable), on the right one point at the top (the
 /// title, then one featured chapter, or where the reader stopped), then
-/// rows of at most a few cards under one heading each, and when the site
-/// last changed.
+/// the site's blocks in its own order (`DocsHomeBlock`: rows of cards, a
+/// feed, threads, badges), and when the site last changed.
 ///
 /// What is featured is the site's choice (an editorial pick with its
 /// reason), not a rule. With `memory` the featured card gives way to a
@@ -78,7 +78,8 @@ public struct DocsHome: ReusableComponent {
         }
     }
 
-    public struct Row: Sendable {
+    /// A few cards under one heading.
+    public struct Row: DocsHomeBlock {
         public let title: String
         public let more: Link?
         public let cards: [Card]
@@ -91,6 +92,35 @@ public struct DocsHome: ReusableComponent {
             self.title = title
             self.more = more
             self.cards = cards
+        }
+
+        public var isEmpty: Bool { cards.isEmpty }
+
+        public var element: any HTMLNode {
+            let b = DocsHome.block
+            return DocsHome.section(Heading(title, more: more)) {
+                [
+                    HTML.div(["class": "\(b)__cards"]) {
+                        for card in cards {
+                            HTML.a(card.href, ["class": "\(b)__card"]) {
+                                HTML.span(["class": "\(b)__card-top"]) {
+                                    HTML.span(["class": "\(b)__kicker"]) { HTML.text(card.kicker) }
+                                    if let mark = card.mark {
+                                        HTML.span(["class": "\(DocsSiteTree.block)__mark \(DocsSiteTree.block)__mark--\(mark.kind.rawValue)"]) { HTML.text(mark.label) }
+                                    }
+                                }
+                                HTML.strong(["class": "\(b)__card-title"]) { HTML.text(card.title) }
+                                if let lead = card.lead, !lead.isEmpty {
+                                    HTML.span(["class": "\(b)__card-lead"]) { HTML.text(lead) }
+                                }
+                                if let meta = card.meta, !meta.isEmpty {
+                                    HTML.span(["class": "\(b)__card-meta"]) { HTML.text(meta) }
+                                }
+                            }
+                        }
+                    },
+                ]
+            }
         }
     }
 
@@ -147,11 +177,9 @@ public struct DocsHome: ReusableComponent {
     public let treeLabel: String
     public let featured: Featured?
     public let continueReading: Continue?
-    public let rows: [Row]
+    /// In the order they are shown.
+    public let blocks: [any DocsHomeBlock]
     public let updated: Updated?
-    /// A site's own block between the rows and the "updated" line (how
-    /// its pages relate, say).
-    public let more: HTMLFragment
 
     public init(
         eyebrow: String? = nil,
@@ -159,13 +187,11 @@ public struct DocsHome: ReusableComponent {
         lead: String? = nil,
         tree: DocsSiteTree?,
         treeLabel: String,
-        featured: Featured?,
+        featured: Featured? = nil,
         continueReading: Continue? = nil,
-        rows: [Row],
-        updated: Updated? = nil,
-        more: HTMLFragment = []
+        blocks: [any DocsHomeBlock],
+        updated: Updated? = nil
     ) {
-        self.more = more
         self.eyebrow = eyebrow
         self.title = title
         self.lead = lead
@@ -173,7 +199,7 @@ public struct DocsHome: ReusableComponent {
         self.treeLabel = treeLabel
         self.featured = featured
         self.continueReading = continueReading
-        self.rows = rows
+        self.blocks = blocks
         self.updated = updated
     }
 
@@ -181,10 +207,11 @@ public struct DocsHome: ReusableComponent {
         var scripts: [JSScript] = []
         if tree?.filter != nil { scripts.append(DocsSiteTree.filterScript) }
         if continueReading != nil { scripts.append(JSSource(DocsReadingMemory.readSource).as_inline_script()) }
+        let parts = Self.parts(of: blocks)
         return .init(
             body: [element],
-            stylesheets: [DocsSiteTree.stylesheet(), Self.stylesheet()],
-            scripts: scripts
+            stylesheets: [DocsSiteTree.stylesheet(), Self.stylesheet()] + parts.stylesheets,
+            scripts: scripts + parts.scripts
         )
     }
 
@@ -223,37 +250,8 @@ public struct DocsHome: ReusableComponent {
                         HTML.span(["class": "\(b)__go"]) { HTML.text(featured.action) }
                     }
                 }
-                for row in rows where !row.cards.isEmpty {
-                    HTML.section(["class": "\(b)__row", "aria-label": row.title]) {
-                        HTML.div(["class": "\(b)__row-head"]) {
-                            HTML.h2 { HTML.text(row.title) }
-                            if let more = row.more {
-                                HTML.a(more.href, ["class": "\(b)__more"]) { HTML.text(more.label + " →") }
-                            }
-                        }
-                        HTML.div(["class": "\(b)__cards"]) {
-                            for card in row.cards {
-                                HTML.a(card.href, ["class": "\(b)__card"]) {
-                                    HTML.span(["class": "\(b)__card-top"]) {
-                                        HTML.span(["class": "\(b)__kicker"]) { HTML.text(card.kicker) }
-                                        if let mark = card.mark {
-                                            HTML.span(["class": "\(DocsSiteTree.block)__mark \(DocsSiteTree.block)__mark--\(mark.kind.rawValue)"]) { HTML.text(mark.label) }
-                                        }
-                                    }
-                                    HTML.strong(["class": "\(b)__card-title"]) { HTML.text(card.title) }
-                                    if let lead = card.lead, !lead.isEmpty {
-                                        HTML.span(["class": "\(b)__card-lead"]) { HTML.text(lead) }
-                                    }
-                                    if let meta = card.meta, !meta.isEmpty {
-                                        HTML.span(["class": "\(b)__card-meta"]) { HTML.text(meta) }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-                if !more.isEmpty {
-                    HTML.div(["class": "\(b)__extra"]) { self.more }
+                for block in blocks where !block.isEmpty {
+                    block.element
                 }
                 if let updated {
                     HTML.p(["class": "\(b)__updated"]) {
@@ -304,6 +302,10 @@ public struct DocsHome: ReusableComponent {
                 themedRule("\(b)__row-head", "display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px"),
                 themedRule("\(b)__row-head h2", "margin: 0; \(heading); font-size: var(--wc-size-xl, 1.5rem)"),
                 themedRule("\(b)__more", "color: var(--wc-color-link, \(brand)); font-size: var(--wc-size-s, .92rem); font-weight: var(--wc-weight-strong, 600); text-decoration: none"),
+                themedRule("\(b)__note", "margin-right: auto; color: \(soft); font-size: var(--wc-size-s, .92rem)"),
+                // who: initials, or AI
+                themedRule("\(b)__mark", "display: inline-grid; place-items: center; flex: none; width: 2rem; height: 2rem; border-radius: 50%; background: color-mix(in oklab, \(Ink.accent) 20%, \(raised)); color: \(ink); font-size: .7rem; font-weight: 650; line-height: 1"),
+                themedRule("\(b)__mark--model", "background: \(raised); box-shadow: inset 0 0 0 1px \(line); color: \(soft)"),
                 themedRule("\(b)__cards", "display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px"),
                 themedRule("\(b)__card", "display: grid; align-content: start; gap: 6px; padding: 16px 18px; border: 1px solid \(line); border-radius: var(--wc-radius-l, 14px); background: \(raised); color: \(ink); text-decoration: none; transition: border-color \(ease)"),
                 themedRule("\(b)__card:hover", "border-color: \(brand)"),

@@ -157,6 +157,15 @@ public extension DocsCompendium {
             Self.rule(".wc-docs-graph__node--current .wc-docs-graph__box", [("fill", "color-mix(in oklab, \(accent) 16%, var(--wc-color-surface))"), ("stroke", "\(accent)"), ("stroke-width", "1.6")]),
             Self.rule(".wc-docs-graph__node--current .wc-docs-graph__label", [("font-weight", "650")]),
 
+            // the graph's own page: fits the width until that is too small to read
+            Self.rule(".wc-docs-latest.wc-docs-graph-page", [("max-width", "1560px")]),
+            Self.rule(".wc-docs-graph-page .wc-docs-graph__svg", [("max-width", "100%"), ("min-width", "980px"), ("height", "auto")]),
+            Self.rule(".wc-docs-graph-page [hidden]", [("display", "none")]),
+            Self.rule(".wc-docs-graph-tools__focus", [("display", "flex"), ("align-items", "center"), ("gap", "6px"), ("min-width", "0"), ("max-width", "100%")]),
+            Self.rule(".wc-docs-graph-tools select", [("min-width", "0"), ("max-width", "26rem"), ("padding", "7px 10px"), ("border", "1px solid \(border)"), ("border-radius", "var(--wc-radius-m, 10px)"), ("background", "var(--wc-color-surface)"), ("color", "var(--wc-color-text)"), ("font", "inherit"), ("font-size", ".92rem")]),
+            Self.rule(".wc-docs-graph__svg--pointing .wc-docs-graph__node:not(.wc-docs-graph__node--near), .wc-docs-graph__svg--pointing .wc-docs-graph__edge:not(.wc-docs-graph__edge--near)", [("opacity", ".18")]),
+            Self.rule(".wc-docs-graph__edge--near", [("stroke", "\(accent)"), ("stroke-width", "2"), ("opacity", "1")]),
+
             // the feed
             Self.rule(".wc-docs-latest", [("margin", "0 auto"), ("padding", "32px 24px 64px"), ("max-width", "860px")]),
             Self.rule(".wc-docs-latest h1", [("margin", "0 0 6px"), ("font-size", "2rem"), ("letter-spacing", "-.02em")]),

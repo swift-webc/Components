@@ -73,6 +73,8 @@ public extension DocsCompendium {
         public var levels: [String: String]
         /// The words for inquiries and their entries.
         public var inquiries: InquiryCopy = .english
+        /// The words for the home's blocks and the graph page.
+        public var home: HomeCopy = .english
 
         public static let english = Copy(
             months: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
@@ -204,7 +206,8 @@ public extension DocsCompendium {
             changes: ["published": "gepubliceerd", "revised": "herzien", "updated": "bijgewerkt", "corrected": "gecorrigeerd", "expanded": "aangevuld", "commentary": "commentaar"],
             level: "Niveau",
             levels: ["record": "Pagina's", "inquiry": "Onderzoeksvragen", "article": "Artikelen"],
-            inquiries: .dutch
+            inquiries: .dutch,
+            home: .dutch
         )
 
         func filled(

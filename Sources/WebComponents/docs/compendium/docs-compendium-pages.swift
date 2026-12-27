@@ -309,14 +309,9 @@ public extension DocsCompendium {
         if entry.draft {
             tags.append(.init(copy.inquiries.notAssessed, tone: .warning))
         }
-        let action: String = switch entry.kind {
-        case Self.inquiryKind: entry.closes ? copy.inquiries.closed : copy.inquiries.opened
-        case Self.entryKind: copy.inquiries.added
-        default: copy.changes[entry.change.rawValue] ?? entry.change.rawValue
-        }
         return FeedPost(
             by: (entry.by.isEmpty ? [presentation.author ?? copy.unsigned] : entry.by).map { .init($0) },
-            action: action,
+            action: Self.action(of: entry, copy),
             date: entry.day.label(copy),
             datetime: entry.day.iso,
             tags: tags,
@@ -337,6 +332,18 @@ public extension DocsCompendium {
                 "record": entry.records,
             ]
         )
+    }
+
+    /// What was done to it, in words ("revised", "opened").
+    internal static func action(
+        of entry: FeedEntry,
+        _ copy: Copy
+    ) -> String {
+        switch entry.kind {
+        case inquiryKind: entry.closes ? copy.inquiries.closed : copy.inquiries.opened
+        case entryKind: copy.inquiries.added
+        default: copy.changes[entry.change.rawValue] ?? entry.change.rawValue
+        }
     }
 
     /// What kind of thing a post is about, in words.
