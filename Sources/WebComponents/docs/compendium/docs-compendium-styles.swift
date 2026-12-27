@@ -76,8 +76,6 @@ public extension DocsCompendium {
             // a record's or an article's meta
             Self.rule("ul.wc-docs-meta li", [("margin", "8px 0"), ("padding-left", "0")]),
             Self.rule(".wc-docs-meta__label", [("color", muted)]),
-            Self.rule(".wc-docs-tag--draft", [("border-style", "dashed")]),
-            Self.rule(".wc-docs-tag--question-open", [("border-color", "var(--wc-docs-accent, currentColor)"), ("color", "var(--wc-docs-accent, inherit)")]),
             Self.rule(".wc-docs-note", [("font-size", ".93rem"), ("color", muted)]),
             Self.rule(".wc-docs-stale", [
                 ("margin", "14px 0"),
@@ -87,6 +85,55 @@ public extension DocsCompendium {
                 ("font-size", ".93rem"),
                 ("line-height", "1.5"),
             ]),
+
+            // an inquiry: the answer once it is closed
+            Self.rule(".wc-docs-answer", [
+                ("margin", "0 0 20px"), ("padding", "18px 22px"),
+                ("border", "1px solid color-mix(in oklab, \(accent) 45%, transparent)"), ("border-left", "4px solid \(accent)"),
+                ("border-radius", "var(--wc-radius-m, 10px)"), ("background", "color-mix(in oklab, \(accent) 8%, transparent)"),
+            ]),
+            Self.rule(".wc-docs-answer--dropped, .wc-docs-answer--split", [("border-color", border), ("background", "transparent")]),
+            Self.rule(".wc-docs-answer p", [("margin", "0")]),
+            Self.rule(".wc-docs-answer__label", [("font-size", ".78rem"), ("font-weight", "650"), ("color", "var(--wc-color-text)")]),
+            Self.rule(".wc-docs-answer .wc-docs-answer__text", [("margin", "6px 0 12px"), ("font-size", "1.08rem"), ("line-height", "1.55"), ("color", "var(--wc-color-text)")]),
+            Self.rule(".wc-docs-answer__foot", [("display", "flex"), ("flex-wrap", "wrap"), ("justify-content", "space-between"), ("gap", "4px 18px"), ("font-size", ".9rem"), ("color", muted)]),
+            Self.rule(".wc-docs-answer__foot a", [("color", "var(--wc-color-link)")]),
+
+            // its profile, a row per fact
+            Self.rule(".wc-docs-profile", [("margin", "0"), ("border-top", "1px solid \(border)"), ("font-size", ".93rem"), ("line-height", "1.5")]),
+            Self.rule(".wc-docs-profile__row", [("display", "grid"), ("grid-template-columns", "minmax(92px, 9.5rem) minmax(0, 1fr)"), ("gap", "16px"), ("padding", "9px 0"), ("border-bottom", "1px solid \(border)")]),
+            Self.rule(".wc-docs-profile dt", [("color", muted)]),
+            Self.rule(".wc-docs-profile dd", [("display", "flex"), ("flex-wrap", "wrap"), ("align-items", "center"), ("gap", "4px 10px"), ("margin", "0"), ("color", "var(--wc-color-text)")]),
+            Self.rule(".wc-docs-profile a", [("color", "var(--wc-color-link)")]),
+
+            // chips: what kind, when, by whom, how it stands
+            Self.rule(".wc-docs-chip", [
+                ("display", "inline-flex"), ("align-items", "center"), ("gap", "6px"), ("padding", "2px 9px"),
+                ("border", "1px solid \(border)"), ("border-radius", "var(--wc-radius-pill, 999px)"),
+                ("font-size", ".8rem"), ("font-weight", "550"), ("line-height", "1.5"), ("color", muted),
+            ]),
+            Self.rule(".wc-docs-chip--kind, .wc-docs-chip--date", [("border-color", "transparent"), ("padding-inline", "0")]),
+            Self.rule(".wc-docs-chip--kind", [("color", "var(--wc-color-text)"), ("font-weight", "650")]),
+            Self.rule(".wc-docs-chip--date", [("font-variant-numeric", "tabular-nums")]),
+            Self.rule(".wc-docs-chip--person", [("color", "var(--wc-color-text)"), ("background", "color-mix(in oklab, \(accent) 14%, transparent)"), ("border-color", "transparent")]),
+            Self.rule(".wc-docs-chip--model", [("color", "var(--wc-color-text)")]),
+            Self.rule(".wc-docs-chip__mark", [("font-size", ".7rem"), ("font-weight", "700"), ("color", "var(--wc-color-warning)")]),
+            Self.rule(".wc-docs-chip--status-open, .wc-docs-chip--assessed, .wc-docs-chip--impact-high", [("color", accent), ("border-color", "color-mix(in oklab, \(accent) 50%, transparent)")]),
+            Self.rule(".wc-docs-chip--answer", [("color", "var(--wc-color-surface)"), ("background", accent), ("border-color", "transparent")]),
+            Self.rule(".wc-docs-chip--draft", [("border-style", "dashed")]),
+
+            // the log: a line over each entry, its chips above its heading
+            Self.rule(".wc-docs-scroll-document__item:has(> .wc-docs-scroll-document__item-notice > .wc-docs-entry)", [
+                ("display", "flex"), ("flex-direction", "column"), ("margin-bottom", "0"), ("padding", "26px 0 30px"), ("border-top", "1px solid \(border)"),
+            ]),
+            // the section's own rule is the first one
+            Self.rule(".wc-docs-scroll-document__section-header + .wc-docs-scroll-document__item:has(> .wc-docs-scroll-document__item-notice > .wc-docs-entry)", [("border-top", "0"), ("padding-top", "0")]),
+            Self.rule(".wc-docs-scroll-document__item-notice:has(> .wc-docs-entry)", [("order", "-1"), ("margin", "0 0 12px")]),
+            Self.rule(".wc-docs-entry", [("display", "flex"), ("flex-wrap", "wrap"), ("align-items", "center"), ("gap", "6px 12px")]),
+            Self.rule(".wc-docs-entry__number", [("font-size", ".8rem"), ("font-variant-numeric", "tabular-nums"), ("color", muted), ("text-decoration", "none")]),
+            Self.rule(".wc-docs-entry__number:hover", [("text-decoration", "underline")]),
+            // where the answer's link lands
+            Self.rule(".wc-docs-scroll-document__item:target .wc-docs-entry__number", [("color", accent), ("font-weight", "700")]),
 
             // the record graph
             // scrolls inside itself: its drawing never widens the page (containment keeps its width out of a grid or flex parent's sizing)

@@ -68,8 +68,11 @@ public extension DocsCompendium {
         public var lastRevised: String
         /// `Site.Revision.Kind` raw values to words.
         public var changes: [String: String]
-        /// The words for questions and notes.
-        public var questions: QuestionCopy = .english
+        /// `Level` raw values to words, and the facet's name.
+        public var level: String
+        public var levels: [String: String]
+        /// The words for inquiries and their entries.
+        public var inquiries: InquiryCopy = .english
 
         public static let english = Copy(
             months: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
@@ -132,7 +135,9 @@ public extension DocsCompendium {
             decidesOne: "{name} decides",
             decidesMany: "{name} decide",
             lastRevised: "Last revised {date}",
-            changes: ["published": "published", "revised": "revised", "updated": "updated", "corrected": "corrected", "expanded": "expanded", "commentary": "commentary"]
+            changes: ["published": "published", "revised": "revised", "updated": "updated", "corrected": "corrected", "expanded": "expanded", "commentary": "commentary"],
+            level: "Level",
+            levels: ["record": "Records", "inquiry": "Inquiries", "article": "Articles"]
         )
 
         public static let dutch = Copy(
@@ -197,7 +202,9 @@ public extension DocsCompendium {
             decidesMany: "{name} beslissen",
             lastRevised: "Laatst herzien {date}",
             changes: ["published": "gepubliceerd", "revised": "herzien", "updated": "bijgewerkt", "corrected": "gecorrigeerd", "expanded": "aangevuld", "commentary": "commentaar"],
-            questions: .dutch
+            level: "Niveau",
+            levels: ["record": "Pagina's", "inquiry": "Onderzoeksvragen", "article": "Artikelen"],
+            inquiries: .dutch
         )
 
         func filled(

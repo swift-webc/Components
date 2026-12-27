@@ -730,7 +730,8 @@ public struct DocsScrollDocument: SelectableComponent {
                     children: [
                         HTMLText(item.title)
                     ]
-                ),
+                )
+            ] + (item.summary.isEmpty ? [] : [
                 HTMLElement(
                     .p,
                     attrs: [
@@ -740,7 +741,7 @@ public struct DocsScrollDocument: SelectableComponent {
                         HTMLText(item.summary)
                     ]
                 )
-            ]
+            ])
         )
     }
 

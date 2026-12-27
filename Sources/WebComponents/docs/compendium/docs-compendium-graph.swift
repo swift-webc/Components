@@ -3,18 +3,18 @@ import HTML
 import Primitives
 
 public extension DocsCompendium {
-    /// What the graph holds: a record, an article or a question. Notes
-    /// are not nodes; they live on their questions.
+    /// What the graph holds: a record, an article or an inquiry.
+    /// Entries are not nodes; they live on their inquiries.
     enum Node: Sendable {
         case record(Record)
         case article(Article)
-        case question(Question)
+        case inquiry(Inquiry)
 
         public var id: String {
             switch self {
             case .record(let record): record.id
             case .article(let article): article.id
-            case .question(let question): question.id
+            case .inquiry(let inquiry): inquiry.id
             }
         }
 
@@ -22,7 +22,7 @@ public extension DocsCompendium {
             switch self {
             case .record(let record): record.title
             case .article(let article): article.page.title
-            case .question(let question): question.title
+            case .inquiry(let inquiry): inquiry.title
             }
         }
 
@@ -30,51 +30,52 @@ public extension DocsCompendium {
             switch self {
             case .record(let record): record.page.href
             case .article(let article): article.page.href
-            case .question(let question): question.page.href
+            case .inquiry(let inquiry): inquiry.page.href
             }
         }
 
         /// The column it is drawn in: a record's kind, or one column for
-        /// articles and one for questions.
+        /// articles and one for inquiries.
         public func lane(
             _ copy: Copy = .english
         ) -> RecordKind {
             switch self {
             case .record(let record): record.kind
             case .article: RecordKind(DocsCompendium.articleKind, copy.article)
-            case .question: RecordKind(DocsCompendium.questionKind, copy.questions.question)
+            case .inquiry: RecordKind(DocsCompendium.inquiryKind, copy.inquiries.inquiry)
             }
         }
     }
 
     /// How two nodes tie: a declared relation between records, or one of
-    /// the ties articles and questions have by what they are.
+    /// the ties articles and inquiries have by what they are.
     enum Link: Sendable {
         case relation(Relation)
-        /// Article to a record it was written against.
+        /// Article to a record it was written against, or to the inquiry
+        /// whose entry it pins.
         case pins
-        /// Article to a question it answers.
+        /// Article to an inquiry it answers.
         case answers
-        /// Question to a record it is about.
+        /// Inquiry to a record it is about.
         case concerns
-        /// Question to the question it came out of (`note`: out of a
-        /// note on it).
-        case from(note: Bool)
+        /// Inquiry to the inquiry it came out of (`entry`: out of an
+        /// entry on it).
+        case from(entry: Bool)
 
         public func label(
             _ copy: Copy = .english
         ) -> String {
             switch self {
             case .relation(let relation): relation.kind.label.lowercased()
-            case .pins: copy.questions.linkPins
-            case .answers: copy.questions.linkAnswers
-            case .concerns: copy.questions.linkConcerns
-            case .from(let note): note ? copy.questions.linkFromNote : copy.questions.linkFrom
+            case .pins: copy.inquiries.linkPins
+            case .answers: copy.inquiries.linkAnswers
+            case .concerns: copy.inquiries.linkConcerns
+            case .from(let entry): entry ? copy.inquiries.linkFromEntry : copy.inquiries.linkFrom
             }
         }
     }
 
-    /// Records, articles and questions as nodes, their ties as edges
+    /// Records, articles and inquiries as nodes, their ties as edges
     /// (Primitives' `Graph`: ordered, directed, parallel edges allowed).
     typealias KnowledgeGraph = Graph<String, Node, String, Link>
 
@@ -115,7 +116,7 @@ public extension DocsCompendium {
     }
 
     private var nodes: [Node] {
-        records.map(Node.record) + articles.map(Node.article) + questions.map(Node.question)
+        records.map(Node.record) + articles.map(Node.article) + inquiries.map(Node.inquiry)
     }
 
     /// Every tie whose two ends exist (and are in `ids`, when given).
@@ -141,22 +142,24 @@ public extension DocsCompendium {
         }
         for article in articles {
             for (index, pin) in article.pins.enumerated() {
-                add("\(article.id)>pin\(index)", article.id, pin.record, .pins)
+                if let target = pin.record ?? pin.entry.flatMap({ entry($0)?.inquiries.first }) {
+                    add("\(article.id)>pin\(index)", article.id, target, .pins)
+                }
             }
-            for (index, question) in article.answers.enumerated() {
-                add("\(article.id)>answer\(index)", article.id, question, .answers)
+            for (index, inquiry) in article.answers.enumerated() {
+                add("\(article.id)>answer\(index)", article.id, inquiry, .answers)
             }
         }
-        for question in questions {
-            for (index, record) in question.about.enumerated() {
-                add("\(question.id)>about\(index)", question.id, record, .concerns)
+        for inquiry in inquiries {
+            for (index, record) in inquiry.about.enumerated() {
+                add("\(inquiry.id)>about\(index)", inquiry.id, record, .concerns)
             }
-            for (index, origin) in question.from.enumerated() {
+            for (index, origin) in inquiry.from.enumerated() {
                 if known.contains(origin) {
-                    add("\(question.id)>from\(index)", question.id, origin, .from(note: false))
-                } else if let note = note(origin) {
-                    for (other, parent) in note.questions.enumerated() {
-                        add("\(question.id)>from\(index).\(other)", question.id, parent, .from(note: true))
+                    add("\(inquiry.id)>from\(index)", inquiry.id, origin, .from(entry: false))
+                } else if let entry = entry(origin) {
+                    for (other, parent) in entry.inquiries.enumerated() {
+                        add("\(inquiry.id)>from\(index).\(other)", inquiry.id, parent, .from(entry: true))
                     }
                 }
             }
@@ -207,7 +210,7 @@ public extension DocsCompendium {
         }
 
         /// `kinds` orders the columns, left to right (kinds not named follow
-        /// in order of appearance, articles and questions among them);
+        /// in order of appearance, articles and inquiries among them);
         /// `focus` is what the page is about: drawn filled, not linked.
         static func figure(
             _ graph: DocsCompendium.KnowledgeGraph,

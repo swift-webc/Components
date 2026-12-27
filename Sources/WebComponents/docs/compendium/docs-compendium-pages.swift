@@ -187,7 +187,7 @@ public extension DocsCompendium {
             )
         )
         }
-        if let asked = questionsItem(about: record, copy) {
+        if let asked = inquiriesItem(about: record, copy) {
             items.append(asked)
         }
         return DocsSection(
@@ -265,22 +265,15 @@ public extension DocsCompendium {
                         [
                             Self.made(provenance, copy),
                             HTML.ul(["class": "wc-docs-meta"]) {
-                                for pin in pins {
-                                    if let record = compendium.record(pin.record) {
-                                        HTML.li {
-                                            HTML.span(["class": "wc-docs-meta__label"]) { HTML.text(copy.pins + " ") }
-                                            HTML.a(record.page.href) { HTML.text(record.title) }
-                                            HTML.text(" ")
-                                            HTML.span(["class": "wc-docs-tag"]) { HTML.text(record.kind.label) }
-                                            if let at = pin.at {
-                                                HTML.span(["class": "wc-docs-note"]) { HTML.text(" " + copy.filled(copy.asOf, ["date": at.label(copy)])) }
-                                            }
-                                        }
-                                    }
+                                for line in pins.compactMap({ compendium.pinned($0, copy.pins, copy) }) {
+                                    line
+                                }
+                                for inquiry in article.answers.compactMap({ compendium.inquiry($0) }) {
+                                    Self.linked(copy.inquiries.linkAnswers.capitalized, inquiry.title, inquiry.page.href, tag: Self.standing(inquiry, copy))
                                 }
                             },
                         ] + pins.compactMap { pin -> (any HTMLNode)? in
-                            guard let record = compendium.record(pin.record) else { return nil }
+                            guard let record = pin.record.flatMap({ compendium.record($0) }) else { return nil }
                             let later = compendium.changes(to: record, since: pin.at ?? day)
                             guard !later.isEmpty else { return nil }
                             return HTML.div(["class": "wc-docs-stale"]) {
@@ -314,11 +307,11 @@ public extension DocsCompendium {
             tags.append(.init(copy.ai, tone: .warning))
         }
         if entry.draft {
-            tags.append(.init(copy.questions.notAssessed, tone: .warning))
+            tags.append(.init(copy.inquiries.notAssessed, tone: .warning))
         }
         let action: String = switch entry.kind {
-        case Self.questionKind: copy.questions.asked
-        case Self.noteKind: copy.questions.noted
+        case Self.inquiryKind: entry.closes ? copy.inquiries.closed : copy.inquiries.opened
+        case Self.entryKind: copy.inquiries.added
         default: copy.changes[entry.change.rawValue] ?? entry.change.rawValue
         }
         return FeedPost(
@@ -337,6 +330,7 @@ public extension DocsCompendium {
                 ),
             ],
             facets: [
+                "level": entry.level.map { [$0.rawValue] } ?? [],
                 "kind": [entry.kind],
                 "subject": entry.subjects.map(\.id.rawValue),
                 "provenance": entry.provenance.map { [$0] } ?? [],
@@ -351,8 +345,8 @@ public extension DocsCompendium {
         _ copy: Copy
     ) -> String {
         switch entry.kind {
-        case questionKind: copy.questions.question
-        case noteKind: copy.questions.note
+        case inquiryKind: copy.inquiries.inquiry
+        case entryKind: copy.inquiries.entry
         default: entry.recordKind?.label ?? copy.article
         }
     }
@@ -372,9 +366,12 @@ public extension DocsCompendium {
             for subject in entry.subjects where !subjects.contains(subject) { subjects.append(subject) }
         }
         let written = feed.contains { $0.provenance != nil }
+        // a site with one level has nothing to choose between
+        let levels = Level.allCases.filter { level in feed.contains { $0.level == level } }
         return PostFeed(
             feed.map { post($0, presentation) },
             facets: [
+                .init("level", label: copy.level, options: levels.count > 1 ? levels.map { .init($0.rawValue, copy.levels[$0.rawValue] ?? $0.rawValue) } : []),
                 .init("kind", label: copy.kind, options: kinds),
                 .init("subject", label: copy.subject, options: subjects.map { .init($0.id.rawValue, $0.label) }),
                 .init("provenance", label: copy.written, options: written ? [.init("person", copy.byPerson), .init("assisted", copy.assisted), .init("agent", copy.byModel)] : []),

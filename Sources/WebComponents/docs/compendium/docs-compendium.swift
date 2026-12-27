@@ -9,6 +9,8 @@ import Primitives
 /// - An **article** is dated, signed and not rewritten. It pins the records
 ///   it is about, optionally at the revision it was written against, and
 ///   is found from them without appearing in them.
+/// - An **inquiry** is something not known yet: it grows by dated, signed
+///   **entries** and is closed when it is answered, dropped or split.
 /// - **Relations** between records are declared on one side and read from
 ///   both.
 /// - The **feed** is derived from the revisions and the articles, never
@@ -23,23 +25,23 @@ public struct DocsCompendium: Sendable {
     /// Things that happened to the site as a whole (a release, an
     /// announcement): in the feed, on no record.
     public let notices: [Notice]
-    /// What we do not know yet, each a page that grows by notes.
-    public let questions: [Question]
-    /// Dated, signed additions to questions.
-    public let notes: [Note]
+    /// What we do not know yet, each a page that grows by entries.
+    public let inquiries: [Inquiry]
+    /// Dated, signed additions to inquiries.
+    public let entries: [InquiryEntry]
 
     public init(
         records: [Record],
         articles: [Article] = [],
         notices: [Notice] = [],
-        questions: [Question] = [],
-        notes: [Note] = []
+        inquiries: [Inquiry] = [],
+        entries: [InquiryEntry] = []
     ) {
         self.records = records
         self.articles = articles
         self.notices = notices
-        self.questions = questions
-        self.notes = notes
+        self.inquiries = inquiries
+        self.entries = entries
     }
 }
 
@@ -438,18 +440,47 @@ public extension DocsCompendium {
         }
     }
 
-    /// An article's tie to a record: what it is about, and optionally the
-    /// day of the record's revision it was written against.
+    /// A tie to what a piece rests on: a record, optionally at the day of
+    /// the revision it was written against, or an entry of an inquiry.
     struct Pin: Sendable {
-        public let record: String
+        public enum Target: Hashable, Sendable {
+            case record(String)
+            case entry(String)
+        }
+
+        public let target: Target
         public let at: Day?
 
         public init(
             _ record: String,
             at: Day? = nil
         ) {
-            self.record = record
+            self.target = .record(record)
             self.at = at
+        }
+
+        private init(
+            entry: String
+        ) {
+            self.target = .entry(entry)
+            self.at = nil
+        }
+
+        /// An entry is not rewritten, so it needs no day.
+        public static func entry(
+            _ id: String
+        ) -> Pin {
+            Pin(entry: id)
+        }
+
+        public var record: String? {
+            guard case .record(let id) = target else { return nil }
+            return id
+        }
+
+        public var entry: String? {
+            guard case .entry(let id) = target else { return nil }
+            return id
         }
     }
 
@@ -461,10 +492,10 @@ public extension DocsCompendium {
         public let day: Day
         public let provenance: Provenance
         public let subjects: [Subject]
-        public let pins: [Pin]
-        /// The questions it answers, by id: each must have an assessed
-        /// note to rest on.
-        public let answers: [String]
+        public internal(set) var pins: [Pin]
+        /// The inquiries it answers, by id: each must have an assessed
+        /// entry to rest on.
+        public internal(set) var answers: [String]
         /// The author's own words on it, for the feed; the page's summary
         /// when nil.
         public let comment: String?
@@ -517,8 +548,19 @@ public extension DocsCompendium {
         public let records: [String]
         /// The `Provenance.id` of the article, or of the record changed.
         public let provenance: String?
-        /// A note nobody has assessed yet.
+        /// An entry nobody has assessed yet.
         public var draft: Bool = false
+        /// The post that closes its inquiry.
+        public var closes: Bool = false
+
+        /// Which of the three levels it is on; nil for a notice.
+        public var level: Level? {
+            switch kind {
+            case DocsCompendium.articleKind: .article
+            case DocsCompendium.inquiryKind, DocsCompendium.entryKind: .inquiry
+            default: records.isEmpty ? nil : .record
+            }
+        }
     }
 }
 
@@ -638,12 +680,12 @@ public extension DocsCompendium {
                     by: [article.provenance.author],
                     release: nil,
                     subjects: article.subjects,
-                    records: article.pins.map(\.record),
+                    records: article.pins.compactMap(\.record) + article.pins.compactMap(\.entry).flatMap { entry($0)?.inquiries ?? [] } + article.answers,
                     provenance: article.provenance.id
                 )
             )
         }
-        entries += questionEntries
+        entries += inquiryPosts
         // newest first; within a day, later declarations above earlier ones
         return entries.enumerated().sorted { lhs, rhs in
             lhs.element.day != rhs.element.day ? lhs.element.day > rhs.element.day : lhs.offset > rhs.offset
@@ -654,7 +696,7 @@ public extension DocsCompendium {
     var diagnostics: [String] {
         var problems: [String] = []
         var seen: Set<String> = []
-        for id in records.map(\.id) + articles.map(\.id) + questions.map(\.id) where !seen.insert(id).inserted {
+        for id in records.map(\.id) + articles.map(\.id) + inquiries.map(\.id) where !seen.insert(id).inserted {
             problems.append("duplicate id \(id)")
         }
         for record in records {
@@ -673,19 +715,13 @@ public extension DocsCompendium {
         }
         for article in articles {
             if article.pins.isEmpty {
-                problems.append("\(article.id): pins no record")
+                problems.append("\(article.id): pins nothing")
             }
             for pin in article.pins {
-                guard let record = self.record(pin.record) else {
-                    problems.append("\(article.id): pins unknown record \(pin.record)")
-                    continue
-                }
-                if let day = pin.at, !record.revisions.contains(where: { $0.day == day }) {
-                    problems.append("\(article.id): pins \(pin.record) at \(day.iso), which is not one of its revisions")
-                }
+                if let problem = problem(with: pin) { problems.append("\(article.id): pins \(problem)") }
             }
         }
-        return problems + questionDiagnostics
+        return problems + inquiryDiagnostics
     }
 }
 

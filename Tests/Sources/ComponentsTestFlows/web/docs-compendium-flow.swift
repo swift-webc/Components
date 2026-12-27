@@ -62,6 +62,67 @@ enum DocsCompendiumFlowSuite {
 
     static let compendium = Compendium(records: [method, author, technique], articles: [reading])
 
+    // MARK: inquiries: one open, one answered by an entry, one by an article
+
+    static let kindOf = Compendium.Inquiry.Category("method", "Method")
+    static let ada = Compendium.Provenance.person("Ada Author")
+    static let model = Compendium.Provenance.agent(model: "Model", reviewedBy: nil)
+    static let long = String(repeating: "word ", count: 200) + "end."
+
+    static func inquiry(
+        _ id: String,
+        _ status: Compendium.Inquiry.Status = .open,
+        from: [String] = []
+    ) -> Compendium.Inquiry {
+        .init(
+            id: id,
+            page: page(["inquiries", id], "Is \(id) so?"),
+            category: kindOf,
+            why: "It decides what we do.",
+            impact: id == "open" ? nil : .init(.high, "Decides the order."),
+            opened: first,
+            by: ada,
+            status: status,
+            subjects: [craft],
+            about: ["technique"],
+            prompted: [.init("method", at: first)],
+            from: from
+        )
+    }
+
+    static func entry(
+        _ id: String,
+        on inquiries: [String],
+        assessed: Compendium.Assessment? = nil,
+        _ text: String = "What it says."
+    ) -> Compendium.InquiryEntry {
+        .init(id: id, first, .reading, "Heading of \(id)", by: model, on: inquiries, rests: [.init("method")], assessed: assessed, [text])
+    }
+
+    static let asking = Compendium(
+        records: [method, author, technique],
+        articles: [
+            .init(id: "essay", page: page(["articles", "essay"], "An essay", "In short: yes."), day: second, provenance: ada, pins: [.entry("checked")], answers: ["written"], sections: []),
+        ],
+        inquiries: [
+            inquiry("open", from: ["checked"]),
+            inquiry("answered", .closed(.init(second, by: "Ada Author", .answered(.entry("checked"))))),
+            inquiry("written", .closed(.init(second, by: "Ada Author", .answered(.article("essay")), conclusion: "Yes, mostly."))),
+        ],
+        entries: [
+            entry("draft", on: ["answered"]),
+            entry("checked", on: ["answered", "written"], assessed: .init(by: "Ada Author", second), long),
+        ]
+    )
+
+    /// The markup without the printer's line breaks between tags and text.
+    static func compact(
+        _ html: String
+    ) -> String {
+        html.replacingOccurrences(of: ">\\s+", with: ">", options: .regularExpression)
+            .replacingOccurrences(of: "\\s+<", with: "<", options: .regularExpression)
+    }
+
     static func text(
         _ category: DocsCategory
     ) -> String {
@@ -105,7 +166,7 @@ enum DocsCompendiumFlowSuite {
                     "a: relation to itself",
                     "b: pins a at 2026-02-09, which is not one of its revisions",
                     "b: pins unknown record gone",
-                    "c: pins no record",
+                    "c: pins nothing",
                 ],
                 "compendium.diagnostics"
             )
@@ -167,13 +228,6 @@ enum DocsCompendiumFlowSuite {
             let dutch = text(compendium.chapter(reading, .init(copy: .dutch)))
             try Expect.true(dutch.contains("stand van 5 jan 2026"), "pages.dutch")
 
-            // the markup without the printer's line breaks between tags and text
-            func compact(
-                _ html: String
-            ) -> String {
-                html.replacingOccurrences(of: ">\\s+", with: ">", options: .regularExpression)
-                    .replacingOccurrences(of: "\\s+<", with: "<", options: .regularExpression)
-            }
             let latest = compact(compendium.latestPage(title: "Latest", lead: "Everything").body.snippet())
             try Expect.equal(latest.components(separatedBy: "class=\"wc-feed__post\"").count - 1, 5, "pages.latest-entries")
             for facet in ["data-facet=\"kind\" data-value=\"system\"", "data-facet=\"kind\" data-value=\"article\"", "data-facet=\"subject\" data-value=\"craft\"", "data-facet=\"provenance\" data-value=\"agent\""] {
@@ -196,6 +250,75 @@ enum DocsCompendiumFlowSuite {
             try Expect.equal(home.components(separatedBy: "class=\"wc-feed__post\"").count - 1, 2, "pages.home-limit")
             // two relations and the article's two pins
             try Expect.equal(home.components(separatedBy: "class=\"wc-docs-graph__edge").count - 1, 4, "pages.home-edges")
+            return []
+        },
+        Test(
+            "docs-compendium.inquiries",
+            title: "an inquiry shows its profile, its log of signed entries, and once closed its answer first with a link to the entry or article that gives it",
+            tags: ["docs", "compendium"]
+        ) {
+            try Expect.equal(asking.diagnostics, [], "inquiries.sound")
+
+            // open: a profile without a closing date, and no answer
+            let open = asking.chapter(inquiry("open", from: ["checked"]))
+            let openTop = compact(open.notice().snippet())
+            try Expect.true(openTop.contains(">Open<") && openTop.contains("datetime=\"2026-01-05\""), "inquiries.open")
+            try Expect.true(!openTop.contains(">Closed<") && !openTop.contains("wc-docs-answer"), "inquiries.open-no-answer")
+            try Expect.true(openTop.contains(">Method<") && openTop.contains(">Not known yet<") && openTop.contains(">No entries<"), "inquiries.profile")
+            try Expect.true(compact(text(open)).contains("Raised by") && compact(text(open)).contains("Came out of an entry on"), "inquiries.raised")
+
+            // answered by an entry: its opening, cropped, and the way down to it
+            let answered = asking.chapter(asking.inquiries[1])
+            let top = compact(answered.notice().snippet())
+            try Expect.equal(asking.conclusion(of: asking.inquiries[1])?.href, "#checked", "inquiries.answer-anchor")
+            let cropped = asking.conclusion(of: asking.inquiries[1])?.text ?? ""
+            try Expect.true(cropped.hasSuffix("word…") && cropped.count <= 421, "inquiries.answer-cropped")
+            try Expect.true(top.contains("href=\"#checked\"") && top.contains(">Answered<") && top.contains("datetime=\"2026-02-09\""), "inquiries.closed")
+            try Expect.true(top.contains("Decides the order.") && top.contains(">1 not assessed<"), "inquiries.impact")
+            let log = answered.sections.first { $0.id == "log" }?.items ?? []
+            try Expect.equal(log.map(\.title), ["Heading of draft", "Heading of checked"], "inquiries.log")
+            let chips = log.map { compact($0.notice().snippet()) }
+            try Expect.true(chips[0].contains(">Not assessed<") && chips[0].contains("wc-docs-chip--model") && !chips[0].contains(">Answer<"), "inquiries.draft-chips")
+            try Expect.true(chips[1].contains(">Answer<") && chips[1].contains("Assessed by Ada Author, 9 Feb 2026"), "inquiries.answer-chips")
+
+            // answered by an article, in its own words
+            let byArticle = asking.conclusion(of: asking.inquiries[2])
+            try Expect.equal(byArticle?.text, "Yes, mostly.", "inquiries.answer-own-words")
+            try Expect.equal(byArticle?.href, "/articles/essay/", "inquiries.answer-article")
+
+            // the feed: opened, added, closed; the three levels
+            let feed = asking.feed
+            try Expect.equal(feed.filter { $0.kind == Compendium.inquiryKind }.count, 5, "inquiries.feed")
+            try Expect.equal(feed.filter(\.closes).count, 2, "inquiries.feed-closed")
+            try Expect.equal(Set(feed.compactMap(\.level)), Set(Compendium.Level.allCases), "inquiries.levels")
+            let latest = compact(asking.latestPage(title: "Latest", lead: "").body.snippet())
+            try Expect.true(latest.contains("data-facet=\"level\" data-value=\"inquiry\"") && latest.contains("closed an inquiry"), "inquiries.level-facet")
+
+            // unsound: answers nobody assessed, or that are not on it; dropped without a reason
+            let unsound = Compendium(
+                records: [method, author, technique],
+                articles: [.init(id: "essay", page: page(["articles", "essay"], "An essay"), day: second, provenance: ada, pins: [.entry("draft")], sections: [])],
+                inquiries: [
+                    inquiry("a", .closed(.init(second, by: "Ada Author", .answered(.entry("draft"))))),
+                    inquiry("b", .closed(.init(second, by: "Ada Author", .answered(.entry("draft"))))),
+                    inquiry("c", .closed(.init(second, by: "Ada Author", .answered(.article("essay"))))),
+                    inquiry("d", .closed(.init(second, by: "Ada Author", .dropped))),
+                    inquiry("e", .closed(.init(second, by: "Ada Author", .split))),
+                ],
+                entries: [entry("draft", on: ["a"])]
+            )
+            try Expect.equal(
+                unsound.diagnostics,
+                [
+                    "essay: pins draft, which nobody has assessed",
+                    "a: answered by draft, which nobody has assessed",
+                    "b: answered by draft, which is not an entry on it",
+                    "c: answered by essay, which does not say it answers it",
+                    "d: dropped without saying why",
+                    "e: split, but no inquiry came out of it",
+                ],
+                "inquiries.diagnostics"
+            )
             return []
         },
     ])
