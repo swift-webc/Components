@@ -276,6 +276,8 @@ enum DocsCompendiumFlowSuite {
             try Expect.true(top.contains("href=\"#checked\"") && top.contains(">Answered<") && top.contains("datetime=\"2026-02-09\""), "inquiries.closed")
             try Expect.true(top.contains("Decides the order.") && top.contains(">1 not assessed<"), "inquiries.impact")
             let log = answered.sections.first { $0.id == "log" }?.items ?? []
+            // its card counts the log, not the page's headings
+            try Expect.equal(answered.entryCount, 2, "inquiries.count")
             try Expect.equal(log.map(\.title), ["Heading of draft", "Heading of checked"], "inquiries.log")
             let chips = log.map { compact($0.notice().snippet()) }
             try Expect.true(chips[0].contains(">Not assessed<") && chips[0].contains("wc-docs-chip--model") && !chips[0].contains(">Answer<"), "inquiries.draft-chips")

@@ -32,6 +32,7 @@ public extension DocsCompendium {
                 ),
                 outcome(inquiry, presentation),
             ],
+            entryCount: entries.count,
             visibility: inquiry.visibility
         )
     }

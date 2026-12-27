@@ -415,7 +415,7 @@ public struct DocsScrollDocument: SelectableComponent {
         let html = sections.map { $0.render(options: .init(doctype: false, pretty: false), indent: 0) }.joined()
         return DocsReadingFacts(
             words: DocsReadingFacts.words(inHTML: html),
-            topics: category.sections.flatMap(\.items).filter(\.header).count,
+            topics: category.entryCount == nil ? category.sections.flatMap(\.items).filter(\.header).count : 0,
             sources: CitationResolver.resolve(from: sections).references.count
         )
     }

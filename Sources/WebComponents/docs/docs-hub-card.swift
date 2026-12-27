@@ -48,7 +48,7 @@ public struct DocsHubCard: SelectableComponent {
                     }
 
                     HTML.span(["class": "docs-hub-card__meta \(Self.block)__meta"]) {
-                        HTML.text(lexicon.entryCountLabel(category.items.count))
+                        HTML.text(lexicon.entryCountLabel(category.entryCount ?? category.items.count))
                     }
                 }
             ],

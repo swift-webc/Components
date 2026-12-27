@@ -73,6 +73,9 @@ public struct DocsCategory: Sendable {
     public let reading: DocsReadingConfiguration
     public let articleMeta: DocsArticleMeta?
     public let articleAuthors: [ArticleAuthorSection.Author]
+    /// What its card counts, when its headings are not its entries (a log
+    /// between other sections). The page then leaves out its topic count.
+    public let entryCount: Int?
     public let visibility: Set<BuildEnvironment>
 
     public init(
@@ -86,6 +89,7 @@ public struct DocsCategory: Sendable {
         reading: DocsReadingConfiguration = .disabled,
         articleMeta: DocsArticleMeta? = nil,
         articleAuthors: [ArticleAuthorSection.Author] = [],
+        entryCount: Int? = nil,
         visibility: Set<BuildEnvironment> = DocsVisibility.live
     ) {
         self.id = id
@@ -98,6 +102,7 @@ public struct DocsCategory: Sendable {
         self.reading = reading
         self.articleMeta = articleMeta
         self.articleAuthors = articleAuthors
+        self.entryCount = entryCount
         self.visibility = visibility
     }
 
@@ -127,6 +132,7 @@ public struct DocsCategory: Sendable {
             reading: reading,
             articleMeta: articleMeta,
             articleAuthors: articleAuthors,
+            entryCount: entryCount,
             visibility: visibility
         )
     }
@@ -155,6 +161,7 @@ public struct DocsCategory: Sendable {
             reading: reading,
             articleMeta: articleMeta,
             articleAuthors: articleAuthors,
+            entryCount: entryCount,
             visibility: visibility
         )
     }

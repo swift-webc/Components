@@ -15,6 +15,8 @@ public extension DocsCompendium {
         let muted = "var(--wc-color-text-muted)"
         let border = "var(--wc-color-border-subtle)"
         let accent = "var(--wc-docs-accent, var(--wc-color-link))"
+        // the accent as small text: deep enough to read on either scheme
+        let accentText = "color-mix(in oklab, \(accent) 55%, var(--wc-color-text))"
         let feed = PostFeed.css()
         return CSSStyleSheet(rules: [
             Self.rule(".wc-docs-latest a", [
@@ -118,8 +120,8 @@ public extension DocsCompendium {
             Self.rule(".wc-docs-chip--person", [("color", "var(--wc-color-text)"), ("background", "color-mix(in oklab, \(accent) 14%, transparent)"), ("border-color", "transparent")]),
             Self.rule(".wc-docs-chip--model", [("color", "var(--wc-color-text)")]),
             Self.rule(".wc-docs-chip__mark", [("font-size", ".7rem"), ("font-weight", "700"), ("color", "var(--wc-color-warning)")]),
-            Self.rule(".wc-docs-chip--status-open, .wc-docs-chip--assessed, .wc-docs-chip--impact-high", [("color", accent), ("border-color", "color-mix(in oklab, \(accent) 50%, transparent)")]),
-            Self.rule(".wc-docs-chip--answer", [("color", "var(--wc-color-surface)"), ("background", accent), ("border-color", "transparent")]),
+            Self.rule(".wc-docs-chip--status-open, .wc-docs-chip--assessed, .wc-docs-chip--impact-high", [("color", accentText), ("border-color", "color-mix(in oklab, \(accent) 50%, transparent)")]),
+            Self.rule(".wc-docs-chip--answer", [("color", "var(--wc-color-surface)"), ("background", accentText), ("border-color", "transparent")]),
             Self.rule(".wc-docs-chip--draft", [("border-style", "dashed")]),
 
             // the log: a line over each entry, its chips above its heading
@@ -129,6 +131,11 @@ public extension DocsCompendium {
             // the section's own rule is the first one
             Self.rule(".wc-docs-scroll-document__section-header + .wc-docs-scroll-document__item:has(> .wc-docs-scroll-document__item-notice > .wc-docs-entry)", [("border-top", "0"), ("padding-top", "0")]),
             Self.rule(".wc-docs-scroll-document__item-notice:has(> .wc-docs-entry)", [("order", "-1"), ("margin", "0 0 12px")]),
+            // a flex item's margins do not collapse: one gap under the heading
+            Self.rule(".wc-docs-scroll-document__item:has(> .wc-docs-scroll-document__item-notice > .wc-docs-entry) > .wc-docs-scroll-document__item-header", [("margin", "0")]),
+            Self.rule(".wc-docs-scroll-document__item-notice:has(> .wc-docs-entry) + .wc-docs-scroll-document__item-body", [("margin-top", "10px")]),
+            Self.rule(".wc-docs-scroll-document__item-notice:has(> .wc-docs-entry) + .wc-docs-scroll-document__item-body > :first-child", [("margin-top", "0")]),
+            Self.rule(".wc-docs-scroll-document__section--structural + #log", [("margin-top", "52px")]),
             Self.rule(".wc-docs-entry", [("display", "flex"), ("flex-wrap", "wrap"), ("align-items", "center"), ("gap", "6px 12px")]),
             Self.rule(".wc-docs-entry__number", [("font-size", ".8rem"), ("font-variant-numeric", "tabular-nums"), ("color", muted), ("text-decoration", "none")]),
             Self.rule(".wc-docs-entry__number:hover", [("text-decoration", "underline")]),
