@@ -565,6 +565,8 @@ public extension DocsHome {
             let views = Array(views.prefix(Self.most))
             func held(_ view: View) -> Int { items.filter { $0.views.contains(view.id) }.count }
             let first = views.first { held($0) > 0 }?.id
+            // one choice per block: two on a page must not share a group
+            let group = "\(b)-\(heading.title)"
             return DocsHome.section(heading) {
                 [
                     HTML.div(["class": b]) {
@@ -572,7 +574,7 @@ public extension DocsHome {
                             HTML.el(.legend) { HTML.text(heading.title) }
                             for (index, view) in views.enumerated() {
                                 HTML.label {
-                                    HTML.el(.input, HTML.attrs(["type": "radio", "name": b, "value": "\(index)"], .bool("checked", view.id == first)))
+                                    HTML.el(.input, HTML.attrs(["type": "radio", "name": group, "value": "\(index)"], .bool("checked", view.id == first)))
                                     HTML.span { HTML.text("\(view.label) \(held(view))") }
                                 }
                             }

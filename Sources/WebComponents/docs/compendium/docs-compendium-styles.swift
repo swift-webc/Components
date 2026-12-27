@@ -179,7 +179,7 @@ public extension DocsCompendium {
             Self.rule(".wc-docs-scroll-document__item:has(> .wc-docs-scroll-document__item-notice > .wc-docs-entry) > .wc-docs-scroll-document__item-header", [("margin", "0")]),
             Self.rule(".wc-docs-scroll-document__item-notice:has(> .wc-docs-entry) + .wc-docs-scroll-document__item-body", [("margin-top", "10px")]),
             Self.rule(".wc-docs-scroll-document__item-notice:has(> .wc-docs-entry) + .wc-docs-scroll-document__item-body > :first-child", [("margin-top", "0")]),
-            Self.rule(".wc-docs-scroll-document__section--structural + #log", [("margin-top", "52px")]),
+            Self.rule(".wc-docs-scroll-document__section--structural + :is(#log, #claims, #evidence, #reconciliation)", [("margin-top", "52px")]),
             Self.rule(".wc-docs-entry", [("display", "flex"), ("flex-wrap", "wrap"), ("align-items", "center"), ("gap", "6px 12px")]),
             Self.rule(".wc-docs-entry__number", [("font-size", ".8rem"), ("font-variant-numeric", "tabular-nums"), ("color", muted), ("text-decoration", "none")]),
             Self.rule(".wc-docs-entry__number:hover", [("text-decoration", "underline")]),

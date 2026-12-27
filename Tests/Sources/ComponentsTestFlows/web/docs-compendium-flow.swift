@@ -448,8 +448,11 @@ enum DocsCompendiumFlowSuite {
             // the feed and the home
             try Expect.equal(held.feed.filter { $0.kind == Compendium.claimKind }.count, 3, "claims.feed")
             try Expect.true(held.feed.contains { $0.kind == Compendium.entryKind && $0.level == .claim }, "claims.feed-level")
-            let home = DocsHome(title: "Home", tree: nil, treeLabel: "", blocks: held.homeBlocks([Compendium.Home.Claims(page(["claims"], "Claims"))]))
-            try Expect.true(compact([home.element].snippet()).contains(">Settled 1<"), "claims.home")
+            let home = DocsHome(title: "Home", tree: nil, treeLabel: "", blocks: held.homeBlocks([Compendium.Home.Inquiries(page(["inquiries"], "Inquiries")), Compendium.Home.Claims(page(["claims"], "Claims"))]))
+            let front = compact([home.element].snippet())
+            try Expect.true(front.contains(">Settled 1<"), "claims.home")
+            // each block's tabs choose for that block alone
+            try Expect.equal(Set(front.components(separatedBy: "type=\"radio\" name=\"").dropFirst().map { $0.prefix { $0 != "\"" } }).count, 2, "claims.home-groups")
 
             // unsound: evidence left out, nothing behind it, drafts weighed, an answer that is not settled
             let unsound = site(
