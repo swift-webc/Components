@@ -383,6 +383,26 @@ enum DocsCompendiumFlowSuite {
             try Expect.equal(order(html[1]), ["old", "new", "waiting"], "stages.pages-as-declared")
             try Expect.equal(order(html[2]), ["new", "waiting"], "stages.newest")
             try Expect.true(html[2].contains("/latest/?kind=decision"), "stages.feed-of-kind")
+
+            // pinned pages in the site's order, one not in the build left out; a section's list never holds its own index
+            let away = page(["decisions", "away"], "Away")
+            let own = page(["decisions", "waiting"], "On waiting")
+            let pinned = decided.homeBlocks([Home.Pinned("Pinned", [.init(own, "Read first"), .init(away), .init(page(["decisions", "old"], "On old"))]), Home.Pinned("None", [.init(away)]), Home.Pages([.decision], own, title: "Others")])
+            let shown = pinned.map { compact([$0.element].snippet()) }
+            try Expect.equal(shown.count, 2, "pinned.empty-left-out")
+            try Expect.equal(order(shown[0]), ["waiting", "old"], "pinned.order")
+            try Expect.true(shown[0].contains("Read first"), "pinned.reason")
+            // the heading's link to the section, then the others
+            try Expect.equal(order(shown[1]), ["waiting", "old", "new"], "pages.titled")
+
+            let portrait = DocsHome.Badges(.init("People"), items: [.init(.init("Ada Lovelace", portrait: "/ada.jpg"), href: "/ada/"), .init(.init("Bob Stone"), href: "/bob/")])
+            let people = compact([portrait.element].snippet())
+            try Expect.true(people.contains("src=\"/ada.jpg\"") && people.contains(">BS<") && !people.contains(">AL<"), "people.portrait")
+
+            var head = DocsPageHead(href: "/a/", label: "A", kind: .chapter, origin: "https://docs.example.com", siteName: "Docs", language: "en", publisher: "Example")
+            try Expect.true(head.structuredData[0].contains("\"author\":{\"@type\":\"Organization\""), "author.publisher")
+            head.author = .init("Ada Lovelace", url: "https://docs.example.com/ada/", role: "Editor")
+            try Expect.true(head.structuredData[0].contains("\"author\":{\"@type\":\"Person\",\"jobTitle\":\"Editor\",\"name\":\"Ada Lovelace\"") && head.structuredData[0].contains("\"publisher\":{\"@type\":\"Organization\""), "author.person")
             return []
         },
         Test(

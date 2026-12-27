@@ -291,6 +291,8 @@ public extension DocsCompendium {
         public let stage: Stage?
         /// Who decides it, by name.
         public let decides: [String]
+        /// A person's portrait, by address.
+        public let portrait: String?
         public let sections: [DocsSection]
 
         public init(
@@ -304,9 +306,11 @@ public extension DocsCompendium {
             revisions: [Revision],
             relations: [Relation] = [],
             provenance: Provenance? = nil,
+            portrait: String? = nil,
             sections: [DocsSection]
         ) {
             self.provenance = provenance
+            self.portrait = portrait
             self.stage = stage
             self.decides = decides
             self.id = id

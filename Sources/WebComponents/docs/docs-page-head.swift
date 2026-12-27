@@ -32,6 +32,36 @@ public struct DocsPageHead: Sendable {
         }
     }
 
+    /// The person who wrote a page, for the author markup.
+    public struct Author: Sendable, Equatable {
+        public var name: String
+        /// The page that says who they are.
+        public var url: String?
+        public var role: String?
+        /// Their profiles elsewhere.
+        public var profiles: [String]
+
+        public init(
+            _ name: String,
+            url: String? = nil,
+            role: String? = nil,
+            profiles: [String] = []
+        ) {
+            self.name = name
+            self.url = url
+            self.role = role
+            self.profiles = profiles
+        }
+
+        var structured: [String: Any] {
+            var out: [String: Any] = ["@type": "Person", "name": name]
+            if let url { out["url"] = url }
+            if let role { out["jobTitle"] = role }
+            if !profiles.isEmpty { out["sameAs"] = profiles }
+            return out
+        }
+    }
+
     public var href: String
     public var label: String
     public var section: String?
@@ -48,6 +78,8 @@ public struct DocsPageHead: Sendable {
     public var publisher: String?
     /// The page that says who the publisher is, for the author markup.
     public var publisherURL: String?
+    /// Nil where it isn't recorded: the publisher then stands as author.
+    public var author: Author?
     /// ISO dates from the page's history (`DocsRevision.history`): its
     /// first and its latest revision.
     public var published: String?
@@ -67,9 +99,11 @@ public struct DocsPageHead: Sendable {
         version: String? = nil,
         publisher: String? = nil,
         publisherURL: String? = nil,
+        author: Author? = nil,
         published: String? = nil,
         modified: String? = nil
     ) {
+        self.author = author
         self.published = published
         self.modified = modified
         self.href = href
@@ -140,6 +174,7 @@ public struct DocsPageHead: Sendable {
                 article["publisher"] = organization
                 article["author"] = organization
             }
+            if let author { article["author"] = author.structured }
             documents.append(article)
         case .page:
             break

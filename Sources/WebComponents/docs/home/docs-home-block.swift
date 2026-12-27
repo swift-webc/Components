@@ -69,21 +69,29 @@ public extension DocsHome {
         }
     }
 
-    /// Who: a round mark with initials, or `AI` for a model.
+    /// Who: a round mark with a portrait or initials, or `AI` for a model.
     struct Person: Sendable, Hashable {
         public let name: String
         public let isModel: Bool
+        /// A portrait's address; without one the initials stand.
+        public let portrait: String?
 
         public init(
             _ name: String,
-            isModel: Bool = false
+            isModel: Bool = false,
+            portrait: String? = nil
         ) {
             self.name = name
             self.isModel = isModel
+            self.portrait = portrait
         }
 
         func mark() -> any HTMLNode {
-            HTML.span(["class": "\(DocsHome.block)__mark\(isModel ? " \(DocsHome.block)__mark--model" : "")", "aria-hidden": "true"]) {
+            // the name stands beside it, so the picture says nothing more
+            if let portrait, !isModel {
+                return HTML.img(src: portrait, alt: "", ["class": "\(DocsHome.block)__mark", "width": "32", "height": "32", "loading": "lazy", "decoding": "async", "referrerpolicy": "no-referrer"])
+            }
+            return HTML.span(["class": "\(DocsHome.block)__mark\(isModel ? " \(DocsHome.block)__mark--model" : "")", "aria-hidden": "true"]) {
                 HTML.text(isModel ? "AI" : FeedPost.Author.initials(name))
             }
         }

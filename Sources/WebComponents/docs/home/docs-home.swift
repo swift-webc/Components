@@ -305,6 +305,7 @@ public struct DocsHome: ReusableComponent {
                 themedRule("\(b)__note", "margin-right: auto; color: \(soft); font-size: var(--wc-size-s, .92rem)"),
                 // who: initials, or AI
                 themedRule("\(b)__mark", "display: inline-grid; place-items: center; flex: none; width: 2rem; height: 2rem; border-radius: 50%; background: color-mix(in oklab, \(Ink.accent) 20%, \(raised)); color: \(ink); font-size: .7rem; font-weight: 650; line-height: 1"),
+                themedRule("img\(b)__mark", "object-fit: cover"),
                 themedRule("\(b)__mark--model", "background: \(raised); box-shadow: inset 0 0 0 1px \(line); color: \(soft)"),
                 themedRule("\(b)__cards", "display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px"),
                 themedRule("\(b)__card", "display: grid; align-content: start; gap: 6px; padding: 16px 18px; border: 1px solid \(line); border-radius: var(--wc-radius-l, 14px); background: \(raised); color: \(ink); text-decoration: none; transition: border-color \(ease)"),

@@ -50,6 +50,56 @@ public extension DocsCompendium {
             }
         }
 
+        /// Pages the site puts forward, each with why, in its own order: an
+        /// editor's choice and not a rule. One the build does not hold is
+        /// left out.
+        public struct Pinned: DocsCompendiumBlock {
+            public struct Item: Sendable {
+                public let page: Site.Page
+                public let reason: String?
+
+                public init(
+                    _ page: Site.Page,
+                    _ reason: String? = nil
+                ) {
+                    self.page = page
+                    self.reason = reason
+                }
+            }
+
+            public let title: String
+            public let items: [Item]
+
+            public init(
+                _ title: String,
+                _ items: [Item]
+            ) {
+                self.title = title
+                self.items = items
+            }
+
+            public func block(
+                from compendium: DocsCompendium,
+                _ presentation: Presentation
+            ) -> (any DocsHomeBlock)? {
+                let records = Dictionary(compendium.records.map { ($0.page.href, $0.kind.label) }, uniquingKeysWith: { first, _ in first })
+                let articles = Set(compendium.articles.map(\.page.href))
+                return DocsHome.Row(
+                    title,
+                    cards: items.compactMap { item in
+                        guard let kind = records[item.page.href] ?? (articles.contains(item.page.href) ? presentation.copy.article : nil) else { return nil }
+                        return .init(
+                            kicker: item.reason ?? kind,
+                            title: item.page.title,
+                            lead: item.page.summary,
+                            href: item.page.href,
+                            meta: item.reason == nil ? nil : kind
+                        )
+                    }
+                )
+            }
+        }
+
         /// Blocks side by side.
         public struct Beside: DocsCompendiumBlock {
             public let parts: [any DocsCompendiumBlock]
@@ -138,7 +188,7 @@ public extension DocsCompendium {
                             title: record.title,
                             href: record.page.href,
                             lead: record.page.summary,
-                            by: compendium.targets(of: record, maker).map { .init($0.title) },
+                            by: compendium.targets(of: record, maker).map { .init($0.title, portrait: $0.portrait) },
                             covers: compendium.targets(of: record, covers).map { .init($0.title, href: $0.page.href) }
                         )
                     }
@@ -220,7 +270,7 @@ public extension DocsCompendium {
                         let works = compendium.incoming(of: record).filter { $0.relation.kind == made }.map(\.record.title)
                         let tie = compendium.outgoing(of: record).first.map { "\($0.relation.kind.label) \($0.record.title)" }
                         return .init(
-                            .init(record.title),
+                            .init(record.title, portrait: record.portrait),
                             href: record.page.href,
                             line: works.isEmpty ? tie ?? record.page.summary : works.joined(separator: ", ")
                         )
@@ -427,13 +477,18 @@ public extension DocsCompendium {
         public struct Pages: DocsCompendiumBlock {
             public let kinds: [RecordKind]
             public let page: Site.Page
+            public let title: String?
 
+            /// `page` is the section they are in, never one of them. A
+            /// `title` of its own heads them, with the section as the link.
             public init(
                 _ kinds: [RecordKind],
-                _ page: Site.Page
+                _ page: Site.Page,
+                title: String? = nil
             ) {
                 self.kinds = kinds
                 self.page = page
+                self.title = title
             }
 
             public func block(
@@ -441,8 +496,8 @@ public extension DocsCompendium {
                 _ presentation: Presentation
             ) -> (any DocsHomeBlock)? {
                 DocsHome.Pages(
-                    .init(page.title),
-                    items: compendium.records.filter { kinds.contains($0.kind) }.map { .init(.init($0.title, href: $0.page.href), lead: $0.page.summary) }
+                    title.map { .init($0, more: .init(page.title, href: page.href)) } ?? .init(page.title),
+                    items: compendium.records.filter { kinds.contains($0.kind) && $0.page.href != page.href }.map { .init(.init($0.title, href: $0.page.href), lead: $0.page.summary) }
                 )
             }
         }
