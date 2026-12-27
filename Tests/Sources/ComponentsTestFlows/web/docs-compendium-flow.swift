@@ -212,7 +212,7 @@ enum DocsCompendiumFlowSuite {
                 [try Expect.notNil(pages.byline(of: try Expect.notNil(pages.record(id), "byline.record"), explained), "byline.\(id)")].snippet()
             }
             let x = try line("x")
-            try Expect.true(x.contains("Conceived by ") && x.contains("href=\"/people/ada/\""), "byline.name-linked")
+            try Expect.true(x.contains("Conceived by <a href=\"/people/ada/\">Ada Author</a>, written out by AI"), "byline.name-linked")
             try Expect.true(x.contains("src=\"/ada.jpg\""), "byline.portrait")
             for part in ["Idea", "Text", "Checked", "Not recorded", "Two chapters are missing."] {
                 try Expect.true(x.contains(part), "byline.card \(part)")

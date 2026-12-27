@@ -42,7 +42,7 @@ public extension DocsCompendium {
                 HTML.img(src: portrait, alt: "", ["class": "wc-docs-byline__portrait", "width": "32", "height": "32"])
             }
             HTML.span(["class": "wc-docs-byline__who"]) {
-                for node in named(authorship.line(language), in: authorship) { node }
+                named(authorship.line(language), in: authorship)
             }
             HoverFacts(
                 id: "authorship-card",
@@ -57,7 +57,7 @@ public extension DocsCompendium {
             ).node()
             if let rendering = authorship.rendering(language) {
                 HTML.p(["class": "wc-docs-byline__rendering"]) {
-                    for node in named(rendering, in: authorship, once: true) { node }
+                    named(rendering, in: authorship, once: true)
                 }
             }
         }
@@ -71,12 +71,13 @@ public extension DocsCompendium {
     }
 
     /// `text` with the names of those in `authorship` linked to their
-    /// pages; `once` links only the first mention.
+    /// pages; `once` links only the first mention. Inline, so that no
+    /// space gets between a link and the comma after it.
     private func named(
         _ text: String,
         in authorship: Authorship,
         once: Bool = false
-    ) -> HTMLFragment {
+    ) -> any HTMLNode {
         var people = (authorship.idea?.people ?? []) + (authorship.text?.people ?? [])
         for check in authorship.checks ?? [] {
             if case .person(let person) = check.by { people.append(person) }
@@ -96,7 +97,7 @@ public extension DocsCompendium {
             if once { break }
         }
         nodes.append(HTML.text(String(rest)))
-        return nodes
+        return HTML.inline { for node in nodes { node } }
     }
 
     /// A part of the explainer page a site writes itself: what it does and
@@ -185,9 +186,11 @@ public extension DocsCompendium {
             case 1: HTML.text(copy.onePageOfKind)
             default: HTML.text(copy.filled(copy.pagesOfKind, ["n": "\(pages.count)"]))
             }
-            for (index, page) in pages.enumerated() {
-                HTML.a(page.href) { HTML.text(page.title) }
-                HTML.text(index == pages.count - 1 ? "." : ", ")
+            HTML.inline {
+                for (index, page) in pages.enumerated() {
+                    HTML.a(page.href) { HTML.text(page.title) }
+                    HTML.text(index == pages.count - 1 ? "." : ", ")
+                }
             }
         }
     }
