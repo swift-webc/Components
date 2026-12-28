@@ -51,7 +51,8 @@ public struct DocsScrollDocument: SelectableComponent {
 
     public var resolvedContent: ArticleItem.ReferenceResolved {
         CitationResolver.resolve(
-            from: unresolvedContentContainerChildren()
+            from: unresolvedContentContainerChildren(),
+            lexicon: lexicon.citations
         )
     }
 

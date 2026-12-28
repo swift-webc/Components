@@ -180,6 +180,67 @@ public enum DocsProse {
         }
     }
 
+    // MARK: - with citations
+
+    // The same again for text that cites: the markup as above, and each
+    // citation a node, with its card and its place in the references.
+
+    public static func text(
+        cited text: CitedHTML
+    ) -> any HTMLNode {
+        HTML.p { text.inline }
+    }
+
+    public static func list(
+        cited items: [CitedHTML]
+    ) -> any HTMLNode {
+        HTML.ul {
+            for item in items {
+                HTML.li { item.inline }
+            }
+        }
+    }
+
+    public static func numbered(
+        cited items: [CitedHTML]
+    ) -> any HTMLNode {
+        HTML.ol {
+            for item in items {
+                HTML.li { item.inline }
+            }
+        }
+    }
+
+    public static func table(
+        head: [String],
+        cited rows: [[CitedHTML]],
+        caption: CitedHTML? = nil
+    ) -> any HTMLNode {
+        HTML.div(["class": "wc-docs-table"]) {
+            HTML.table {
+                if let caption {
+                    HTML.el(.caption, ["class": "wc-docs-table__caption"]) { caption.inline }
+                }
+                HTML.thead {
+                    HTML.tr {
+                        for cell in head {
+                            HTML.th { HTML.text(cell) }
+                        }
+                    }
+                }
+                HTML.tbody {
+                    for row in rows {
+                        HTML.tr {
+                            for cell in row {
+                                HTML.td { cell.inline }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     /// The point of a page, set apart from its running text.
     public static func callout(
         _ label: String,

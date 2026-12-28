@@ -17,6 +17,8 @@ public struct DocsLexicon: Sendable {
     public let contentKicker: String
 
     public let referencesTitle: String
+    /// The words on a citation's card.
+    public let citations: CitationLexicon
     public let footnotesTitle: String
 
     public let searchProjectsPlaceholder: String
@@ -139,8 +141,10 @@ public struct DocsLexicon: Sendable {
         definitionPluralLabel: String,
         definitionRelatedLinksLabel: String,
         reading: Reading = .english,
-        wayfinding: Wayfinding.Copy = .english
+        wayfinding: Wayfinding.Copy = .english,
+        citations: CitationLexicon = .english
     ) {
+        self.citations = citations
         self.wayfinding = wayfinding
         self.docs = docs
         self.allDocs = allDocs
@@ -299,6 +303,7 @@ public struct DocsLexicon: Sendable {
         definitionPluralLabel: "Definities",
         definitionRelatedLinksLabel: "Raadpleeg ook",
         reading: .dutch,
-        wayfinding: .dutch
+        wayfinding: .dutch,
+        citations: .dutch
     )
 }

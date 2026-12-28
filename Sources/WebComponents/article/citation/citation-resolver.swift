@@ -3,7 +3,8 @@ import References
 
 public enum CitationResolver {
     public static func resolve(
-        from nodes: HTMLFragment
+        from nodes: HTMLFragment,
+        lexicon: CitationLexicon = .dutch
     ) -> ArticleItem.ReferenceResolved {
         var occurrence: Int = 0
 
@@ -23,7 +24,7 @@ public enum CitationResolver {
             _ cite: Citation
         ) {
             let id = cite.reference.public_name_or_id
-            guard !id.isEmpty else { return }
+            guard !id.isEmpty, cite.presentation.listed else { return }
 
             occurrence += 1
             let n = occurrence
@@ -126,6 +127,7 @@ public enum CitationResolver {
         }
 
         var renderOccurrence: Int = 0
+        var unlistedOccurrence: Int = 0
 
         func resolvedCitationNode(
             number: Int,
@@ -138,7 +140,25 @@ public enum CitationResolver {
                 number: number,
                 comments: commentsByID[id] ?? [],
                 anchorHref: "#ref-\(id)",
-                includeStyles: false
+                includeStyles: false,
+                presentation: cite.presentation,
+                lexicon: lexicon
+            ).node()
+        }
+
+        /// Outside the list and its numbering.
+        func unlistedCitationNode(
+            _ cite: Citation
+        ) -> any HTMLNode {
+            unlistedOccurrence += 1
+
+            return ReferencePreviewLink(
+                reference: cite.reference,
+                number: unlistedOccurrence,
+                comments: cite.comment.map { [.init(pointers: [], locators: cite.locators, text: $0)] } ?? [],
+                includeStyles: false,
+                presentation: cite.presentation,
+                lexicon: lexicon
             ).node()
         }
 
@@ -160,6 +180,10 @@ public enum CitationResolver {
             if let cite = node as? Citation {
                 let id = cite.reference.public_name_or_id
                 guard !id.isEmpty else { return node }
+
+                guard cite.presentation.listed else {
+                    return unlistedCitationNode(cite)
+                }
 
                 renderOccurrence += 1
 

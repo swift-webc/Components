@@ -14,6 +14,7 @@ enum WebComponentsFlowSuite {
         .suite(ShapeParentSemanticFlowSuite.suite),
         .suite(LegalDocumentFlowSuite.suite),
         .suite(DocumentEnumerationParityFlowSuite.suite),
+        .suite(CitationPresentationFlowSuite.suite),
         .suite(SiteMacroFlowSuite.suite),
         .suite(DocsSiteAppFlowSuite.suite),
         .suite(DocsCompendiumFlowSuite.suite),

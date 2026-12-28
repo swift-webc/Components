@@ -43,6 +43,26 @@ public extension HTML {
 }
 
 public extension Referencable {
+    /// Cited by name in the running text, with the card on hover.
+    func cited(
+        _ label: String,
+        to destination: Citation.Presentation.Destination = .source,
+        excerpt: Citation.Excerpt? = nil,
+        listed: Bool = true,
+        comment: String? = nil
+    ) -> Citation {
+        Citation(
+            self,
+            comment: comment,
+            presentation: .named(
+                label,
+                to: destination,
+                excerpt: excerpt,
+                listed: listed
+            )
+        )
+    }
+
     func cite(
         locators: [ReferenceLocator] = [],
         comment: String? = nil

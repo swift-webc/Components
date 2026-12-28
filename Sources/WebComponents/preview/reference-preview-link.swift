@@ -19,6 +19,10 @@ public struct ReferencePreviewLink: ReusableComponent, Sendable {
         static let commentPointer = "wc-reference-preview__comment-pointer"
         static let footer = "wc-reference-preview__footer"
         static let anchorLink = "wc-reference-preview__anchor-link"
+        static let named = "wc-reference-preview--named"
+        static let claim = "wc-reference-preview__claim"
+        static let quote = "wc-reference-preview__quote"
+        static let withheld = "wc-reference-preview__withheld"
     }
 
     public let reference: any Referencable
@@ -26,14 +30,20 @@ public struct ReferencePreviewLink: ReusableComponent, Sendable {
     public let comments: [Reference.Comment]
     public let anchorHref: String?
     public let includeStyles: Bool
+    public let presentation: Citation.Presentation
+    public let lexicon: CitationLexicon
 
     public init(
         reference: any Referencable,
         number: Int,
         comments: [Reference.Comment] = [],
         anchorHref: String? = nil,
-        includeStyles: Bool = true
+        includeStyles: Bool = true,
+        presentation: Citation.Presentation = .numbered,
+        lexicon: CitationLexicon = .dutch
     ) {
+        self.presentation = presentation
+        self.lexicon = lexicon
         self.reference = reference
         self.number = number
         self.comments = comments
@@ -42,7 +52,14 @@ public struct ReferencePreviewLink: ReusableComponent, Sendable {
     }
 
     public var nodes: ReusableComponentNodes {
-        let cardID = "reference-preview-\(number)"
+        if case .text(let label) = presentation.label {
+            return .body(
+                [namedNode(label)],
+                stylesheets: includeStyles ? [Self.stylesheet()] : []
+            )
+        }
+
+        let cardID = self.cardID
 
         return .body(
             [
@@ -50,49 +67,21 @@ public struct ReferencePreviewLink: ReusableComponent, Sendable {
                     [
                         "class": "\(ClassName.root) cite",
                         "data-cite": "\(number)",
-                        "id": "cite-\(number)"
+                        "id": rootID
                     ]
                 ) {
                     HTML.button(
                         [
                             "class": ClassName.trigger,
                             "type": "button",
-                            "aria-label": "Toon bron \(number)",
+                            "aria-label": "\(lexicon.show) \(number)",
                             "aria-describedby": cardID
                         ]
                     ) {
                         HTML.text("[\(number)]")
                     }
 
-                    HTML.span(
-                        [
-                            "class": ClassName.card,
-                            "id": cardID,
-                            "role": "note",
-                            "data-supplement": ""
-                        ]
-                    ) {
-                        HTML.span([ "class": ClassName.eyebrow ]) {
-                            HTML.text("Bron \(number)")
-                        }
-
-                        titleNode()
-
-                        metaNodes()
-
-                        commentNodes()
-
-                        if let anchorHref, !anchorHref.isEmpty {
-                            HTML.span([ "class": ClassName.footer ]) {
-                                HTML.a(
-                                    anchorHref,
-                                    [ "class": ClassName.anchorLink ]
-                                ) {
-                                    HTML.text("Naar referentieblok")
-                                }
-                            }
-                        }
-                    }
+                    cardNode(eyebrow: "\(lexicon.source) \(number)")
                 }
             ],
             stylesheets: includeStyles ? [Self.stylesheet()] : []
@@ -101,6 +90,153 @@ public struct ReferencePreviewLink: ReusableComponent, Sendable {
 
     public func node() -> any HTMLNode {
         nodes.body[0]
+    }
+
+    // Numbers inside and outside the list run separately, so ids do too.
+    private var rootID: String {
+        presentation.listed ? "cite-\(number)" : "cite-unlisted-\(number)"
+    }
+
+    private var cardID: String {
+        presentation.listed ? "reference-preview-\(number)" : "reference-preview-unlisted-\(number)"
+    }
+
+    private func namedNode(
+        _ label: String
+    ) -> any HTMLNode {
+        HTML.span(
+            [
+                "class": "\(ClassName.root) \(ClassName.named) cite",
+                "data-cite": "\(number)",
+                "id": rootID
+            ]
+        ) {
+            HTML.a(
+                Self.href(presentation, reference: reference, anchor: anchorHref),
+                [
+                    "class": ClassName.trigger,
+                    "aria-describedby": cardID
+                ]
+            ) {
+                HTML.text(label)
+            }
+
+            cardNode(eyebrow: lexicon.source)
+        }
+    }
+
+    private static func href(
+        _ presentation: Citation.Presentation,
+        reference: any Referencable,
+        anchor: String?
+    ) -> String {
+        let anchor = anchor ?? "#ref-\(reference.public_name_or_id)"
+
+        return switch presentation.destination {
+        case .page(let href): href
+        case .source: reference.url.isEmpty ? anchor : reference.url
+        case .references: presentation.listed ? anchor : reference.url
+        }
+    }
+
+    /// A named citation nothing has resolved: the link, without a card.
+    static func bareLink(
+        _ citation: Citation
+    ) -> any HTMLNode {
+        guard case .text(let label) = citation.presentation.label else {
+            return citation
+        }
+
+        return HTML.a(
+            href(citation.presentation, reference: citation.reference, anchor: nil),
+            ["class": "cite"]
+        ) {
+            HTML.text(label)
+        }
+    }
+
+    private func cardNode(
+        eyebrow: String
+    ) -> any HTMLNode {
+        HTML.span(
+            [
+                "class": ClassName.card,
+                "id": cardID,
+                "role": "note",
+                "data-supplement": ""
+            ]
+        ) {
+            HTML.span([ "class": ClassName.eyebrow ]) {
+                HTML.text(eyebrow)
+            }
+
+            titleNode()
+
+            metaNodes()
+
+            if let excerpt = presentation.excerpt {
+                excerptNode(excerpt)
+            }
+
+            commentNodes()
+
+            if let footer {
+                HTML.span([ "class": ClassName.footer ]) {
+                    HTML.a(
+                        footer.href,
+                        [ "class": ClassName.anchorLink ]
+                    ) {
+                        HTML.text(footer.label)
+                    }
+                }
+            }
+        }
+    }
+
+    private var footer: (href: String, label: String)? {
+        if case .page(let href) = presentation.destination {
+            return (href, lexicon.toPage)
+        }
+
+        guard presentation.listed, let anchorHref, !anchorHref.isEmpty else {
+            return nil
+        }
+
+        return (anchorHref, lexicon.toReferences)
+    }
+
+    private static func quoteAttributes(
+        _ language: String?
+    ) -> HTMLAttribute {
+        guard let language else {
+            return ["class": ClassName.quote]
+        }
+
+        return ["class": ClassName.quote, "lang": language]
+    }
+
+    private func excerptNode(
+        _ excerpt: Citation.Excerpt
+    ) -> any HTMLNode {
+        HTML.span([ "class": ClassName.claim ]) {
+            HTMLInlineGroup(excerpt.claim)
+
+            switch excerpt.quote {
+            case .words(let words, let language):
+                HTML.el(
+                    .q,
+                    Self.quoteAttributes(language)
+                ) {
+                    HTML.text(words)
+                }
+            case .withheld:
+                HTML.span([ "class": ClassName.withheld ]) {
+                    HTML.text(lexicon.withheld)
+                }
+            case nil:
+                HTML.text("")
+            }
+        }
     }
 
     private func titleNode() -> any HTMLNode {
@@ -139,6 +275,12 @@ public struct ReferencePreviewLink: ReusableComponent, Sendable {
                     ]
                 ) {
                     HTML.text(date)
+                }
+            }
+
+            if let standing = presentation.excerpt?.standing, !standing.isEmpty {
+                HTML.span([ "class": ClassName.metaItem ]) {
+                    HTML.text(standing)
                 }
             }
 
@@ -262,6 +404,42 @@ public struct ReferencePreviewLink: ReusableComponent, Sendable {
                     CSS.decl("color", "var(--wc-reference-preview-accent)"),
                     CSS.decl("text-decoration", "none"),
                     CSS.decl("cursor", "pointer")
+                ),
+
+                // by name in the running text: a link like any other
+                CSS.rule(
+                    ".\(ClassName.named)",
+                    CSS.decl("display", "inline"),
+                    CSS.decl("vertical-align", "baseline"),
+                    CSS.decl("line-height", "inherit")
+                ),
+
+                CSS.rule(
+                    ".\(ClassName.named) .\(ClassName.trigger)",
+                    CSS.decl("font-size", "inherit"),
+                    CSS.decl("line-height", "inherit"),
+                    CSS.decl("text-decoration", "underline"),
+                    CSS.decl("text-decoration-thickness", ".06em"),
+                    CSS.decl("text-underline-offset", ".16em")
+                ),
+
+                CSS.rule(
+                    ".\(ClassName.claim)",
+                    CSS.decl("display", "grid"),
+                    CSS.decl("gap", "6px"),
+                    CSS.decl("font-size", ".86rem"),
+                    CSS.decl("line-height", "1.45")
+                ),
+
+                CSS.rule(
+                    ".\(ClassName.quote), .\(ClassName.withheld)",
+                    CSS.decl("display", "block"),
+                    CSS.decl("color", "var(--wc-reference-preview-muted)")
+                ),
+
+                CSS.rule(
+                    ".\(ClassName.quote)",
+                    CSS.decl("font-style", "italic")
                 ),
 
                 CSS.rule(
