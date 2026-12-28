@@ -7,6 +7,21 @@ import WebComponents
 enum EditorialComponentCompositionFlowSuite {
     static let suite = TestSuite("editorial-component-composition", title: "Editorial component composition flows", tests: [
         Test(
+            "editorial.note",
+            title: "An editor's note frames its passage, says what is open and keeps its type",
+            tags: ["component", "editorial", "webcomponents"]
+        ) {
+            Step("the note is a typed node inside the frame, with the passage after it") {
+                let framed = EditorialNote.around(.rewrite, "own example", by: "Levi") { HTML.p { HTML.text("The passage") } }
+                let children = try Expect.notNil((framed as? HTMLElement)?.children, "editorial.note.frame")
+                try Expect.equal((children.first as? any UnpublishedNode)?.pending, "rewrite: own example", "editorial.note.type")
+                let html = [framed].snippet()
+                for part in ["Herschrijven (Levi)", "own example", "The passage", "data-unpublished=\"rewrite\""] {
+                    try Expect.true(html.contains(part), "editorial.note.\(part)")
+                }
+            }
+        },
+        Test(
             "editorial.semantic-nested-component",
             title:
                 "Example code block composes editorial header content and dependencies semantically",
