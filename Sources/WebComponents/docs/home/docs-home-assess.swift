@@ -96,7 +96,7 @@ public extension DocsHome {
             let control = "min-height: 36px; padding: 5px 13px; border: 1px solid \(Ink.line); border-radius: 999px; background: \(Ink.raised); color: \(Ink.text); font: inherit; font-size: \(Ink.small)"
             return CSSStyleSheet(
                 rules: [
-                    themedRule(b, "display: grid; gap: 20px; min-width: 0"),
+                    themedRule(b, "display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; min-width: 0"),
                     themedRule("\(b) [hidden]", "display: none"),
                     themedRule("\(b)__about", "margin: 0; max-width: var(--wc-measure, 44rem); color: \(Ink.soft)"),
                     themedRule("\(b)__text", "max-width: var(--wc-measure, 44rem)"),

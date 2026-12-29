@@ -239,7 +239,7 @@ public extension DocsHome {
             let control = "min-height: 38px; border: 1px solid \(Ink.line); background: \(Ink.raised); color: \(Ink.text); font: inherit; font-size: \(Ink.small)"
             return CSSStyleSheet(
                 rules: [
-                    themedRule(b, "display: grid; gap: 28px; min-width: 0"),
+                    themedRule(b, "display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; min-width: 0"),
                     themedRule("\(b)__controls", "display: flex; flex-wrap: wrap; align-items: end; gap: 12px 18px"),
                     themedRule("\(b)__controls[hidden], \(b) [hidden]", "display: none"),
                     themedRule("\(b)__search", "\(control); flex: 1 1 16rem; min-width: 0; padding: 8px 14px; border-radius: 999px"),
@@ -253,7 +253,7 @@ public extension DocsHome {
                     themedRule("\(b)__choice button[aria-pressed=true]", "border-color: \(Ink.accent); background: color-mix(in oklab, \(Ink.accent) 16%, transparent); font-weight: \(Ink.strong)"),
                     themedRule("\(b)__search:focus-visible, \(b)__menu select:focus-visible, \(b)__choice button:focus-visible, \(b) a:focus-visible, \(b) summary:focus-visible", Ink.focus),
                     themedRule("\(b)__shown", "flex-basis: 100%; margin: 0; color: \(Ink.soft); font-size: \(Ink.small); font-variant-numeric: tabular-nums"),
-                    themedRule("\(b)__group", "display: grid; gap: 4px; min-width: 0"),
+                    themedRule("\(b)__group", "display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; min-width: 0"),
                     themedRule("\(b)__heading", "margin: 0; font-size: var(--wc-size-xl, 1.5rem)"),
                     themedRule("\(b)__note, \(b)__nothing", "margin: 0; color: \(Ink.soft); font-size: \(Ink.small)"),
                     themedRule("\(b)__items", "list-style: none; margin: 8px 0 0; padding: 0; border-top: 1px solid \(Ink.line)"),
