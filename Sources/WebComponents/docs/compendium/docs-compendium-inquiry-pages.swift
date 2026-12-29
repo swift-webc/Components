@@ -21,7 +21,7 @@ public extension DocsCompendium {
             description: inquiry.page.summary ?? inquiry.why ?? "",
             href: inquiry.page.href,
             notice: {
-                [compendium.answerCard(inquiry, copy), compendium.profile(inquiry, copy)].compactMap { $0 }
+                [compendium.answerCard(inquiry, copy), compendium.profile(inquiry, copy, assess: presentation.assessHref)].compactMap { $0 }
             },
             sections: [
                 why(inquiry, copy),
@@ -36,7 +36,8 @@ public extension DocsCompendium {
                     id: "log",
                     title: words.entries,
                     summary: entries.isEmpty ? words.entriesEmpty : words.entriesSummary,
-                    items: entries.enumerated().map { item($0.element, number: $0.offset + 1, on: inquiry.id, answers: inquiry.answer == .entry($0.element.id), copy) }
+                    items: entries.enumerated().map { item($0.element, number: $0.offset + 1, on: inquiry.id, answers: inquiry.answer == .entry($0.element.id), copy) },
+                    contents: .itself
                 ),
                 outcome(inquiry, presentation),
             ].compactMap { $0 },
@@ -89,7 +90,8 @@ public extension DocsCompendium {
     /// The facts of an inquiry, a row each.
     func profile(
         _ inquiry: Inquiry,
-        _ copy: Copy = .english
+        _ copy: Copy = .english,
+        assess: String? = nil
     ) -> any HTMLNode {
         let words = copy.inquiries
         let entries = entries(on: inquiry.id)
@@ -119,7 +121,7 @@ public extension DocsCompendium {
             Self.fact(words.log) {
                 [
                     HTML.a("#log") { HTML.text(counted) },
-                    drafts > 0 ? Self.chip(copy.filled(words.unassessed, ["n": "\(drafts)"]), "draft") : nil,
+                    drafts > 0 ? Self.waiting(drafts, on: inquiry.id, assess, copy) : nil,
                 ].compactMap { $0 }
             }
         }
@@ -137,6 +139,19 @@ public extension DocsCompendium {
             chip(words.impacts[impact.level.rawValue] ?? impact.level.rawValue, "impact-\(impact.level.rawValue)"),
             impact.text.map { text in HTML.span { HTML.text(text) } },
         ].compactMap { $0 }
+    }
+
+    /// How many are not assessed; with a page to assess them on
+    /// (`Presentation.assessHref`), the way there.
+    internal static func waiting(
+        _ count: Int,
+        on id: String,
+        _ assess: String?,
+        _ copy: Copy
+    ) -> any HTMLNode {
+        let label = copy.filled(copy.inquiries.unassessed, ["n": "\(count)"])
+        guard let assess else { return chip(label, "draft") }
+        return HTML.a("\(assess)?\(Index.Assess.facet)=\(id)", ["class": "wc-docs-chip wc-docs-chip--draft"]) { HTML.text(label) }
     }
 
     /// Who assessed it and when, or that nobody has.
@@ -197,11 +212,16 @@ public extension DocsCompendium {
         _ title: String,
         _ href: String,
         tag: String? = nil,
-        note: String? = nil
+        note: String? = nil,
+        card: HoverPreview? = nil
     ) -> any HTMLNode {
         HTML.li {
             HTML.span(["class": "wc-docs-meta__label"]) { HTML.text(label + " ") }
-            HTML.a(href) { HTML.text(title) }
+            if let card {
+                HoverPreviewLink(href: href, label: [HTML.text(title)], preview: card).node()
+            } else {
+                HTML.a(href) { HTML.text(title) }
+            }
             if let tag {
                 HTML.text(" ")
                 HTML.span(["class": "wc-docs-tag"]) { HTML.text(tag) }
@@ -246,11 +266,11 @@ public extension DocsCompendium {
         switch pin.target {
         case .record(let id):
             return record(id).map { record in
-                Self.linked(label, record.title, record.page.href, tag: record.kind.label, note: pin.at.map { copy.filled(copy.asOf, ["date": $0.label(copy)]) })
+                Self.linked(label, record.title, record.page.href, tag: record.kind.label, note: pin.at.map { copy.filled(copy.asOf, ["date": $0.label(copy)]) }, card: Self.card(record))
             }
         case .entry(let id):
             guard let entry = entry(id), let href = href(of: entry) else { return nil }
-            return Self.linked(label, entry.title, href, tag: copy.inquiries.entry, note: "\(entry.authorship.signature), \(entry.day.label(copy))")
+            return Self.linked(label, entry.title, href, tag: copy.inquiries.entry, note: "\(entry.authorship.signature), \(entry.day.label(copy))", card: Self.card(entry, copy))
         }
     }
 
@@ -275,7 +295,7 @@ public extension DocsCompendium {
                                 }
                                 for origin in inquiry.from {
                                     if let parent = compendium.inquiry(origin) {
-                                        Self.linked(words.cameFrom, parent.title, parent.page.href, tag: Self.standing(parent, copy))
+                                        Self.linked(words.cameFrom, parent.title, parent.page.href, tag: Self.standing(parent, copy), card: Self.card(parent, copy))
                                     } else if let entry = compendium.entry(origin) {
                                         for parent in entry.inquiries.filter({ $0 != inquiry.id }).compactMap({ compendium.inquiry($0) }) {
                                             Self.linked("\(words.cameFrom) \(words.viaEntry)", parent.title, "\(parent.page.href)#\(entry.id)", note: "\(entry.authorship.signature), \(entry.day.label(copy))")
@@ -283,7 +303,7 @@ public extension DocsCompendium {
                                     }
                                 }
                                 for record in inquiry.about.compactMap({ compendium.record($0) }) {
-                                    Self.linked(words.concerns, record.title, record.page.href, tag: record.kind.label)
+                                    Self.linked(words.concerns, record.title, record.page.href, tag: record.kind.label, card: Self.card(record))
                                 }
                             },
                         ]
@@ -332,8 +352,8 @@ public extension DocsCompendium {
             body: {
                 let lines = entry.rests.compactMap { compendium.pinned($0, words.restsOn, copy) }
                     + entry.cites.map { Self.cited($0, words.restsOn) }
-                    + others.map { Self.linked(words.alsoOn, $0.title, "\($0.page.href)#\(entry.id)", tag: Self.standing($0, copy)) }
-                    + claims.map { Self.linked(copy.claims.bearings[$0.tie.bearing.rawValue] ?? $0.tie.bearing.rawValue, $0.claim.title, "\($0.claim.page.href)#\(entry.id)", tag: compendium.standing($0.claim, copy)) }
+                    + others.map { Self.linked(words.alsoOn, $0.title, "\($0.page.href)#\(entry.id)", tag: Self.standing($0, copy), card: Self.card($0, copy)) }
+                    + claims.map { Self.linked(copy.claims.bearings[$0.tie.bearing.rawValue] ?? $0.tie.bearing.rawValue, $0.claim.title, "\($0.claim.page.href)#\(entry.id)", tag: compendium.standing($0.claim, copy), card: compendium.card($0.claim, copy)) }
                 return entry.text.map { paragraph in HTML.p { HTML.text(paragraph) } }
                     + (lines.isEmpty ? [] : [HTML.ul(["class": "wc-docs-meta"]) { lines }])
             }
@@ -361,7 +381,7 @@ public extension DocsCompendium {
                             + [
                                 HTML.ul(["class": "wc-docs-meta"]) {
                                     for other in followUps {
-                                        Self.linked(words.ledTo, other.title, other.page.href, tag: Self.standing(other, copy))
+                                        Self.linked(words.ledTo, other.title, other.page.href, tag: Self.standing(other, copy), card: Self.card(other, copy))
                                     }
                                     for article in used {
                                         Self.linked(words.usedIn, article.page.title, article.page.href, tag: copy.article, note: article.day.label(copy))
@@ -394,7 +414,7 @@ public extension DocsCompendium {
                 [
                     HTML.ul(["class": "wc-docs-meta"]) {
                         for inquiry in asked {
-                            Self.linked(words.inquiry, inquiry.title, inquiry.page.href, tag: Self.standing(inquiry, copy))
+                            Self.linked(words.inquiry, inquiry.title, inquiry.page.href, tag: Self.standing(inquiry, copy), card: Self.card(inquiry, copy))
                         }
                     },
                 ]

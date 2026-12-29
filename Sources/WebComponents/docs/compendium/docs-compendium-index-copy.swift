@@ -33,6 +33,13 @@ public extension DocsCompendium {
         public var usedOnMany: String
         public var unused: String
 
+        // what nobody has assessed
+        public var assess: String
+        public var assessOn: String
+        public var searchEntries: String
+        public var readOn: String
+        public var assessing: DocsHome.Assess.Copy
+
         public static let english = IndexCopy(
             all: "All",
             order: "Order",
@@ -65,7 +72,21 @@ public extension DocsCompendium {
             retracted: "Retracted",
             usedOnOne: "Used on 1 page",
             usedOnMany: "Used on {n} pages",
-            unused: "Not used on a page yet"
+            unused: "Not used on a page yet",
+            assess: "Entries nobody has assessed",
+            assessOn: "Claim or inquiry",
+            searchEntries: "Search the entries",
+            readOn: "Read on",
+            assessing: .init(
+                stands: "Stands",
+                fails: "Does not stand",
+                remark: "Remark",
+                marked: "{n} marked",
+                copy: "Copy the marks",
+                copied: "Copied",
+                clear: "Clear all",
+                about: "Read an entry against what it rests on, and mark whether it stands. Your marks stay in this browser until you copy them and hand them over; the site changes when they are written in."
+            )
         )
 
         public static let dutch = IndexCopy(
@@ -100,7 +121,21 @@ public extension DocsCompendium {
             retracted: "Teruggetrokken",
             usedOnOne: "Gebruikt op 1 pagina",
             usedOnMany: "Gebruikt op {n} pagina's",
-            unused: "Nog op geen pagina gebruikt"
+            unused: "Nog op geen pagina gebruikt",
+            assess: "Nog niet beoordeeld",
+            assessOn: "Stelling of vraag",
+            searchEntries: "Zoek in de bijdragen",
+            readOn: "Lees verder",
+            assessing: .init(
+                stands: "Klopt",
+                fails: "Klopt niet",
+                remark: "Opmerking",
+                marked: "{n} beoordeeld",
+                copy: "Kopieer de oordelen",
+                copied: "Gekopieerd",
+                clear: "Wis alles",
+                about: "Leg een bijdrage naast waar ze op steunt en geef aan of ze klopt. Je oordelen blijven in deze browser tot je ze kopieert en doorgeeft; de site verandert pas als ze zijn verwerkt."
+            )
         )
     }
 }

@@ -39,7 +39,7 @@ public extension DocsCompendium {
                         .init(
                             copy.claims.verdicts[verdict.rawValue] ?? verdict.rawValue,
                             note: words.verdicts[verdict.rawValue],
-                            items: held.filter { $0.verdict == verdict }.map { row($0.claim, verdict, $0.last, compendium, copy) }
+                            items: held.filter { $0.verdict == verdict }.map { row($0.claim, verdict, $0.last, compendium, presentation) }
                         )
                     },
                     facets: [
@@ -55,8 +55,9 @@ public extension DocsCompendium {
                 _ verdict: Claim.Verdict,
                 _ last: Day,
                 _ compendium: DocsCompendium,
-                _ copy: Copy
+                _ presentation: Presentation
             ) -> DocsHome.Register.Item {
+                let copy = presentation.copy
                 let b = DocsHome.Register.block
                 let evidence = compendium.evidence(on: claim.id)
                 let drafts = evidence.filter { $0.entry.assessed == nil }.count
@@ -90,11 +91,14 @@ public extension DocsCompendium {
                         HTML.div(["class": "\(b)__sides"]) {
                             side(.supports)
                             side(.contradicts)
+                            if evidence.contains(where: { $0.tie.bearing == .qualifies }) {
+                                side(.qualifies)
+                            }
                         },
                         HTML.p(["class": "\(b)__facts"]) {
                             HTML.span { HTML.text(copy.filled(copy.index.lastActivity, ["date": last.label(copy)])) }
                             if drafts > 0 {
-                                HTML.span { HTML.text(copy.filled(copy.inquiries.unassessed, ["n": "\(drafts)"])) }
+                                DocsCompendium.waiting(drafts, on: claim.id, presentation.assessHref, copy)
                             }
                         },
                     ]

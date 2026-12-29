@@ -187,6 +187,9 @@ public struct DocsCategory: Sendable {
         NavigationStructure(
             roots: sections.flatMap { section in
                 switch section.presentation {
+                case .chapter where section.contents == .itself:
+                    return [NavigationNode(label: section.title, path: "#\(section.id)")]
+
                 case .chapter, .group:
                     return [
                         NavigationNode(
@@ -214,11 +217,20 @@ public struct DocsCategory: Sendable {
 }
 
 public struct DocsSection: Sendable {
+    /// What a chapter section puts in the page's contents.
+    public enum Contents: Sendable {
+        case items
+        /// One line for the section: a log, whose items are many and are
+        /// reached from elsewhere.
+        case itself
+    }
+
     public let id: String
     public let title: String
     public let summary: String?
     public let items: [DocsItem]
     public let presentation: DocsSectionPresentation
+    public let contents: Contents
     public let visibility: Set<BuildEnvironment>
 
     public init(
@@ -227,8 +239,10 @@ public struct DocsSection: Sendable {
         summary: String? = nil,
         items: [DocsItem],
         presentation: DocsSectionPresentation = .chapter,
+        contents: Contents = .items,
         visibility: Set<BuildEnvironment> = DocsVisibility.live
     ) {
+        self.contents = contents
         self.id = id
         self.title = title
         self.summary = summary
@@ -258,6 +272,7 @@ public struct DocsSection: Sendable {
                 item.visible(in: environment)
             },
             presentation: presentation,
+            contents: contents,
             visibility: visibility
         )
     }

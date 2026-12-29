@@ -445,6 +445,48 @@ enum DocsCompendiumFlowSuite {
             return [.field("short name", paper.shortName)]
         },
         Test(
+            "docs-compendium.assess",
+            title: "what nobody has assessed stands on one page, once each, where it matters most; a long log is one line in the contents; what qualifies a claim is shown with it; our own pages have cards",
+            tags: ["docs", "compendium"]
+        ) {
+            let paper = _TestRefs.beyond_cortisol
+            let entries: [Compendium.InquiryEntry] = [
+                .init(id: "both", first, .reading, "Bears on two", by: model, bears: [.supports("minor"), .qualifies("major", "Only in part.")], cites: [.init(paper, at: "p. 9")], ["One.", "Two."]),
+                .init(id: "own", first, .reading, "Rests on ours", by: model, bears: [.contradicts("minor")], rests: [.init("technique")], ["Text."]),
+                .init(id: "done", first, .reading, "Read already", by: model, bears: [.supports("minor")], assessed: .init(by: "Ada Author", second), ["Text."]),
+            ]
+            func claim(_ id: String, _ level: Compendium.Inquiry.Impact.Level) -> Compendium.Claim {
+                .init(id: id, page: page(["claims", id], "It is \(id)."), category: kindOf, impact: .init(level), stated: first, by: ada, refutedBy: "One clear case.")
+            }
+            let site = Compendium(records: [method, author, technique], entries: entries, claims: [claim("minor", .low), claim("major", .high)])
+            try Expect.equal(site.diagnostics, [], "assess.sound")
+            let presentation = Compendium.Presentation(assessHref: "/assess/")
+
+            func home(_ blocks: any DocsCompendiumBlock...) -> String {
+                compact([DocsHome(title: "T", tree: nil, treeLabel: "", blocks: site.homeBlocks(blocks, presentation)).element].snippet())
+            }
+            let sheet = home(Compendium.Index.Assess(key: "test"))
+            try Expect.equal(sheet.components(separatedBy: "data-assess-entry=").count - 1, 2, "assess.once-each")
+            try Expect.true(!sheet.contains("Read already"), "assess.done-gone")
+            let (high, low) = (sheet.range(of: ">It is major.</h2>"), sheet.range(of: ">It is minor.</h2>"))
+            try Expect.true(high != nil && low != nil && high!.lowerBound < low!.lowerBound, "assess.impact-first")
+            try Expect.true(sheet.contains("data-facet-on=\"minor major\""), "assess.facet")
+            try Expect.true(sheet.contains("wc-reference-preview--named") && sheet.contains("data-hover-preview"), "assess.cards")
+            try Expect.true(!sheet.contains("#ref-"), "assess.no-dead-anchor")
+
+            let list = home(Compendium.Index.Claims())
+            try Expect.true(list.contains("__side--qualifies") && list.contains("href=\"/claims/major/#both\""), "index.qualifies")
+            try Expect.true(list.contains("href=\"/assess/?on=major\""), "index.to-assess")
+
+            let chapter = site.chapter(site.claims[0], presentation)
+            let contents = chapter.navigation.roots.flatMap { [$0.path] + $0.children.map(\.path) }.compactMap { $0 }
+            try Expect.true(contents.contains("#log") && !contents.contains("#both"), "contents.log-one-line")
+            try Expect.true(chapter.items.contains { $0.id == "both" }, "contents.entry-still-there")
+            let body = compact(chapter.items.flatMap { $0.body() }.snippet())
+            try Expect.true(body.contains("data-hover-preview") && body.contains("href=\"/topics/technique/\""), "cards.own-record")
+            return [.field("rows", "2")]
+        },
+        Test(
             "docs-compendium.claims",
             title: "a claim's verdict comes from an assessed reconciliation and never from counting; evidence stands for and against, and newer evidence puts the verdict out of date",
             tags: ["docs", "compendium"]

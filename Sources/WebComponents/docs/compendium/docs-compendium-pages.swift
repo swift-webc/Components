@@ -20,6 +20,9 @@ public extension DocsCompendium {
         /// The page that explains the authorship labels
         /// (`authorshipPage`); nil leaves the link to it out.
         public var authorshipHref: String?
+        /// The page that lists what nobody has assessed (`Index.Assess`);
+        /// nil leaves the links to it out.
+        public var assessHref: String?
         /// Whose name a post carries when its revision names nobody; nil
         /// uses the copy's (`The editors`).
         public var author: String?
@@ -32,9 +35,11 @@ public extension DocsCompendium {
             copy: Copy = .english,
             latestHref: String? = nil,
             authorshipHref: String? = nil,
+            assessHref: String? = nil,
             author: String? = nil,
             quiet: Bool = false
         ) {
+            self.assessHref = assessHref
             self.quiet = quiet
             self.copy = copy
             self.latestHref = latestHref

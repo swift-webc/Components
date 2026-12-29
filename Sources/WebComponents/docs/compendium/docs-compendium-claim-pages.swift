@@ -21,7 +21,7 @@ public extension DocsCompendium {
             description: claim.page.summary ?? claim.why ?? "",
             href: claim.page.href,
             notice: {
-                [compendium.verdictCard(claim, copy), compendium.profile(claim, copy)]
+                [compendium.verdictCard(claim, copy), compendium.profile(claim, copy, assess: presentation.assessHref)]
             },
             sections: [
                 why(claim, copy),
@@ -36,7 +36,8 @@ public extension DocsCompendium {
                     id: "log",
                     title: words.log,
                     summary: words.logSummary,
-                    items: evidence.enumerated().map { item($0.element.entry, number: $0.offset + 1, on: claim.id, bearing: $0.element.tie.bearing, copy) }
+                    items: evidence.enumerated().map { item($0.element.entry, number: $0.offset + 1, on: claim.id, bearing: $0.element.tie.bearing, copy) },
+                    contents: .itself
                 ),
                 DocsSection.structural(
                     id: "ties",
@@ -103,7 +104,8 @@ public extension DocsCompendium {
 
     func profile(
         _ claim: Claim,
-        _ copy: Copy = .english
+        _ copy: Copy = .english,
+        assess: String? = nil
     ) -> any HTMLNode {
         let words = copy.claims
         let shared = copy.inquiries
@@ -132,7 +134,7 @@ public extension DocsCompendium {
             Self.fact(words.evidence) {
                 [
                     evidence.isEmpty ? HTML.text(counted) : HTML.a("#log") { HTML.text(counted) },
-                    drafts > 0 ? Self.chip(copy.filled(shared.unassessed, ["n": "\(drafts)"]), "draft") : nil,
+                    drafts > 0 ? Self.waiting(drafts, on: claim.id, assess, copy) : nil,
                 ].compactMap { $0 }
             }
         }
@@ -157,10 +159,10 @@ public extension DocsCompendium {
                         (claim.why.map { why in [HTML.p { HTML.text(why) }] } ?? []) + [
                             HTML.ul(["class": "wc-docs-meta"]) {
                                 for inquiry in claim.answers.compactMap({ compendium.inquiry($0) }) {
-                                    Self.linked(words.answers, inquiry.title, inquiry.page.href, tag: Self.standing(inquiry, copy))
+                                    Self.linked(words.answers, inquiry.title, inquiry.page.href, tag: Self.standing(inquiry, copy), card: Self.card(inquiry, copy))
                                 }
                                 for record in claim.about.compactMap({ compendium.record($0) }) {
-                                    Self.linked(copy.inquiries.concerns, record.title, record.page.href, tag: record.kind.label)
+                                    Self.linked(copy.inquiries.concerns, record.title, record.page.href, tag: record.kind.label, card: Self.card(record))
                                 }
                             },
                         ]
@@ -203,7 +205,7 @@ public extension DocsCompendium {
                     + [
                         HTML.ul(["class": "wc-docs-meta"]) {
                             for entry in reconciliation.weighs.compactMap({ compendium.entry($0) }) {
-                                Self.linked(words.weighs, entry.title, "#\(entry.id)")
+                                Self.linked(words.weighs, entry.title, "#\(entry.id)", card: Self.card(entry, copy))
                             }
                         },
                     ]
@@ -216,6 +218,7 @@ public extension DocsCompendium {
         _ evidence: [(entry: InquiryEntry, tie: Evidence)],
         _ copy: Copy
     ) -> DocsSection {
+        let compendium = self
         let words = copy.claims
         @Sendable func side(
             _ bearing: Bearing
@@ -231,7 +234,7 @@ public extension DocsCompendium {
                     HTML.div(["class": "wc-docs-evidence__piece"]) {
                         HTML.a("#\(piece.entry.id)") { HTML.text(piece.entry.title) }
                         HTML.p { HTML.text(piece.tie.note ?? Self.cropped(piece.entry.text.first ?? "", to: 200)) }
-                        let works = piece.entry.cites.compactMap(\.named)
+                        let works = compendium.worksLine(piece.entry)
                         if !works.isEmpty {
                             HTML.p(["class": "wc-docs-evidence__works"]) {
                                 for work in works {
@@ -293,7 +296,7 @@ public extension DocsCompendium {
                 [
                     HTML.ul(["class": "wc-docs-meta"]) {
                         for claim in claims {
-                            Self.linked(copy.claims.claim, claim.title, claim.page.href, tag: compendium.standing(claim, copy))
+                            Self.linked(copy.claims.claim, claim.title, claim.page.href, tag: compendium.standing(claim, copy), card: compendium.card(claim, copy))
                         }
                     },
                 ]

@@ -268,6 +268,8 @@ public extension DocsHome {
                     themedRule("\(b)__side", "min-width: 0; padding-top: 8px; border-top: 2px solid \(Ink.line); font-size: \(Ink.small)"),
                     themedRule("\(b)__side--supports", "border-top-color: \(Ink.accent)"),
                     themedRule("\(b)__side--contradicts", "border-top-color: var(--wc-color-warning, \(Ink.accent))"),
+                    // what limits it, under both sides
+                    themedRule("\(b)__side--qualifies", "grid-column: 1 / -1; border-top-width: 1px"),
                     themedRule("\(b)__side strong", "font-weight: \(Ink.strong)"),
                     themedRule("\(b)__side ul", "list-style: none; margin: 4px 0 0; padding: 0"),
                     themedRule("\(b)__side li", "margin: 5px 0; line-height: 1.4"),
