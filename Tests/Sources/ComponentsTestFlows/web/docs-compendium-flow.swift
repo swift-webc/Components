@@ -2,6 +2,7 @@ import Constructors
 import Foundation
 import HTML
 import Provenance
+import References
 import TestFlows
 import WebComponents
 
@@ -389,6 +390,59 @@ enum DocsCompendiumFlowSuite {
                 "inquiries.diagnostics"
             )
             return []
+        },
+        Test(
+            "docs-compendium.index",
+            title: "an overview in its own view: claims under their verdict with the evidence by name, works with the pages that use them; a catalogued work is cited by name with its card",
+            tags: ["docs", "compendium", "citation"]
+        ) {
+            let paper = _TestRefs.beyond_cortisol
+            let source = Compendium.Record(
+                id: "talk",
+                kind: .source,
+                page: page(["sources", "talk"], "A talk"),
+                revisions: [.init(first, .published, "First version.")],
+                origin: .init(by: ["Ada Author"], year: 2019, form: "Video", url: "https://example.org/watch?v=1", details: ["Primary"]),
+                sections: []
+            )
+            let entries: [Compendium.InquiryEntry] = [
+                .init(id: "pro", first, .reading, "It held once", by: model, bears: [.supports("so")], cites: [.init(paper, at: "p. 9")], ["Text."]),
+                .init(id: "con", first, .reading, "It failed once", by: model, bears: [.contradicts("so")], rests: [.init("talk")], ["Text."]),
+            ]
+            func claim(_ id: String) -> Compendium.Claim {
+                .init(id: id, page: page(["claims", id], "It is \(id)."), category: kindOf, stated: first, by: ada, refutedBy: "One clear case.", about: id == "so" ? ["technique"] : [])
+            }
+            let site = Compendium(records: [method, author, technique, source], entries: entries, claims: [claim("so"), claim("bare")])
+            try Expect.equal(site.diagnostics, [], "index.sound")
+
+            // the works: the record and the paper, each with its page
+            let works = site.works()
+            try Expect.equal(works.map { $0.uses.map(\.href) }, [["/claims/so/"], ["/claims/so/"]], "index.uses")
+
+            let list = compact([DocsHome(title: "Sources", tree: nil, treeLabel: "", blocks: site.homeBlocks([Compendium.Index.Works()])).element].snippet())
+            for part in ["href=\"/sources/talk/\"", "href=\"\(paper.url)\"", "data-key-year=\"2019\"", "data-facet-kind=\"video\"", ">Used on 1 page<", ">2 of 2<", "data-register-search"] {
+                try Expect.true(list.contains(part), "index.works \(part)")
+            }
+            // one topic is no choice
+            try Expect.true(!list.contains("data-facet-topic"), "index.no-lone-filter")
+            let row = list.components(separatedBy: "data-register-item").dropFirst().first ?? ""
+            try Expect.equal(row.components(separatedBy: "data-key-year").count, 2, "index.key-once")
+
+            // claims: open first, the evidence by name, no score
+            let claims = compact([DocsHome(title: "Claims", tree: nil, treeLabel: "", blocks: site.homeBlocks([Compendium.Index.Claims()])).element].snippet())
+            let (contested, undetermined) = (claims.range(of: ">Contested</h2>"), claims.range(of: ">Undetermined</h2>"))
+            try Expect.true(contested != nil && undetermined != nil && contested!.lowerBound < undetermined!.lowerBound, "index.claims-order")
+            try Expect.true(claims.contains("href=\"/claims/so/#pro\"") && claims.contains(">It failed once<"), "index.claims-evidence")
+            try Expect.true(claims.contains("Nothing recorded for it."), "index.claims-empty-side")
+
+            // on the claim: by name, a card, the place in it
+            let chapter = site.chapter(site.claims[0])
+            let resolved = CitationResolver.resolve(from: chapter.sections.flatMap(\.items).flatMap { $0.body() }, lexicon: .english)
+            let html = resolved.body.snippet()
+            try Expect.equal(resolved.references.count, 1, "index.reference-listed")
+            try Expect.true(html.contains("wc-reference-preview--named") && compact(html).contains("wc-reference-preview__comment\">p. 9<"), "index.card-place")
+            try Expect.true(html.contains(paper.shortName), "index.short-name")
+            return [.field("short name", paper.shortName)]
         },
         Test(
             "docs-compendium.claims",

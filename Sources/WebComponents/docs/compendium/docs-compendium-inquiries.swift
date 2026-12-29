@@ -3,6 +3,7 @@ import Foundation
 import HTML
 import Primitives
 import Provenance
+import References
 
 // Inquiries: a log beside the canon and the articles.
 //
@@ -216,8 +217,12 @@ public extension DocsCompendium {
         }
     }
 
-    /// A work outside the site: a paper, a book.
-    struct Citation: Sendable, Hashable {
+    /// A work outside the site: a paper, a book. One from a catalogue
+    /// (`References`) is cited by name, with its card and its place in the
+    /// page's references.
+    struct Citation: Sendable {
+        /// The catalogued work; nil for one written out by hand.
+        public let work: (any Referencable)?
         /// As a reference line ("Perone (2003): Negative effects …").
         public let reference: String
         /// Nil for a work without a page of its own.
@@ -230,9 +235,25 @@ public extension DocsCompendium {
             url: String? = nil,
             at place: String? = nil
         ) {
+            self.work = nil
             self.reference = reference
             self.url = url
             self.place = place
+        }
+
+        public init(
+            _ work: any Referencable,
+            at place: String? = nil
+        ) {
+            self.work = work
+            self.reference = work.formatted(.apa_like)
+            self.url = work.url
+            self.place = place
+        }
+
+        /// Cited by name in the text; nil without a catalogued work.
+        public var named: WebComponents.Citation? {
+            work.map { $0.cited($0.shortName, comment: place) }
         }
     }
 

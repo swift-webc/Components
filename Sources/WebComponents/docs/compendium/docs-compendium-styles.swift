@@ -141,6 +141,7 @@ public extension DocsCompendium {
             Self.rule(".wc-docs-evidence__piece", [("padding", "12px 0")]),
             Self.rule(".wc-docs-evidence__piece + .wc-docs-evidence__piece", [("border-top", "1px solid \(border)")]),
             Self.rule(".wc-docs-evidence__piece > a", [("font-weight", "600"), ("color", "var(--wc-color-link)")]),
+            Self.rule(".wc-docs-evidence .wc-docs-evidence__works", [("font-size", ".88rem"), ("color", muted)]),
             Self.rule(".wc-docs-evidence__piece > p", [("margin", "4px 0 8px"), ("font-size", ".95rem"), ("line-height", "1.55")]),
             Self.rule(".wc-docs-chip--bearing-supports", [("color", accentText), ("border-color", "color-mix(in oklab, \(accent) 50%, transparent)")]),
             Self.rule(".wc-docs-chip--bearing-contradicts", [("color", "var(--wc-color-warning)"), ("border-color", "color-mix(in oklab, var(--wc-color-warning) 50%, transparent)")]),

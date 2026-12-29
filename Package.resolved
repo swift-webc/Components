@@ -1,5 +1,5 @@
 {
-  "originHash" : "6d8026522dd812f80f2a9509fd39f38548d16fefe8fc88b92565e4ea53ab8ac4",
+  "originHash" : "cda40032587606dcce8762b719c460a6ca433562b0a75dbe6a70b5fe25157fa1",
   "pins" : [
     {
       "identity" : "arguments",
@@ -251,6 +251,15 @@
       "state" : {
         "branch" : "master",
         "revision" : "e9ceec4447ce6371d63b33b4dc47165268aa9706"
+      }
+    },
+    {
+      "identity" : "research",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/swift-lco/Research.git",
+      "state" : {
+        "branch" : "master",
+        "revision" : "a8452c7ef92437dd5accb328109dab8f5e6d0a9d"
       }
     },
     {

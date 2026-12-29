@@ -96,6 +96,9 @@ public extension DocsSite {
             /// The home as a featured page beside the site's tree
             /// (`DocsHome`); nil keeps the project hub.
             public var home: (@Sendable () -> DocsHome)?
+            /// A project's page in a view of its own; nil, or nil for a
+            /// project, keeps the cards.
+            public var project: (@Sendable (DocsProject) -> DocsHome?)?
 
             public init(
                 title: String,
@@ -106,8 +109,10 @@ public extension DocsSite {
                 afterGrid: @escaping @Sendable () -> HTMLFragment = { [] },
                 projectSearchPlaceholder: @escaping @Sendable (DocsProject) -> String? = { _ in nil },
                 search: Bool = true,
-                home: (@Sendable () -> DocsHome)? = nil
+                home: (@Sendable () -> DocsHome)? = nil,
+                project: (@Sendable (DocsProject) -> DocsHome?)? = nil
             ) {
+                self.project = project
                 self.search = search
                 self.home = home
                 self.title = title
@@ -252,7 +257,8 @@ public extension DocsSite {
         public func projectHub(
             _ project: DocsProject
         ) -> ReusableComponentNodes {
-            let content = DocsHubPage(
+            let own = hub.project?(project)
+            let content = own?.nodes ?? DocsHubPage(
                 knowledgeBase: project.knowledgeBase,
                 title: project.label,
                 lead: project.description,
@@ -262,7 +268,7 @@ public extension DocsSite {
             ).nodes
 
             return shell(
-                ["hub"],
+                [own == nil ? "hub" : "index"],
                 context: .projectHub(
                     project,
                     parentBreadcrumbs: chrome.parentBreadcrumbs(project)

@@ -134,11 +134,20 @@ public enum CitationResolver {
             cite: Citation
         ) -> any HTMLNode {
             let id = cite.reference.public_name_or_id
+            // a name carries no number to match the others by: its card says
+            // only what is cited here
+            let comments: [Reference.Comment] = if case .text = cite.presentation.label {
+                cite.comment == nil && cite.locators.isEmpty
+                    ? []
+                    : [.init(pointers: [], locators: cite.locators, text: cite.comment ?? "")]
+            } else {
+                commentsByID[id] ?? []
+            }
 
             return ReferencePreviewLink(
                 reference: cite.reference,
                 number: number,
-                comments: commentsByID[id] ?? [],
+                comments: comments,
                 anchorHref: "#ref-\(id)",
                 includeStyles: false,
                 presentation: cite.presentation,

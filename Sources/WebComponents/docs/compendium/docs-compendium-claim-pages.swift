@@ -231,6 +231,15 @@ public extension DocsCompendium {
                     HTML.div(["class": "wc-docs-evidence__piece"]) {
                         HTML.a("#\(piece.entry.id)") { HTML.text(piece.entry.title) }
                         HTML.p { HTML.text(piece.tie.note ?? Self.cropped(piece.entry.text.first ?? "", to: 200)) }
+                        let works = piece.entry.cites.compactMap(\.named)
+                        if !works.isEmpty {
+                            HTML.p(["class": "wc-docs-evidence__works"]) {
+                                for (index, work) in works.enumerated() {
+                                    if index > 0 { HTML.text(", ") }
+                                    work
+                                }
+                            }
+                        }
                         HTML.div(["class": "wc-docs-entry"]) {
                             Self.chip(copy.inquiries.kinds[piece.entry.kind.rawValue] ?? piece.entry.kind.rawValue, "kind")
                             Self.author(piece.entry.authorship, copy)

@@ -285,6 +285,32 @@ public extension DocsCompendium {
     /// edited in place, with its history. Never an essay; that is an
     /// article.
     struct Record: Sendable {
+        /// What a source's record is a record of: whose work, from when, in
+        /// what form ("Video").
+        public struct Origin: Sendable {
+            public let by: [String]
+            public let year: Int?
+            public let form: String
+            /// Where the work itself is.
+            public let url: String?
+            /// What else tells it apart, a few words each.
+            public let details: [String]
+
+            public init(
+                by: [String],
+                year: Int?,
+                form: String,
+                url: String? = nil,
+                details: [String] = []
+            ) {
+                self.by = by
+                self.year = year
+                self.form = form
+                self.url = url
+                self.details = details
+            }
+        }
+
         public let id: String
         public let kind: RecordKind
         public let page: Site.Page
@@ -301,6 +327,8 @@ public extension DocsCompendium {
         public let decides: [String]
         /// A person's portrait, by address.
         public let portrait: String?
+        /// Nil for a record that is no source.
+        public let origin: Origin?
         public let sections: [DocsSection]
 
         public init(
@@ -315,10 +343,12 @@ public extension DocsCompendium {
             relations: [Relation] = [],
             authorship: Authorship? = nil,
             portrait: String? = nil,
+            origin: Origin? = nil,
             sections: [DocsSection]
         ) {
             self.authorship = authorship
             self.portrait = portrait
+            self.origin = origin
             self.stage = stage
             self.decides = decides
             self.id = id

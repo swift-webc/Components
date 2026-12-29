@@ -85,6 +85,7 @@ public extension DocsCompendium {
         public var claims: ClaimCopy = .english
         /// The words for the home's blocks and the graph page.
         public var home: HomeCopy = .english
+        public var index: IndexCopy = .english
 
         public static let english = Copy(
             language: .english,
@@ -212,7 +213,8 @@ public extension DocsCompendium {
             levels: ["record": "Pagina's", "inquiry": "Onderzoeksvragen", "claim": "Stellingen", "article": "Artikelen"],
             inquiries: .dutch,
             claims: .dutch,
-            home: .dutch
+            home: .dutch,
+            index: .dutch
         )
 
         func filled(

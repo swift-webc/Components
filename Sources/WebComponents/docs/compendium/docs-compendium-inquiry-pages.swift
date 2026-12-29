@@ -217,6 +217,13 @@ public extension DocsCompendium {
         _ work: Citation,
         _ label: String
     ) -> any HTMLNode {
+        if let named = work.named, let title = work.work?.title {
+            return HTML.li {
+                HTML.span(["class": "wc-docs-meta__label"]) { HTML.text(label + " ") }
+                named
+                HTML.span(["class": "wc-docs-note"]) { HTML.text((work.place.map { ", \($0)" } ?? "") + ". " + title) }
+            }
+        }
         guard let url = work.url else {
             return HTML.li {
                 HTML.span(["class": "wc-docs-meta__label"]) { HTML.text(label + " ") }
