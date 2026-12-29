@@ -264,7 +264,7 @@ public extension DocsHome {
                     themedRule("\(b)__title--large", "font-size: var(--wc-size-l, 1.15rem); line-height: 1.3"),
                     themedRule("\(b)__lead", "margin: 4px 0 0; max-width: var(--wc-measure, 44rem); color: \(Ink.soft)"),
                     themedRule("\(b)__facts", "display: flex; flex-wrap: wrap; gap: 2px 14px; margin: 4px 0 0; color: \(Ink.soft); font-size: \(Ink.small)"),
-                    themedRule("\(b)__sides", "display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 12px 28px; margin: 12px 0 0"),
+                    themedRule("\(b)__sides", "display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr)); gap: 12px 28px; margin: 12px 0 0"),
                     themedRule("\(b)__side", "min-width: 0; padding-top: 8px; border-top: 2px solid \(Ink.line); font-size: \(Ink.small)"),
                     themedRule("\(b)__side--supports", "border-top-color: \(Ink.accent)"),
                     themedRule("\(b)__side--contradicts", "border-top-color: var(--wc-color-warning, \(Ink.accent))"),
@@ -321,7 +321,7 @@ public extension DocsHome {
         item.el.hidden = !on;
         if (on) n += 1;
       });
-      groups.forEach((g) => { g.hidden = !g.querySelector('[data-register-item]:not([hidden])'); });
+      groups.forEach((g) => { g.hidden = [...g.querySelectorAll('[data-register-item]')].every((el) => el.hidden); });
       if (nothing) nothing.hidden = n > 0;
       if (shown) shown.textContent = shown.dataset.registerShown.replace('{n}', n).replace('{total}', items.length);
     };

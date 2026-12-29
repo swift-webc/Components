@@ -142,6 +142,8 @@ public extension DocsCompendium {
             Self.rule(".wc-docs-evidence__piece + .wc-docs-evidence__piece", [("border-top", "1px solid \(border)")]),
             Self.rule(".wc-docs-evidence__piece > a", [("font-weight", "600"), ("color", "var(--wc-color-link)")]),
             Self.rule(".wc-docs-evidence .wc-docs-evidence__works", [("display", "flex"), ("flex-wrap", "wrap"), ("gap", "2px 12px"), ("font-size", ".88rem"), ("color", muted)]),
+            // among other links, a link with a card has one underline too
+            Self.rule(":is(.wc-docs-meta, .wc-docs-evidence__works, .wc-docs-register__cited) .wc-hover-preview__link::after", [("display", "none")]),
             Self.rule(".wc-docs-evidence__piece > p", [("margin", "4px 0 8px"), ("font-size", ".95rem"), ("line-height", "1.55")]),
             Self.rule(".wc-docs-chip--bearing-supports", [("color", accentText), ("border-color", "color-mix(in oklab, \(accent) 50%, transparent)")]),
             Self.rule(".wc-docs-chip--bearing-contradicts", [("color", "var(--wc-color-warning)"), ("border-color", "color-mix(in oklab, var(--wc-color-warning) 50%, transparent)")]),
