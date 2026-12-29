@@ -28,6 +28,7 @@ public extension DocsCompendium {
         public var byAuthor: String
         public var mostUsed: String
         public var undated: String
+        public var retracted: String
         public var usedOnOne: String
         public var usedOnMany: String
         public var unused: String
@@ -61,6 +62,7 @@ public extension DocsCompendium {
             byAuthor: "Author",
             mostUsed: "Most used",
             undated: "undated",
+            retracted: "Retracted",
             usedOnOne: "Used on 1 page",
             usedOnMany: "Used on {n} pages",
             unused: "Not used on a page yet"
@@ -95,6 +97,7 @@ public extension DocsCompendium {
             byAuthor: "Auteur",
             mostUsed: "Meest gebruikt",
             undated: "zonder datum",
+            retracted: "Teruggetrokken",
             usedOnOne: "Gebruikt op 1 pagina",
             usedOnMany: "Gebruikt op {n} pagina's",
             unused: "Nog op geen pagina gebruikt"

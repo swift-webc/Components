@@ -167,7 +167,7 @@ public struct ReferencePreviewLink: ReusableComponent, Sendable {
             ]
         ) {
             HTML.span([ "class": ClassName.eyebrow ]) {
-                HTML.text(eyebrow)
+                HTML.text(reference.isRetracted ? "\(eyebrow) · \(lexicon.retracted)" : eyebrow)
             }
 
             titleNode()

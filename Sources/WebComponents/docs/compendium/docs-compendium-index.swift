@@ -122,6 +122,8 @@ public extension DocsCompendium {
                 let title: String
                 let href: String
                 let by: String
+                /// The first author's family name, to order by.
+                let family: String
                 let year: String?
                 let form: String
                 let details: [String]
@@ -180,6 +182,7 @@ public extension DocsCompendium {
                         title: record.title,
                         href: record.page.href,
                         by: record.origin?.by.joined(separator: ", ") ?? "",
+                        family: Self.family(record.origin?.by.first ?? ""),
                         year: record.origin?.year.map(String.init),
                         form: record.origin?.form ?? record.kind.label,
                         details: record.origin?.details ?? [],
@@ -191,9 +194,10 @@ public extension DocsCompendium {
                         title: reference.title,
                         href: reference.url,
                         by: reference.authorLine ?? "",
+                        family: reference.data.authors?.values.first?.family ?? Self.family(reference.authorLine ?? ""),
                         year: reference.year,
                         form: words.kinds[reference.data.kind.rawValue] ?? words.otherWork,
-                        details: [reference.data.container?.title].compactMap { $0 },
+                        details: [reference.data.container?.title, reference.isRetracted ? words.retracted : nil].compactMap { $0 },
                         uses: work.uses,
                         records: used
                     )
@@ -215,7 +219,7 @@ public extension DocsCompendium {
                 for filter in filters { values[filter.id] = row.records }
                 return .init(
                     values: values,
-                    keys: ["year": row.year ?? "", "author": row.by, "uses": "\(row.uses.count)"],
+                    keys: ["year": row.year ?? "", "author": row.family, "uses": "\(row.uses.count)"],
                     text: ([row.title, row.by, row.year ?? ""] + row.details).joined(separator: " "),
                     [
                         row.href.isEmpty
@@ -238,6 +242,13 @@ public extension DocsCompendium {
                             },
                     ]
                 )
+            }
+
+            /// "Ivan Balabanov" is ordered under Balabanov.
+            private static func family(
+                _ name: String
+            ) -> String {
+                name.split(separator: " ").last.map(String.init) ?? ""
             }
 
             /// A form as a filter value: "Web page" is `web-page`.

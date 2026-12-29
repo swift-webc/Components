@@ -234,9 +234,8 @@ public extension DocsCompendium {
                         let works = piece.entry.cites.compactMap(\.named)
                         if !works.isEmpty {
                             HTML.p(["class": "wc-docs-evidence__works"]) {
-                                for (index, work) in works.enumerated() {
-                                    if index > 0 { HTML.text(", ") }
-                                    work
+                                for work in works {
+                                    HTML.span { work }
                                 }
                             }
                         }

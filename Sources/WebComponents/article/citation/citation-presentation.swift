@@ -89,14 +89,18 @@ public struct CitationLexicon: Sendable, Hashable {
     public let toReferences: String
     public let toPage: String
     public let withheld: String
+    /// Its journal withdrew it.
+    public let retracted: String
 
     public init(
         source: String,
         show: String,
         toReferences: String,
         toPage: String,
-        withheld: String
+        withheld: String,
+        retracted: String
     ) {
+        self.retracted = retracted
         self.source = source
         self.show = show
         self.toReferences = toReferences
@@ -109,7 +113,8 @@ public struct CitationLexicon: Sendable, Hashable {
         show: "Toon bron",
         toReferences: "Naar referentieblok",
         toPage: "Naar de vindplaats",
-        withheld: "Er is een citaat, maar dat mogen we hier niet weergeven."
+        withheld: "Er is een citaat, maar dat mogen we hier niet weergeven.",
+        retracted: "teruggetrokken"
     )
 
     public static let english = CitationLexicon(
@@ -117,6 +122,7 @@ public struct CitationLexicon: Sendable, Hashable {
         show: "Show source",
         toReferences: "To the references",
         toPage: "Open the finding",
-        withheld: "There is a quote, but we may not show it here."
+        withheld: "There is a quote, but we may not show it here.",
+        retracted: "retracted"
     )
 }
