@@ -148,6 +148,17 @@ public extension DocsCompendium {
             Self.rule(".wc-docs-chip--bearing-supports", [("color", accentText), ("border-color", "color-mix(in oklab, \(accent) 50%, transparent)")]),
             Self.rule(".wc-docs-chip--bearing-contradicts", [("color", "var(--wc-color-warning)"), ("border-color", "color-mix(in oklab, var(--wc-color-warning) 50%, transparent)")]),
 
+            // a study: its phases as one line of steps, wrapping where narrow
+            Self.rule(".wc-docs-study", [("margin", "0 0 20px")]),
+            Self.rule("ol.wc-docs-study__phases", [("display", "flex"), ("flex-wrap", "wrap"), ("gap", "10px 6px"), ("margin", "0"), ("padding", "0"), ("list-style", "none")]),
+            Self.rule(".wc-docs-study__phase", [("flex", "1 1 84px"), ("margin", "0"), ("padding", "8px 0 0"), ("border-top", "3px solid \(border)"), ("font-size", ".85rem"), ("line-height", "1.35"), ("color", muted)]),
+            Self.rule(".wc-docs-study__phase--done", [("border-top-color", accent)]),
+            Self.rule(".wc-docs-study__phase--current", [("border-top-color", accent), ("font-weight", "650"), ("color", "var(--wc-color-text)")]),
+            Self.rule(".wc-docs-study__phase--stopped", [("border-top-color", "var(--wc-color-warning)"), ("font-weight", "650"), ("color", "var(--wc-color-text)")]),
+            Self.rule(".wc-docs-study .wc-docs-study__note", [("margin", "12px 0 0"), ("color", "var(--wc-color-text)")]),
+            Self.rule(".wc-docs-scroll-document__item-body .wc-docs-study__heading", [("margin", "18px 0 4px")]),
+            Self.rule(".wc-docs-scroll-document__item-body .wc-docs-study__heading + *", [("margin-top", "0")]),
+
             // its profile, a row per fact
             Self.rule(".wc-docs-profile", [("margin", "0"), ("border-top", "1px solid \(border)"), ("font-size", ".93rem"), ("line-height", "1.5")]),
             Self.rule(".wc-docs-profile__row", [("display", "grid"), ("grid-template-columns", "minmax(92px, 9.5rem) minmax(0, 1fr)"), ("gap", "16px"), ("padding", "9px 0"), ("border-bottom", "1px solid \(border)")]),
@@ -182,7 +193,7 @@ public extension DocsCompendium {
             Self.rule(".wc-docs-scroll-document__item:has(> .wc-docs-scroll-document__item-notice > .wc-docs-entry) > .wc-docs-scroll-document__item-header", [("margin", "0")]),
             Self.rule(".wc-docs-scroll-document__item-notice:has(> .wc-docs-entry) + .wc-docs-scroll-document__item-body", [("margin-top", "10px")]),
             Self.rule(".wc-docs-scroll-document__item-notice:has(> .wc-docs-entry) + .wc-docs-scroll-document__item-body > :first-child", [("margin-top", "0")]),
-            Self.rule(".wc-docs-scroll-document__section--structural + :is(#log, #claims, #evidence, #reconciliation)", [("margin-top", "52px")]),
+            Self.rule(".wc-docs-scroll-document__section--structural + :is(#log, #claims, #evidence, #reconciliation, #plan, #result)", [("margin-top", "52px")]),
             Self.rule(".wc-docs-entry", [("display", "flex"), ("flex-wrap", "wrap"), ("align-items", "center"), ("gap", "6px 12px")]),
             Self.rule(".wc-docs-entry__number", [("font-size", ".8rem"), ("font-variant-numeric", "tabular-nums"), ("color", muted), ("text-decoration", "none")]),
             Self.rule(".wc-docs-entry__number:hover", [("text-decoration", "underline")]),

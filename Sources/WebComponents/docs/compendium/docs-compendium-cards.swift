@@ -54,6 +54,19 @@ internal extension DocsCompendium {
         )
     }
 
+    static func card(
+        _ held: StudyPage,
+        _ copy: Copy
+    ) -> HoverPreview {
+        preview(
+            [copy.studies.study, standing(held, copy)],
+            held.title,
+            held.page.summary ?? held.study.plan?.question ?? "",
+            tags: [designName(held.study.design, copy)],
+            variant: .process
+        )
+    }
+
     /// What an entry rests on, by name, each with its card: the works
     /// outside, then our own records. `listed` puts the works in the page's
     /// references.

@@ -49,6 +49,10 @@ let package = Package(
             branch: "master"
         ),
         .package(
+            url: "https://github.com/swift-lco/Research.git",
+            branch: "master"
+        ),
+        .package(
             path: ".."
         ),
     ],
@@ -103,6 +107,10 @@ let package = Package(
                 .product(
                     name: "References",
                     package: "References"
+                ),
+                .product(
+                    name: "Research",
+                    package: "Research"
                 ),
             ]
         ),

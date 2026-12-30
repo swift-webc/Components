@@ -2,6 +2,7 @@ import Constructors
 import Foundation
 import Primitives
 import Provenance
+import Research
 
 /// A docs site's records and articles, and everything derived from them.
 ///
@@ -15,6 +16,9 @@ import Provenance
 ///   **entries** and is closed when it is answered, dropped or split.
 /// - A **claim** is something we say is so: entries bear on it for or
 ///   against, and a reconciliation a person has assessed gives its verdict.
+/// - A **study** is how we find something out ourselves, for an inquiry or
+///   a claim: a plan made first, the data, the result. It reaches them as
+///   entries.
 /// - **Relations** between records are declared on one side and read from
 ///   both.
 /// - The **feed** is derived from the revisions and the articles, never
@@ -35,6 +39,10 @@ public struct DocsCompendium: Sendable {
     public let entries: [InquiryEntry]
     /// What we say is so, each a page with its evidence and its verdict.
     public let claims: [Claim]
+    /// How we find things out ourselves, each for an inquiry or a claim.
+    public let studies: [StudyPage]
+    /// The findings and appraisals the studies rest on.
+    public let research: Notebook
 
     public init(
         records: [Record],
@@ -42,7 +50,9 @@ public struct DocsCompendium: Sendable {
         notices: [Notice] = [],
         inquiries: [Inquiry] = [],
         entries: [InquiryEntry] = [],
-        claims: [Claim] = []
+        claims: [Claim] = [],
+        studies: [StudyPage] = [],
+        research: Notebook = .init()
     ) {
         self.records = records
         self.articles = articles
@@ -50,6 +60,8 @@ public struct DocsCompendium: Sendable {
         self.inquiries = inquiries
         self.entries = entries
         self.claims = claims
+        self.studies = studies
+        self.research = research
     }
 }
 
@@ -485,12 +497,15 @@ public extension DocsCompendium {
         public var closes: Bool = false
         /// An entry written for a claim alone, on no inquiry.
         public var isEvidence: Bool = false
+        /// Which step of a study it is about.
+        public var step: Study.Phase? = nil
 
         /// Which of the levels it is on; nil for a notice.
         public var level: Level? {
             switch kind {
             case DocsCompendium.articleKind: .article
             case DocsCompendium.claimKind: .claim
+            case DocsCompendium.studyKind: .study
             case DocsCompendium.inquiryKind, DocsCompendium.entryKind: isEvidence ? .claim : .inquiry
             default: records.isEmpty ? nil : .record
             }
@@ -621,6 +636,7 @@ public extension DocsCompendium {
         }
         entries += articleUpdatePosts
         entries += claimPosts
+        entries += studyPosts
         entries += inquiryPosts
         // newest first; within a day, later declarations above earlier ones
         return entries.enumerated().sorted { lhs, rhs in
@@ -658,7 +674,7 @@ public extension DocsCompendium {
             }
             problems += Self.updateDiagnostics(of: article)
         }
-        return problems + inquiryDiagnostics + claimDiagnostics
+        return problems + inquiryDiagnostics + claimDiagnostics + studyDiagnostics
     }
 }
 

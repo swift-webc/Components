@@ -32,6 +32,7 @@ public extension DocsCompendium {
                     items: claim.reconciliations.reversed().map { item($0, on: claim, copy) }
                 ),
                 board(evidence, copy),
+                studiesSection(on: claim.id, copy),
                 evidence.isEmpty ? nil : DocsSection(
                     id: "log",
                     title: words.log,

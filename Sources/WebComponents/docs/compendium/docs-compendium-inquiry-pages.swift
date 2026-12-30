@@ -32,6 +32,7 @@ public extension DocsCompendium {
                     summary: copy.claims.expectedAnswersSummary,
                     copy
                 ).map { DocsSection.structural(id: "claims", items: [$0]) },
+                studiesSection(on: inquiry.id, copy),
                 DocsSection(
                     id: "log",
                     title: words.entries,

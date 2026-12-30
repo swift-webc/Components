@@ -3,6 +3,7 @@ import Foundation
 import HTML
 import Provenance
 import References
+import Research
 import TestFlows
 import WebComponents
 
@@ -129,6 +130,13 @@ enum DocsCompendiumFlowSuite {
         _ category: DocsCategory
     ) -> String {
         category.sections.flatMap(\.items).map { $0.body().snippet() + " " + $0.summary }.joined(separator: "\n")
+    }
+
+    /// `text` with what stands above it and the headings.
+    static func whole(
+        _ category: DocsCategory
+    ) -> String {
+        ([category.notice().snippet()] + category.sections.map(\.title) + category.sections.flatMap(\.items).map(\.title) + [text(category)]).joined(separator: "\n")
     }
 
     static let suite = TestSuite("docs-compendium", title: "Docs compendium", tests: [
@@ -671,6 +679,115 @@ enum DocsCompendiumFlowSuite {
             // elsewhere the drawing carries none of it
             let figure = compact([try Expect.notNil(asking.relationsFigure(), "graph.figure")].snippet())
             try Expect.true(!figure.contains("data-node="), "graph.plain")
+            return []
+        },
+        Test(
+            "docs-compendium.studies",
+            title: "a study has a page with its phase, its plan and what could come out; it is found from the inquiry and the claim it serves, never decides either, and closes only on evidence that is really there",
+            tags: ["docs", "compendium", "studies"]
+        ) {
+            let day = "2026-01-05"
+            let digest: ContentDigest = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+            let plan = Study.Plan(
+                question: "What has been counted?",
+                measures: [.init("comparisons", how: "Counted by hand.", role: .primary), .init("designs", how: "Listed.")],
+                units: "published papers",
+                stops: "When all are read.",
+                analysis: "A map.",
+                particulars: [.init(.search, "Two databases."), .init(.inclusion, "Own data only.")],
+                outcomes: [
+                    .init("o.yes", when: "All find it.", means: "There is evidence.", bears: [.init("so", .supports)]),
+                    .init("o.no", when: "None finds it.", means: "It goes against us.", bears: [.init("so", .contradicts)]),
+                ]
+            )
+            func held(
+                _ addresses: [Study.Address] = [.inquiry("asked"), .claim("so")],
+                frozen: Bool = false,
+                closing: Study.Closing? = nil,
+                hidden: Bool = false
+            ) -> Compendium.StudyPage {
+                let done = closing != nil
+                return .init(
+                    page: page(["studies", "count"], "What was counted", "A review"),
+                    study: Study(
+                        id: "study-count", title: "What was counted", addresses: addresses, design: .scopingReview, data: .published, instruments: [.search],
+                        known: "One paper.", interest: "We sell lessons.", plan: plan,
+                        frozen: frozen || done ? .init(on: "2026-01-06", by: "Ada Author", digest: plan.digest) : nil,
+                        gathering: done ? .init(from: "2026-01-07", until: "2026-01-08", count: 1, lost: [.init(2, "Not about dogs.")], appraisals: ["ap.one"]) : nil,
+                        result: done ? .init(on: "2026-01-09", outcomes: ["o.no"], summary: "Nobody found it.", estimates: [.init("comparisons", 1, unit: "paper", cases: 1, spread: .none(reason: "A count."))], gaps: [.init("gap.pets", "No pets.", fill: .beforeAfter, inquiry: "asked")], dataset: .init("the list", digest: digest), analysis: .init("the script", digest: digest)) : nil,
+                        ending: closing.map(Study.Ending.closed),
+                        provenance: .init(.human("Ada Author"), date: day),
+                        review: done ? [.init(.agreed, by: "Ada Author", date: "2026-01-10")] : []
+                    ),
+                    by: ada,
+                    subjects: [craft],
+                    visibility: hidden ? [] : DocsVisibility.live
+                )
+            }
+            let notebook = Notebook(
+                findings: [.init(id: "f.one", source: "a.paper", title: "T", claim: "C", basis: .scholarly, provenance: .init(.human("Ada Author"), date: day))],
+                appraisals: [.init(id: "ap.one", work: "a.paper", read: .full, design: .cohort, sample: .init(9, "dogs"), outcomes: [.init("count", .noneShown, findings: ["f.one"])], limits: ["Small."], provenance: .init(.human("Ada Author"), date: day))]
+            )
+            let weighing = Compendium.Claim.Reconciliation(id: "weighing", second, .refuted, by: ada, weighs: ["found"], assessed: .init(by: "Ada Author", second), ["It goes against us."])
+            func site(
+                _ studies: [Compendium.StudyPage],
+                weighed: Bool = false
+            ) -> Compendium {
+                .init(
+                    records: [method, author, technique],
+                    inquiries: [inquiry("asked")],
+                    entries: weighed ? [.init(id: "found", second, .finding, "Nobody found it", by: ada, on: ["asked"], bears: [.contradicts("so")], assessed: .init(by: "Ada Author", second), ["None."])] : [],
+                    claims: [.init(id: "so", page: page(["claims", "so"], "It is so."), category: kindOf, stated: first, by: ada, refutedBy: "One clear case.", reconciliations: weighed ? [weighing] : [])],
+                    studies: studies,
+                    research: notebook
+                )
+            }
+
+            // planned: the phase, the draft, what could come out for the claim
+            let planned = site([held()])
+            try Expect.equal(planned.diagnostics, [], "studies.sound")
+            let html = compact(whole(planned.chapter(planned.studies[0])))
+            try Expect.true(html.contains("aria-current=\"step\"") && html.contains("The plan is a draft"), "studies.phase")
+            for text in ["What has been counted?", "Two databases.", "All find it.", "Contradicts", "We sell lessons.", "One paper.", "where the gaps are", "How large an effect is", "href=\"/claims/so/\""] {
+                try Expect.true(html.contains(text), "studies.page: \(text)")
+            }
+            try Expect.true(!html.contains("id=\"result\""), "studies.no-result-yet")
+
+            // found from what it serves; it decides nothing
+            for chapter in [planned.chapter(planned.inquiries[0]), planned.chapter(planned.claims[0])] {
+                let text = compact(whole(chapter))
+                try Expect.true(text.contains("Studies on this") && text.contains("href=\"/studies/count/\""), "studies.on-\(chapter.id)")
+            }
+            try Expect.equal(planned.verdict(of: planned.claims[0]), .undetermined, "studies.no-verdict")
+            let without = site([])
+            try Expect.true(!compact(whole(without.chapter(without.claims[0]))).contains("Studies on this"), "studies.quiet")
+
+            // the feed: a post per dated step, on a level of its own
+            let frozen = site([held(frozen: true)])
+            try Expect.equal(frozen.feed.filter { $0.kind == Compendium.studyKind }.map(\.step), [.frozen, .planned], "studies.feed")
+            try Expect.equal(frozen.feed.first { $0.step == .frozen }?.level, .study, "studies.level")
+            try Expect.true(compact(frozen.postFeed().node().snippet()).contains("froze a study"), "studies.feed-words")
+
+            // closed: the result, the gap and what followed
+            let closing = Study.Closing(on: "2026-02-10", by: "Ada Author", entries: ["found"], weighed: [.init("so", in: "weighing")], consequences: [.inquiryOpened("asked")])
+            let closed = site([held(closing: closing)], weighed: true)
+            try Expect.equal(closed.diagnostics, [], "studies.closed-sound")
+            let ended = compact(whole(closed.chapter(closed.studies[0])))
+            for text in ["Nobody found it.", "No pets.", "Now an inquiry", "2: Not about dogs.", "href=\"/claims/so/#weighing\"", "Inquiry opened"] {
+                try Expect.true(ended.contains(text), "studies.closed: \(text)")
+            }
+
+            // ids that lead nowhere, and evidence that is not there
+            let lost = site([held([.inquiry("nowhere"), .claim("so")])]).diagnostics
+            try Expect.true(lost.contains("study-count: serves unknown inquiry nowhere"), "studies.unknown-inquiry")
+            let hollow = site([held(closing: closing)]).diagnostics
+            try Expect.true(hollow.contains("study-count: entered as unknown entry found") && hollow.contains("study-count: weighed in weighing, which so does not have"), "studies.hollow")
+            // Research's own rules count here too
+            let loose = site([held([])]).diagnostics
+            try Expect.true(loose.contains("study-count: serves no inquiry or claim"), "studies.rules")
+            // hidden from a build, it is gone from what it serves
+            let hidden = site([held(hidden: true)]).visible(in: .public)
+            try Expect.true(hidden.studies.isEmpty && !compact(whole(hidden.chapter(hidden.claims[0]))).contains("Studies on this"), "studies.hidden")
             return []
         },
     ])

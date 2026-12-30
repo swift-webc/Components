@@ -32,6 +32,8 @@ public extension DocsCompendium {
         case inquiry
         /// Asserted, with a verdict that evidence can change.
         case claim
+        /// How we find something out, by a plan made first.
+        case study
         /// Dated, signed, not rewritten.
         case article
     }
@@ -472,7 +474,9 @@ public extension DocsCompendium {
                     claim.reconciliations[index].weighs.removeAll { !logged.contains($0) }
                 }
                 return claim
-            }
+            },
+            studies: studies.filter { $0.visibility.contains(environment) },
+            research: research
         )
     }
 

@@ -318,6 +318,14 @@ public extension DocsCompendium {
         case inquiryKind: entry.closes ? copy.inquiries.closed : copy.inquiries.opened
         case entryKind: copy.inquiries.added
         case claimKind: entry.closes ? copy.claims.weighed : copy.claims.stated
+        case studyKind:
+            switch entry.step {
+            case .frozen: copy.studies.froze
+            case .analysed: copy.studies.reported
+            case .closed: copy.studies.closed
+            case .stopped: copy.studies.stopped
+            default: copy.studies.planned
+            }
         default: copy.changes[entry.change.rawValue] ?? entry.change.rawValue
         }
     }
@@ -331,6 +339,7 @@ public extension DocsCompendium {
         case inquiryKind: copy.inquiries.inquiry
         case entryKind: copy.inquiries.entry
         case claimKind: copy.claims.claim
+        case studyKind: copy.studies.study
         default: entry.recordKind?.label ?? copy.article
         }
     }
