@@ -13,13 +13,17 @@ public extension DocsItem {
         title: String? = nil,
         summary: String,
         article: ArticleItem,
-        renderMode: DocsArticleRenderMode = .article
+        renderMode: DocsArticleRenderMode = .article,
+        fileID: String = #fileID,
+        line: Int = #line
     ) {
         self.init(
             id: id,
             title: title ?? article.title,
             summary: summary,
             href: href,
+            fileID: fileID,
+            line: line,
             body: {
                 switch renderMode {
                 case .leadAndContent:
@@ -41,7 +45,9 @@ public extension DocsSection {
         id: String,
         title: String,
         summary: String? = nil,
-        articles: [DocsArticleEntry]
+        articles: [DocsArticleEntry],
+        fileID: String = #fileID,
+        line: Int = #line
     ) {
         self.init(
             id: id,
@@ -54,9 +60,13 @@ public extension DocsSection {
                     title: entry.title,
                     summary: entry.summary,
                     article: entry.article,
-                    renderMode: entry.renderMode
+                    renderMode: entry.renderMode,
+                    fileID: fileID,
+                    line: line
                 )
-            }
+            },
+            fileID: fileID,
+            line: line
         )
     }
 }

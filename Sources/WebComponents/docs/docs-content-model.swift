@@ -232,6 +232,8 @@ public struct DocsSection: Sendable {
     public let presentation: DocsSectionPresentation
     public let contents: Contents
     public let visibility: Set<BuildEnvironment>
+    /// Where it is written.
+    public let source: DocsSource
 
     public init(
         id: String,
@@ -240,8 +242,11 @@ public struct DocsSection: Sendable {
         items: [DocsItem],
         presentation: DocsSectionPresentation = .chapter,
         contents: Contents = .items,
-        visibility: Set<BuildEnvironment> = DocsVisibility.live
+        visibility: Set<BuildEnvironment> = DocsVisibility.live,
+        fileID: String = #fileID,
+        line: Int = #line
     ) {
+        self.source = DocsSource(file: fileID, line: line)
         self.contents = contents
         self.id = id
         self.title = title
@@ -273,7 +278,9 @@ public struct DocsSection: Sendable {
             },
             presentation: presentation,
             contents: contents,
-            visibility: visibility
+            visibility: visibility,
+            fileID: source.file,
+            line: source.line
         )
     }
 }
@@ -282,7 +289,9 @@ public extension DocsSection {
     static func structural(
         id: String,
         items: [DocsItem],
-        visibility: Set<BuildEnvironment> = DocsVisibility.live
+        visibility: Set<BuildEnvironment> = DocsVisibility.live,
+        fileID: String = #fileID,
+        line: Int = #line
     ) -> DocsSection {
         DocsSection(
             id: id,
@@ -290,7 +299,9 @@ public extension DocsSection {
             summary: nil,
             items: items,
             presentation: .structural,
-            visibility: visibility
+            visibility: visibility,
+            fileID: fileID,
+            line: line
         )
     }
 
@@ -299,7 +310,9 @@ public extension DocsSection {
         title: String,
         summary: String? = nil,
         items: [DocsItem],
-        visibility: Set<BuildEnvironment> = DocsVisibility.live
+        visibility: Set<BuildEnvironment> = DocsVisibility.live,
+        fileID: String = #fileID,
+        line: Int = #line
     ) -> DocsSection {
         DocsSection(
             id: id,
@@ -307,7 +320,9 @@ public extension DocsSection {
             summary: summary,
             items: items,
             presentation: .group,
-            visibility: visibility
+            visibility: visibility,
+            fileID: fileID,
+            line: line
         )
     }
 }
@@ -344,6 +359,8 @@ public struct DocsItem: Sendable {
     public let content: DocsItemContent
     public let notice: @Sendable () -> HTMLFragment
     public let visibility: Set<BuildEnvironment>
+    /// Where it is written.
+    public let source: DocsSource
 
     public var body: @Sendable () -> HTMLFragment {
         content.body
@@ -356,6 +373,8 @@ public struct DocsItem: Sendable {
         href: String? = nil,
         header: Bool = true,
         visibility: Set<BuildEnvironment> = DocsVisibility.live,
+        fileID: String = #fileID,
+        line: Int = #line,
         notice: @escaping @Sendable () -> HTMLFragment = { [] },
         body: @escaping @Sendable () -> HTMLFragment = { [] }
     ) {
@@ -366,6 +385,8 @@ public struct DocsItem: Sendable {
             href: href,
             header: header,
             visibility: visibility,
+            fileID: fileID,
+            line: line,
             notice: notice,
             content: .fragment(body)
         )
@@ -378,6 +399,8 @@ public struct DocsItem: Sendable {
         href: String? = nil,
         header: Bool = true,
         visibility: Set<BuildEnvironment> = DocsVisibility.live,
+        fileID: String = #fileID,
+        line: Int = #line,
         notice: @escaping @Sendable () -> HTMLFragment = { [] },
         content: DocsItemContent
     ) {
@@ -389,6 +412,7 @@ public struct DocsItem: Sendable {
         self.visibility = visibility
         self.notice = notice
         self.content = content
+        self.source = DocsSource(file: fileID, line: line)
     }
 
     public init(
@@ -398,6 +422,8 @@ public struct DocsItem: Sendable {
         href: String? = nil,
         header: Bool = true,
         visibility: Set<BuildEnvironment> = DocsVisibility.live,
+        fileID: String = #fileID,
+        line: Int = #line,
         notice: @escaping @Sendable () -> HTMLFragment = { [] },
         nodes: @escaping @Sendable () -> ReusableComponentNodes
     ) {
@@ -408,6 +434,8 @@ public struct DocsItem: Sendable {
             href: href,
             header: header,
             visibility: visibility,
+            fileID: fileID,
+            line: line,
             notice: notice,
             content: .nodes(nodes)
         )
@@ -420,6 +448,8 @@ public struct DocsItem: Sendable {
         href: String? = nil,
         header: Bool = true,
         visibility: Set<BuildEnvironment> = DocsVisibility.live,
+        fileID: String = #fileID,
+        line: Int = #line,
         notice: @escaping @Sendable () -> HTMLFragment = { [] },
         body: DocsArticleBody
     ) -> DocsItem {
@@ -430,6 +460,8 @@ public struct DocsItem: Sendable {
             href: href,
             header: header,
             visibility: visibility,
+            fileID: fileID,
+            line: line,
             notice: notice,
             content: .article(body)
         )
