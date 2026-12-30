@@ -43,14 +43,19 @@ public struct DocsArticleSection: Sendable {
     public let summary: String?
     public let nav: DocsNavMode
     public let parts: [DocsArticlePart]
+    /// Where it is written.
+    public let source: DocsSource
 
     public init(
         identifier: String,
         title: String,
         summary: String? = nil,
         nav: DocsNavMode = .group,
-        parts: [DocsArticlePart]
+        parts: [DocsArticlePart],
+        fileID: String = #fileID,
+        line: Int = #line
     ) {
+        self.source = DocsSource(file: fileID, line: line)
         self.identifier = identifier
         self.title = title
         self.summary = summary
@@ -67,6 +72,8 @@ public struct DocsArticlePart: Sendable {
     public let header: DocsHeaderMode
     public let body: DocsArticleBody
     public let visibility: Set<BuildEnvironment>
+    /// Where it is written.
+    public let source: DocsSource
 
     public init(
         identifier: String,
@@ -75,8 +82,11 @@ public struct DocsArticlePart: Sendable {
         href: String? = nil,
         header: DocsHeaderMode = .visible,
         body: DocsArticleBody,
-        visibility: Set<BuildEnvironment> = DocsVisibility.live
+        visibility: Set<BuildEnvironment> = DocsVisibility.live,
+        fileID: String = #fileID,
+        line: Int = #line
     ) {
+        self.source = DocsSource(file: fileID, line: line)
         self.identifier = identifier
         self.title = title
         self.summary = summary

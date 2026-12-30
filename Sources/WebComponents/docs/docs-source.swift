@@ -1,3 +1,5 @@
+import HTML
+
 /// Where a docs section or item is written: the module and file, and the
 /// line its declaration starts on. The compiler fills it in at the call, so
 /// no page states it.
@@ -25,5 +27,15 @@ public struct DocsSource: Sendable, Equatable {
 
     public var description: String {
         "\(file):\(line)"
+    }
+
+    /// `attributes`, with the source while it is shown.
+    func marking(
+        _ attributes: HTMLAttribute
+    ) -> HTMLAttribute {
+        guard Self.isShown else { return attributes }
+        var marked = attributes
+        marked.merge([Self.attribute: description])
+        return marked
     }
 }

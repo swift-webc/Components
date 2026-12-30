@@ -84,11 +84,11 @@ public struct DocsDefinitionIndex: SelectableComponent {
         _ section: DocsSection
     ) -> any HTMLNode {
         HTML.section(
-            [
+            section.source.marking([
                 "id": section.id,
                 "class": "docs-definition-section \(Self.block)__section",
                 "data-docs-section": section.id
-            ]
+            ])
         ) {
             HTML.div(["class": "docs-definition-section__header \(Self.block)__section-header"]) {
                 HTML.h2 {
@@ -251,11 +251,11 @@ public struct DocsDefinitionCard: SelectableComponent {
         .body(
             [
                 HTML.article(
-                    [
+                    item.source.marking([
                         "id": item.id,
                         "class": "docs-definition-card \(Self.block)",
                         "data-docs-section": item.id
-                    ]
+                    ])
                 ) {
                     HTML.span(["class": "docs-definition-card__kicker \(Self.block)__kicker"]) {
                         HTML.text(lexicon.definitionSingularLabel)

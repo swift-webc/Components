@@ -61,7 +61,9 @@ public extension DocsArticleSection {
             summary: summary,
             items: parts.map(\.docsItem),
             presentation: presentation,
-            visibility: visibility
+            visibility: visibility,
+            fileID: source.file,
+            line: source.line
         )
     }
 }
@@ -75,6 +77,8 @@ public extension DocsArticlePart {
             href: href,
             header: header.isVisible,
             visibility: visibility,
+            fileID: source.file,
+            line: source.line,
             body: body
         )
     }

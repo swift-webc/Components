@@ -571,11 +571,7 @@ public struct DocsScrollDocument: SelectableComponent {
             ])
         }
 
-        if DocsSource.isShown {
-            attrs.merge([DocsSource.attribute: section.source.description])
-        }
-
-        return attrs
+        return section.source.marking(attrs)
     }
 
     // private func sectionAttrs(
@@ -701,7 +697,7 @@ public struct DocsScrollDocument: SelectableComponent {
         return children.asArticle(
             id: scopedContentID(item.id),
             className: "\(Self.block)__item",
-            source: DocsSource.isShown ? item.source : nil
+            source: item.source
         )
     }
 
@@ -1007,20 +1003,16 @@ private extension Array where Element == any HTMLNode {
     func asArticle(
         id: String,
         className: String,
-        source: DocsSource?
+        source: DocsSource
     ) -> any HTMLNode {
-        var attrs: HTMLAttribute = [
-            "id": id,
-            "class": className,
-            "data-docs-section": id,
-            "data-scroll-section": id
-        ]
-        if let source {
-            attrs.merge([DocsSource.attribute: source.description])
-        }
-        return HTMLElement(
+        HTMLElement(
             .article,
-            attrs: attrs,
+            attrs: source.marking([
+                "id": id,
+                "class": className,
+                "data-docs-section": id,
+                "data-scroll-section": id
+            ]),
             children: self
         )
     }
