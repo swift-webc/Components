@@ -21,6 +21,11 @@ public extension DocsCompendium {
         /// The catalogued works its appraisals read, so the page can cite
         /// them: an appraisal names its work by id alone.
         public let works: [any Referencable]
+        /// What raised the question, before the plan. Outside the frozen plan,
+        /// so it can grow; written after the result, it should say so.
+        public let background: [DocsSection]
+        /// What we make of the result, after the studies it rests on.
+        public let discussion: [DocsSection]
         public let subjects: [Subject]
         public let visibility: Set<BuildEnvironment>
 
@@ -29,6 +34,8 @@ public extension DocsCompendium {
             study: Study,
             by: Authorship,
             works: [any Referencable] = [],
+            background: [DocsSection] = [],
+            discussion: [DocsSection] = [],
             subjects: [Subject] = [],
             visibility: Set<BuildEnvironment> = DocsVisibility.live
         ) {
@@ -36,6 +43,8 @@ public extension DocsCompendium {
             self.study = study
             self.by = by
             self.works = works
+            self.background = background
+            self.discussion = discussion
             self.subjects = subjects
             self.visibility = visibility
         }

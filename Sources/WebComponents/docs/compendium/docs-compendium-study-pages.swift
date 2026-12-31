@@ -24,14 +24,16 @@ public extension DocsCompendium {
             notice: {
                 [Self.progress(study, copy), Self.profile(held, copy)]
             },
-            sections: [
-                compendium.purpose(study, copy),
-                compendium.plan(study, copy),
-                Self.gathered(study, copy),
-                compendium.result(study, copy),
-                compendium.appraised(held, copy),
-                compendium.followed(study, copy),
-            ].compactMap { $0 },
+            sections: [compendium.purpose(study, copy)]
+                + held.background
+                + [
+                    compendium.plan(study, copy),
+                    Self.gathered(study, copy),
+                    compendium.result(study, copy),
+                    compendium.appraised(held, copy),
+                ].compactMap { $0 }
+                + held.discussion
+                + [compendium.followed(study, copy)].compactMap { $0 },
             entryCount: 0,
             visibility: held.visibility
         )
