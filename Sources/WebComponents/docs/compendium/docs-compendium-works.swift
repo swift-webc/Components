@@ -89,6 +89,12 @@ public extension DocsCompendium {
                 for work in entry.cites.compactMap(\.work) { cite(work, page.use) }
             }
         }
+        for held in studies {
+            let page = Work.Use(title: held.title, href: held.page.href, records: [])
+            for appraisal in appraisals(of: held) {
+                if let work = held.works.first(where: { $0.public_name_or_id == appraisal.work }) { cite(work, page) }
+            }
+        }
         for article in articles {
             let page = Work.Use(title: article.page.title, href: article.page.href, records: article.pins.compactMap(\.record))
             pin(article.pins, page)

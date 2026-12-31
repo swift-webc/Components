@@ -74,6 +74,16 @@ public extension DocsCompendium {
         public var gapsSummary: String
         public var became: String
         public var materials: String
+        public var appraised: String
+        public var appraisedSummary: String
+        public var work: String
+        public var compared: String
+        public var direction: String
+        /// By direction of an appraisal's outcome.
+        public var directions: [String: String]
+        public var quoted: String
+        public var limits: String
+        public var funding: String
         public var followed: String
         public var closedBy: String
         public var stoppedBy: String
@@ -159,6 +169,15 @@ public extension DocsCompendium {
             gapsSummary: "What nobody has studied, as far as this study could find.",
             became: "Now an inquiry",
             materials: "Data and analysis",
+            appraised: "The studies it rests on",
+            appraisedSummary: "Each as we read it: in whom, what came out, and what that cannot carry.",
+            work: "Study",
+            compared: "Compared",
+            direction: "Came out",
+            directions: ["higher": "Higher", "lower": "Lower", "noneShown": "No difference shown", "mixed": "Mixed", "described": "Described, not compared"],
+            quoted: "In its own words",
+            limits: "Limits",
+            funding: "Paid for by",
             followed: "What followed",
             closedBy: "Closed by {name}, {date}.",
             stoppedBy: "Stopped by {name}, {date}: {text}",
@@ -248,6 +267,15 @@ public extension DocsCompendium {
             gapsSummary: "Wat niemand heeft onderzocht, voor zover dit onderzoek kon vinden.",
             became: "Nu een onderzoeksvraag",
             materials: "Gegevens en analyse",
+            appraised: "De studies waarop het rust",
+            appraisedSummary: "Elk zoals wij die lazen: bij wie, wat eruit kwam en wat dat niet kan dragen.",
+            work: "Studie",
+            compared: "Vergeleken",
+            direction: "Uitkomst",
+            directions: ["higher": "Hoger", "lower": "Lager", "noneShown": "Geen verschil aangetoond", "mixed": "Wisselend", "described": "Beschreven, niet vergeleken"],
+            quoted: "In de eigen woorden",
+            limits: "Beperkingen",
+            funding: "Betaald door",
             followed: "Wat eruit volgde",
             closedBy: "Afgesloten door {name}, {date}.",
             stoppedBy: "Gestopt door {name}, {date}: {text}",

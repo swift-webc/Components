@@ -1,6 +1,7 @@
 import Constructors
 import Primitives
 import Provenance
+import References
 import Research
 
 // Studies: how we find something out ourselves. The study is Research's
@@ -17,6 +18,9 @@ public extension DocsCompendium {
         public let page: Site.Page
         public let study: Study
         public let by: Authorship
+        /// The catalogued works its appraisals read, so the page can cite
+        /// them: an appraisal names its work by id alone.
+        public let works: [any Referencable]
         public let subjects: [Subject]
         public let visibility: Set<BuildEnvironment>
 
@@ -24,12 +28,14 @@ public extension DocsCompendium {
             page: Site.Page,
             study: Study,
             by: Authorship,
+            works: [any Referencable] = [],
             subjects: [Subject] = [],
             visibility: Set<BuildEnvironment> = DocsVisibility.live
         ) {
             self.page = page
             self.study = study
             self.by = by
+            self.works = works
             self.subjects = subjects
             self.visibility = visibility
         }
@@ -141,6 +147,9 @@ extension DocsCompendium {
                 case .inquiry(let id): if inquiry(id.raw) == nil { report("serves unknown inquiry \(id)") }
                 case .claim(let id): if claim(id.raw) == nil { report("serves unknown claim \(id)") }
                 }
+            }
+            for appraisal in appraisals(of: held) where !held.works.contains(where: { $0.public_name_or_id == appraisal.work }) {
+                report("rests on \(appraisal.work), which it does not hold as a work")
             }
             for gap in study.result?.gaps ?? [] {
                 if let id = gap.inquiry, inquiry(id.raw) == nil { report("the gap \(gap.id) became unknown inquiry \(id)") }

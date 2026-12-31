@@ -704,6 +704,7 @@ enum DocsCompendiumFlowSuite {
                 _ addresses: [Study.Address] = [.inquiry("asked"), .claim("so")],
                 frozen: Bool = false,
                 closing: Study.Closing? = nil,
+                cited: Bool = true,
                 hidden: Bool = false
             ) -> Compendium.StudyPage {
                 let done = closing != nil
@@ -720,12 +721,13 @@ enum DocsCompendiumFlowSuite {
                         review: done ? [.init(.agreed, by: "Ada Author", date: "2026-01-10")] : []
                     ),
                     by: ada,
+                    works: cited ? [Paper.one] : [],
                     subjects: [craft],
                     visibility: hidden ? [] : DocsVisibility.live
                 )
             }
             let notebook = Notebook(
-                findings: [.init(id: "f.one", source: "a.paper", title: "T", claim: "C", basis: .scholarly, provenance: .init(.human("Ada Author"), date: day))],
+                findings: [.init(id: "f.one", source: "a.paper", title: "T", claim: "C", quote: .init("We counted nine."), locator: "p. 4", basis: .scholarly, provenance: .init(.human("Ada Author"), date: day))],
                 appraisals: [.init(id: "ap.one", work: "a.paper", read: .full, design: .cohort, sample: .init(9, "dogs"), outcomes: [.init("count", .noneShown, findings: ["f.one"])], limits: ["Small."], provenance: .init(.human("Ada Author"), date: day))]
             )
             let weighing = Compendium.Claim.Reconciliation(id: "weighing", second, .refuted, by: ada, weighs: ["found"], assessed: .init(by: "Ada Author", second), ["It goes against us."])
@@ -773,9 +775,14 @@ enum DocsCompendiumFlowSuite {
             let closed = site([held(closing: closing)], weighed: true)
             try Expect.equal(closed.diagnostics, [], "studies.closed-sound")
             let ended = compact(whole(closed.chapter(closed.studies[0])))
-            for text in ["Nobody found it.", "No pets.", "Now an inquiry", "2: Not about dogs.", "href=\"/claims/so/#weighing\"", "Inquiry opened"] {
+            for text in ["Nobody found it.", "No pets.", "Now an inquiry", "2: Not about dogs.", "href=\"/claims/so/#weighing\"", "Inquiry opened", "The studies it rests on", "9 dogs", "No difference shown", "We counted nine.", "(p. 4)", "Small.", "Nine dogs counted", "href=\"https://example.org/paper\""] {
                 try Expect.true(ended.contains(text), "studies.closed: \(text)")
             }
+
+            // a study that is read is cited: on its page, and among the works
+            try Expect.equal(closed.works().map(\.uses.count), [1], "studies.works")
+            let uncited = site([held(closing: closing, cited: false)], weighed: true).diagnostics
+            try Expect.equal(uncited, ["study-count: rests on a.paper, which it does not hold as a work"], "studies.uncited")
 
             // ids that lead nowhere, and evidence that is not there
             let lost = site([held([.inquiry("nowhere"), .claim("so")])]).diagnostics
@@ -791,6 +798,19 @@ enum DocsCompendiumFlowSuite {
             return []
         },
     ])
+}
+
+/// A published study, as a catalogue holds it.
+private enum Paper: String, CaseIterable, Codable, ReferenceProviding {
+    case one
+
+    var public_name_or_id: String {
+        "a.paper"
+    }
+
+    var data: ReferenceData {
+        ReferenceData(title: "Nine dogs counted", location: .web("https://example.org/paper"), kind: .article, channel: .scholarly)
+    }
 }
 
 /// A block and what fills it, as a site would add its own.

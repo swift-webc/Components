@@ -1,6 +1,7 @@
 import Constructors
 import HTML
 import Provenance
+import References
 import Research
 
 // A study as a page: where it stands, its profile, what it is for, the plan
@@ -28,6 +29,7 @@ public extension DocsCompendium {
                 compendium.plan(study, copy),
                 Self.gathered(study, copy),
                 compendium.result(study, copy),
+                compendium.appraised(held, copy),
                 compendium.followed(study, copy),
             ].compactMap { $0 },
             entryCount: 0,
@@ -316,6 +318,58 @@ public extension DocsCompendium {
                     }
                 ),
             ].compactMap { $0 }
+        )
+    }
+
+    /// The appraisals the study names, in its order.
+    internal func appraisals(
+        of held: StudyPage
+    ) -> [Appraisal] {
+        (held.study.gathering?.appraisals ?? []).compactMap { id in research.appraisals.first { $0.id == id } }
+    }
+
+    /// The studies it rests on, each as we read it: in whom, what came out,
+    /// in whose words, and what that cannot carry.
+    internal func appraised(
+        _ held: StudyPage,
+        _ copy: Copy
+    ) -> DocsSection? {
+        let read = appraisals(of: held)
+        guard !read.isEmpty else { return nil }
+        let compendium = self
+        let words = copy.studies
+        return DocsSection(
+            id: "appraised",
+            title: words.appraised,
+            summary: words.appraisedSummary,
+            items: read.map { appraisal in
+                let work = held.works.first { $0.public_name_or_id == appraisal.work }
+                return DocsItem(
+                    id: appraisal.id.raw,
+                    title: work?.shortName ?? appraisal.work,
+                    summary: "",
+                    body: {
+                        let sample = (appraisal.sample.count.map { "\($0) " } ?? "") + appraisal.sample.kind
+                        let rests = Set(appraisal.outcomes.flatMap(\.findings))
+                        let quoted = compendium.research.findings.filter { rests.contains($0.id) }.compactMap { finding in
+                            finding.quote?.shown.map { "“\($0)”" + (finding.locator.map { " (\($0))" } ?? "") }
+                        }
+                        return [HTML.ul(["class": "wc-docs-meta"]) { Self.cited(work.map { Citation($0) } ?? Citation(appraisal.work), words.work) }]
+                            + Self.part(words.design, Self.designName(appraisal.design, copy))
+                            + Self.part(words.units, sample + (appraisal.sample.selection.map { ". \($0)" } ?? ""))
+                            + Self.part(words.compared, appraisal.comparison)
+                            + [
+                                DocsProse.table(
+                                    head: [words.estimate, words.direction, words.result],
+                                    rows: appraisal.outcomes.map { [$0.measure, words.directions[$0.direction.rawValue] ?? $0.direction.rawValue, $0.size ?? ""] }
+                                ),
+                            ]
+                            + (quoted.isEmpty ? [] : [Self.heading(words.quoted), DocsProse.list(quoted)])
+                            + [Self.heading(words.limits), DocsProse.list(appraisal.limits)]
+                            + Self.part(words.funding, appraisal.funding)
+                    }
+                )
+            }
         )
     }
 
