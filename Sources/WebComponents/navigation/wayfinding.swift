@@ -9,8 +9,9 @@ import HTML
 /// switch replaces the last crumb, so no name shows twice, and breadcrumbs
 /// never sit beside a separate row of pills. For main sites and docs alike.
 ///
-/// - Few pages (`inlineLimit`) show as pills; more, or a narrow row, as one
-///   pill with ▾ that opens the list.
+/// - Few pages (`inlineLimit`) whose names fit beside the trail show as
+///   pills; more, longer names, or a narrower row, as one pill with ▾ that
+///   opens the list. The row never scrolls sideways to reach a page.
 /// - A top-level page without pages shows nothing: the header marks it.
 /// - From four steps the middle of the trail folds into "…".
 /// - Narrow (the row's own width, `@container`): "‹ parent" and the switch.
@@ -74,6 +75,24 @@ public struct Wayfinding: Sendable {
         return [steps[0], nil] + steps.suffix(2).map { Optional($0) }
     }
 
+    /// The row widths (px) below which pills give way to the menu; every row
+    /// does at the narrow form's 560.
+    static let fits = [560, 680, 800, 920, 1040, 1140]
+
+    /// The narrowest of `fits` at which the whole trail and these pills show
+    /// in full; nil when not even the widest row holds them.
+    func fit(
+        _ labels: [String]
+    ) -> Int? {
+        let size = 14.4
+        let trail = crumbs.reduce(0.0) { width, crumb in
+            // a step stops at 16em; the "›" and the gaps around it
+            width + min(LabelWidth.estimate(crumb?.label ?? "…", fontSize: size), 16 * size) + 20
+        }
+        let pills = labels.reduce(6.0) { $0 + LabelWidth.estimate($1, fontSize: size) + 26 }
+        return Self.fits.first { Double($0) >= trail + pills }
+    }
+
     public var nodes: ReusableComponentNodes {
         .body([element], stylesheets: [Self.stylesheet()])
     }
@@ -82,10 +101,12 @@ public struct Wayfinding: Sendable {
         guard let group, let here = context.trail.last else { return HTML.blank() }
         let b = Self.block
         let options: [(label: String, item: Item)] = [(copy.overview, group)] + group.children.map { ($0.label, $0) }
-        let mode = options.count <= inlineLimit ? "pills" : "menu"
+        let fit = options.count <= inlineLimit ? fit(options.map(\.label)) : nil
+        let mode = fit == nil ? "menu" : "pills"
         let currentLabel = here == group ? copy.overview : here.label
 
         var root: HTMLAttribute = ["class": b, "aria-label": copy.label, "data-way": mode]
+        if let fit { root.merge(["data-way-fit": "\(fit)"]) }
         if treeAside { root.merge(["data-way-tree": ""]) }
 
         func option(_ label: String, _ item: Item) -> any HTMLNode {
@@ -145,7 +166,7 @@ public struct Wayfinding: Sendable {
                 themedRule("\(b)__step a", "display: block; overflow: hidden; text-overflow: ellipsis; color: \(soft); text-decoration: none"),
                 themedRule("\(b)__step a:hover", "color: \(ink); text-decoration: underline; text-underline-offset: 3px"),
                 themedRule("\(b)__step--fold", "color: \(soft)"),
-                themedRule("\(b)__trail > li\(b)__here", "flex: 0 1 auto; min-width: 0; max-width: 100%"),
+                themedRule("\(b)__trail > li\(b)__here", "flex: 0 4 auto; min-width: 0; max-width: 100%"),
 
                 // the switch: pills when few, otherwise the ▾ menu; the plain name only beside a tree
                 themedRule("\(b)__current", "display: none; color: \(ink); font-weight: var(--wc-weight-strong, 600); overflow: hidden; text-overflow: ellipsis"),
@@ -161,12 +182,18 @@ public struct Wayfinding: Sendable {
                 themedRule("\(b)__menu summary::-webkit-details-marker", "display: none"),
                 themedRule("\(b)__menu summary::after", "content: \"\"; flex: none; width: 6px; height: 6px; margin-top: -3px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg)"),
                 themedRule("\(b)__menu[open] summary::after", "margin-top: 3px; transform: rotate(-135deg)"),
-                themedRule("\(b)__menu ul", "position: absolute; left: 0; top: calc(100% + 8px); z-index: 50; min-width: 220px; max-height: min(60vh, 420px); overflow: auto; scrollbar-width: none; margin: 0; padding: 6px; list-style: none; border-radius: \(radius); background: \(card); box-shadow: \(high)"),
-                themedRule("\(b)__menu ul a", "display: block; padding: 8px 12px; border-radius: var(--wc-radius-m, 8px); color: \(ink); text-decoration: none; white-space: nowrap"),
+                themedRule("\(b)__menu ul", "position: absolute; left: 0; top: calc(100% + 8px); z-index: 50; width: max-content; min-width: 220px; max-width: 420px; box-sizing: border-box; max-height: min(60vh, 420px); overflow: auto; scrollbar-width: none; margin: 0; padding: 6px; list-style: none; border-radius: \(radius); background: \(card); box-shadow: \(high)"),
+                themedRule("\(b)__menu ul a", "display: block; padding: 8px 12px; border-radius: var(--wc-radius-m, 8px); color: \(ink); text-decoration: none; white-space: normal; line-height: 1.35"),
                 themedRule("\(b)__menu ul a:hover", "background: color-mix(in oklab, \(ink) 6%, transparent)"),
                 themedRule("\(b)__menu ul a[aria-current]", "font-weight: var(--wc-weight-strong, 600); background: var(--wc-color-brand-soft, color-mix(in oklab, \(ink) 8%, transparent))"),
             ],
-            media: [
+            media: fits.dropFirst().map { width in
+                // these pills need a wider row than this: the menu, the trail whole
+                CSSMedia(query: "@container way (max-width: \(width - 1)px)", rules: [
+                    themedRule("\(b)[data-way-fit=\"\(width)\"] \(b)__pills", "display: none"),
+                    themedRule("\(b)[data-way-fit=\"\(width)\"] \(b)__menu", "display: block"),
+                ])
+            } + [
                 // narrow, by the row's own width: "‹ parent" and the switch as a menu
                 CSSMedia(query: "@container way (max-width: 560px)", rules: [
                     themedRule("\(b)__trail > li\(b)__step", "display: none"),
@@ -176,6 +203,10 @@ public struct Wayfinding: Sendable {
                     themedRule("\(b)__trail", "gap: 12px"),
                     themedRule("\(b)__pills", "display: none"),
                     themedRule("\(b)[data-way=\"pills\"] \(b)__menu", "display: block"),
+                    // the list as wide as the row, not hanging off its edge
+                    themedRule("\(b)__trail", "position: relative"),
+                    themedRule("\(b)__menu", "position: static"),
+                    themedRule("\(b)__menu ul", "right: 0; width: auto; max-width: none"),
                 ]),
                 // beside the tree (docs, where the sidebar shows): the plain name
                 CSSMedia(query: "(min-width: 1201px)", rules: [

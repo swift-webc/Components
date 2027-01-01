@@ -49,7 +49,15 @@ public extension DocsSite {
                 themedRule("\(header)__version:hover", "background: color-mix(in oklab, \(mark) 18%, \(tint))"),
                 themedRule("\(header)__release-badge", "font-family: var(--wc-font-body); background: transparent; box-shadow: inset 0 0 0 1px \(line); color: \(soft)"),
 
-                themedRule("\(header)__nav", "display: flex; align-items: center; gap: 2px; min-width: 0; margin-left: 6px"),
+                themedRule("\(header)__nav", "display: flex; align-items: center; gap: 2px; flex: none; margin-left: 6px"),
+                // the links past the bar's room (`Header.placed`)
+                themedRule("\(header)__more", "position: relative"),
+                themedRule("\(header)__more summary", "display: flex; align-items: center; gap: 7px; list-style: none; cursor: pointer"),
+                themedRule("\(header)__more summary::-webkit-details-marker", "display: none"),
+                themedRule("\(header)__more summary::after", "content: \"\"; flex: none; width: 5px; height: 5px; margin-top: -3px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg)"),
+                themedRule("\(header)__more[open] summary::after", "margin-top: 3px; transform: rotate(-135deg)"),
+                themedRule("\(header)__more ul", "position: absolute; right: 0; top: calc(100% + 8px); z-index: 1100; min-width: 180px; margin: 0; padding: 6px; list-style: none; border-radius: var(--wc-radius-l); background: \(card); box-shadow: var(--wc-shadow-high)"),
+                themedRule("\(header)__more ul \(header)__link", "display: block; border-radius: var(--wc-radius-m)"),
                 themedRule("\(header)__link", "padding: 8px 11px; border-radius: var(--wc-radius-pill); color: \(soft); font-size: var(--wc-size-s); font-weight: var(--wc-weight-strong); text-decoration: none; white-space: nowrap; transition: background \(ease), color \(ease)"),
                 themedRule("\(header)__link:hover, \(header)__link:focus-visible", "color: \(ink); background: \(surface)"),
                 themedRule("\(header)__link[aria-current]", "color: \(ink); background: \(tint)"),
@@ -68,7 +76,7 @@ public extension DocsSite {
                 // the search field, as the concept's pill; results drop below it
                 themedRule(".wc-docs-search", "position: relative; display: flex; align-items: center"),
                 // in the header: pushed right, a fixed share of the bar (a hub's field keeps its own width)
-                themedRule(".\(block) .wc-docs-search", "flex: 0 1 240px; min-width: 150px; margin-left: auto"),
+                themedRule(".\(block) .wc-docs-search", "flex: 0 4 240px; min-width: 150px; margin-left: auto"),
                 themedRule(".wc-docs-search__label", "position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap"),
                 themedRule(".wc-docs-search__input", "width: 100%; height: 36px; box-sizing: border-box; padding: 0 34px 0 14px; border: 1px solid \(line); border-radius: var(--wc-radius-pill); background: \(surface); color: \(ink); font: inherit; font-size: var(--wc-size-s); outline: none; -webkit-appearance: none; appearance: none"),
                 themedRule(".wc-docs-search__input::placeholder", "color: \(soft)"),
@@ -122,12 +130,9 @@ public extension DocsSite {
                 themedRule("#toc.wc-docs-toc::after", "content: \"\"; display: block; height: 3px; margin-top: 16px; flex: none; border-radius: 3px; background: linear-gradient(\(mark), \(mark)) left / calc(var(--docs-read, 0) * 100%) 100% no-repeat, \(line)"),
             ],
             media: [
+                // where the drawer's button takes over (`DocsMobileMenuButton`)
                 CSSMedia(
-                    query: "(max-width: 1360px)",
-                    rules: [themedRule("\(header)__link--external", "display: none")]
-                ),
-                CSSMedia(
-                    query: "(max-width: 1240px)",
+                    query: "(max-width: 1200px)",
                     rules: [
                         themedRule("\(header)__nav", "display: none"),
                         themedRule("[data-docs-scrolled] \(header)__now:not(:empty)", "display: block"),

@@ -31,6 +31,21 @@ private enum FixtureNavigated: Site.Declaring {
     }
 }
 
+/// A section whose pages are named by whole questions.
+private enum FixtureLongNames: Site.Declaring {
+    static let host = "long.example"
+
+    static let home = Site.Page(FixtureLongNames.self, path: [], title: "Research", summary: "Home")
+    static let studies = Site.Page(FixtureLongNames.self, path: ["studies"], title: "Studies", summary: "Studies")
+    static let first = Site.Page(FixtureLongNames.self, path: ["studies", "first"], title: "What has been measured about the first subject so far?", summary: "First")
+    static let second = Site.Page(FixtureLongNames.self, path: ["studies", "second"], title: "Does the second subject change once the work starts?", summary: "Second")
+    static let third = Site.Page(FixtureLongNames.self, path: ["studies", "third"], title: "How the third subject came to its present form", summary: "Third")
+
+    static var pages: [Site.Page] {
+        [home, studies, first, second, third]
+    }
+}
+
 enum SiteNavigationFlowSuite {
     static let rendering = StandardNavigation()
 
@@ -80,6 +95,51 @@ enum SiteNavigationFlowSuite {
 
             let child = [rendering.sectionLinks(context(FixtureNavigated.news))].snippet()
             try Expect.true(!child.contains("site-section-nav"), "section.not-on-child")
+            return []
+        },
+        Test(
+            "wayfinding-fit",
+            title: "Short names show as pills; names too long for the row go in the menu, every page still linked",
+            tags: ["navigation", "wayfinding"]
+        ) {
+            let short = [Wayfinding(context(FixtureNavigated.news)).element].snippet()
+            try Expect.true(short.contains("data-way=\"pills\"") && short.contains("data-way-fit=\"560\""), "way.short-pills")
+
+            let long = [Wayfinding(FixtureLongNames.navigationTree(in: .public).context(for: FixtureLongNames.studies)).element].snippet()
+            try Expect.true(long.contains("data-way=\"menu\"") && !long.contains("wc-way__pills"), "way.long-menu")
+            for page in [FixtureLongNames.first, FixtureLongNames.second, FixtureLongNames.third] {
+                try Expect.true(long.contains("href=\"\(page.href)\""), "way.long-linked")
+            }
+
+            let css = Wayfinding.stylesheet().render()
+            try Expect.true(css.contains("[data-way-fit=\"920\"]"), "way.width-steps")
+            return []
+        },
+        Test(
+            "docs-header-fit",
+            title: "The docs header shows the links it has room for; the rest are under More",
+            tags: ["navigation", "docs"]
+        ) {
+            func header(_ labels: [String]) -> DocsSite.Header {
+                DocsSite.Header(
+                    block: "fx-docs-header",
+                    mark: .text("FX"),
+                    title: "fixture.lan",
+                    subtitle: "A subtitle that is longer than its room",
+                    navigation: .init(ariaLabel: "Main", links: labels.map { .init(href: "/\($0)/", label: $0) }),
+                    menu: .drawer(targetID: "drawer", ariaLabel: "Open")
+                )
+            }
+
+            let few = [header(["Systems", "Topics", "People"]).element].snippet()
+            try Expect.true(!few.contains("fx-docs-header__more"), "header.few-no-more")
+
+            let labels = (1...16).map { "Section\($0)" }
+            let many = [header(labels).element].snippet()
+            try Expect.true(many.contains("fx-docs-header__more"), "header.many-more")
+            for label in labels {
+                try Expect.equal(many.components(separatedBy: "href=\"/\(label)/\"").count - 1, 1, "header.each-once")
+            }
             return []
         },
         Test(

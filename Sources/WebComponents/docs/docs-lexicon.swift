@@ -51,6 +51,8 @@ public struct DocsLexicon: Sendable {
     public let definitionRelatedLinksLabel: String
     /// The chapter's reading facts and the bar's "minutes left".
     public let reading: Reading
+    /// The header's menu for the links past its room.
+    public let more: String
     /// The row under the header (`Wayfinding`).
     public let wayfinding: Wayfinding.Copy
 
@@ -141,10 +143,12 @@ public struct DocsLexicon: Sendable {
         definitionPluralLabel: String,
         definitionRelatedLinksLabel: String,
         reading: Reading = .english,
+        more: String = "More",
         wayfinding: Wayfinding.Copy = .english,
         citations: CitationLexicon = .english
     ) {
         self.citations = citations
+        self.more = more
         self.wayfinding = wayfinding
         self.docs = docs
         self.allDocs = allDocs
@@ -303,6 +307,7 @@ public struct DocsLexicon: Sendable {
         definitionPluralLabel: "Definities",
         definitionRelatedLinksLabel: "Raadpleeg ook",
         reading: .dutch,
+        more: "Meer",
         wayfinding: .dutch,
         citations: .dutch
     )

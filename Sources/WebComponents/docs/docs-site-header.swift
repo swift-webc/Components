@@ -158,8 +158,17 @@ public extension DocsSite {
 
                     if let navigation {
                         HTML.nav(["class": "\(block)__nav", "aria-label": navigation.ariaLabel]) {
-                            for link in navigation.links {
+                            let (shown, rest) = placed(navigation.links)
+                            for link in shown {
                                 self.link(link)
+                            }
+                            if !rest.isEmpty {
+                                HTML.el(.details, ["class": "\(block)__more"]) {
+                                    HTML.el(.summary, ["class": "\(block)__link"]) { HTML.text(lexicon.more) }
+                                    HTML.ul(["role": "list"]) {
+                                        for link in rest { HTML.li { self.link(link) } }
+                                    }
+                                }
                             }
                         }
                     }
@@ -189,6 +198,34 @@ public extension DocsSite {
         }
 
         // MARK: - Parts
+
+        /// The links the bar has room for, and the rest for "More", by
+        /// estimate at the narrowest bar that shows links (a 1201px window);
+        /// the search at its smallest, the subtitle cut off.
+        func placed(
+            _ links: [Link]
+        ) -> (shown: [Link], rest: [Link]) {
+            func width(_ label: String) -> Double { LabelWidth.estimate(label, fontSize: 14.4) + 24 }
+            func badge(_ label: String?) -> Double { label.map { LabelWidth.estimate($0, fontSize: 11) + 22 } ?? 0 }
+
+            // the bar less its padding, its gaps and the theme toggle
+            var room = 1140.0 - 20 - 48 - 100
+            room -= 44 + LabelWidth.estimate(title, fontSize: 14.4)
+            if let release { room -= badge(release.version) + badge(release.maturity) + badge(release.lifecycle) }
+            if search != nil { room -= 150 }
+            if notifications != nil { room -= 44 }
+
+            guard links.reduce(0, { $0 + width($1.label) }) > room else { return (links, []) }
+
+            room -= width(lexicon.more) + 12
+            var count = 0
+            for link in links {
+                room -= width(link.label)
+                guard room >= 0 else { break }
+                count += 1
+            }
+            return (Array(links.prefix(count)), Array(links.dropFirst(count)))
+        }
 
         /// The brand link holds the mark, title and subtitle and is named
         /// by them; the release (version link, badges) sits next to it in
